@@ -7,7 +7,9 @@ const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.pro
 const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2};
 const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto']);
 const erro = m => { throw Error('trecho inválido: ' + m); };
+const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
 function conferirAcao(nome, a) {
+  if (tem(MAIS, nome)) { MAIS[nome].conferir(...a) || erro(nome); return; }
   const i = v => inteiro(v) || erro(nome);
   if (nome === 'criarPasta') typeof a[0] === 'string' && a[0].length <= 60 || erro(nome);
   else if (nome === 'comprar') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) || erro(nome); i(a[1]); }
@@ -45,7 +47,7 @@ class Partida extends H.Jogo {
   andar(ms) { this.#ver(); super.andar(ms); }
   tick() { this.#n++; this.#dentro++; try { super.tick(); } finally { this.#dentro--; this.#auto = null; } this.#auto = JSON.stringify(this.S.auto); }
   agir(nome, args) {
-    const base = H.Jogo.prototype[nome]; if (this.#dentro) return base.apply(this, args);
+    const base = tem(MAIS, nome) ? MAIS[nome].fazer : H.Jogo.prototype[nome]; if (this.#dentro) return base.apply(this, args);
     this.#ver(); let a = Array.from({length: ACOES[nome]}, (_, i) => args[i] ?? null), g = a, achou = true;
     if (DE_POKEMON.has(nome)) { const i = [...this.S.time, ...this.S.depot].findIndex(p => p.id === a[0]); achou = i >= 0; g = [i, ...a.slice(1)]; }
     else if (nome === 'arremessar') { const i = this.corpos.findIndex(c => c.id === a[0]); achou = i >= 0; g = [i, a[1]]; }
@@ -53,7 +55,7 @@ class Partida extends H.Jogo {
     this.#dentro++; try { return base.apply(this, a); } finally { this.#dentro--; }
   }
   /* arredonda igual ao banco, para os dois lados seguirem iguais */
-  #acertar() { const S = this.S, c = p => { p.xp = mil(p.xp); if (p.hp < 1e15) p.hp = Math.round(p.hp); }; for (const p of S.time) { this.st(p); c(p); } for (const p of S.depot) { c(p); p.cd = {}; } S.xp = mil(S.xp); S.ouro = Math.floor(S.ouro); }
+  #acertar() { const S = this.S; if (!S.time.some(p => p.id === S.lider)) S.lider = S.time[0].id; const c = p => { p.xp = mil(p.xp); if (p.hp < 1e15) p.hp = Math.round(p.hp); }; for (const p of S.time) { this.st(p); c(p); } for (const p of S.depot) { c(p); p.cd = {}; } S.xp = mil(S.xp); S.ouro = Math.floor(S.ouro); }
   marca() { const S = this.S; return [this.#r, S.xp, S.ouro, S.ativo, S.depot.length, S.pastas.length, ...S.time.map(p => p.n + ':' + p.xp + ':' + p.hp)].join('|'); }
   fechar() { this.#ver(); this.#acertar(); const t = {ticks: this.#n, acoes: this.#acoes, marca: this.marca()}; this.#n = 0; this.#acoes = []; return t; }
   /* só no servidor: repete um trecho gravado. Devolve se o resultado bateu com o do navegador */
@@ -71,6 +73,9 @@ class Partida extends H.Jogo {
     while (n < t.ticks) { this.tick(); n++; } this.#acertar(); this.#acoes = []; this.#n = 0; return this.marca() === t.marca;
   }
 }
-for (const nome in ACOES) Object.defineProperty(Partida.prototype, nome, {value(...a) { return this.agir(nome, a); }, writable: true, configurable: true});
+const ligar = nome => Object.defineProperty(Partida.prototype, nome, {value(...a) { return this.agir(nome, a); }, writable: true, configurable: true});
+for (const nome in ACOES) ligar(nome);
+/* registra outra ação, igual nos dois lados: fazer(...) roda com o Jogo em "this" e só pode depender dele e dos argumentos */
+Partida.acrescentar = (nome, quantos, conferir, fazer) => { if (nome in Partida.prototype) throw Error('ação repetida'); ACOES[nome] = quantos; MAIS[nome] = {conferir, fazer}; ligar(nome); };
 raiz.Partida = Partida;
 })(typeof window === 'undefined' ? globalThis : window);

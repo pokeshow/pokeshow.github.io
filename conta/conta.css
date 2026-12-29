@@ -7,3 +7,5 @@
 .ct-m{background:#5b1f2a;border-radius:8px;padding:10px 12px}.ct-m.bom{background:#1f4a35}.ct-p{width:100%}.ct-p.discord{background:linear-gradient(#6a76f5,#4752c4);border-color:#a9b1ff}.ct-p.google{background:#fff;color:#241018;border-color:#c9ced8}
 .ct-ou{text-align:center;color:var(--dim);font-size:14px}.ct-l{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.ct-l button{background:none;border:0;padding:0;min-height:36px;text-decoration:underline}
 .ct-b{display:flex;gap:10px;flex-wrap:wrap}.ct-c details{border-top:1px solid #59343f;padding-top:12px}.ct-c summary{cursor:pointer;min-height:28px}.ct-c details form{margin-top:12px}.ct-c .b:disabled{opacity:.55;cursor:wait}
+
+#ct-g{display:flex;justify-content:center;align-items:center;min-height:44px;margin:8px 0;color-scheme:light}

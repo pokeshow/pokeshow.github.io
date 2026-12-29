@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-29', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-29.2', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
@@ -40,18 +40,32 @@ function robo() {
 /* cada prova vale para um pedido só */
 function usarProva() { if (!CFG.turnstile) return undefined; if (!prova) throw Error('Espere a verificação contra robôs terminar.'); const x = prova, el = jan.querySelector('#ct-ts'); prova = ''; setTimeout(() => { if (el?.isConnected && el.dataset.w) window.turnstile.reset(el.dataset.w); }, 1500); return x; }
 
+/* ---------- Google na própria página: a pessoa vê o endereço do PokeShow, e não o do banco ---------- */
+let gsi = null;
+async function google() {
+  const el = jan.querySelector('#ct-g'); if (!el) return;
+  try {
+    const g = await (gsi ??= new Promise((ok, no) => { const c = document.createElement('script'); c.src = 'https://accounts.google.com/gsi/client'; c.onload = () => ok(window.google.accounts.id); c.onerror = () => { gsi = null; no(Error()); }; document.head.append(c); }));
+    const nonce = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''), hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    if (!el.isConnected) return;
+    g.initialize({client_id: CFG.google, nonce: hash, ux_mode: 'popup', use_fedcm_for_button: true, callback: async x => { diz(''); try { certo(await sb.auth.signInWithIdToken({provider: 'google', token: x.credential, nonce})); jan.close(); } catch (e) { await google(); diz(traduz(e)); } }});
+    el.textContent = ''; g.renderButton(el, {type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', locale: 'pt-BR', width: Math.min(400, Math.floor(el.clientWidth) || 300)});
+  } catch (e) { if (el.isConnected) { el.outerHTML = '<button class="b ct-p google" data-p="google">Continuar com Google</button>'; ligaP(); } }   // bloqueador ou rede: segue pelo caminho antigo
+}
+const ligaP = () => jan.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { b.disabled = true; try { certo(await sb.auth.signInWithOAuth({provider: b.dataset.p, options: {redirectTo: base}})); } catch (e) { diz(traduz(e)); b.disabled = false; } });
+
 async function entrar(modo) {
   modo = modo || 'entrar'; pinta('entrar', 'Entrar no PokeShow', '<p>Carregando…</p>');
   if (!abertos) try { const r = await fetch(URLB + '/auth/v1/settings', {headers: {apikey: CFG.supabaseChavePublicavel}}); abertos = await r.json(); } catch (e) { return pinta('entrar', 'Entrar no PokeShow', '<p>Sem conexão com o servidor. Tente de novo em instantes.</p>'); }
   const p = Object.keys(PROV).filter(k => abertos.external?.[k]), mail = abertos.external?.email, fechado = abertos.disable_signup, T = {entrar: 'Entrar', criar: 'Criar conta', senha: 'Receber link'}[modo];
   pinta('entrar', modo === 'criar' ? 'Criar conta no PokeShow' : modo === 'senha' ? 'Trocar a senha' : 'Entrar no PokeShow',
-    `${modo === 'senha' ? '<p>Digite seu e-mail. Enviamos um link para escolher uma senha nova.</p>' : p.map(k => `<button class="b ct-p ${k}" data-p="${k}">Continuar com ${PROV[k]}</button>`).join('') + (p.length && mail ? '<p class="ct-ou">ou com e-mail</p>' : '')}
+    `${modo === 'senha' ? '<p>Digite seu e-mail. Enviamos um link para escolher uma senha nova.</p>' : p.map(k => k === 'google' && CFG.google ? '<div id="ct-g">Abrindo o botão do Google…</div>' : `<button class="b ct-p ${k}" data-p="${k}">Continuar com ${PROV[k]}</button>`).join('') + (p.length && mail ? '<p class="ct-ou">ou com e-mail</p>' : '')}
     ${mail ? `<form id="ct-f">${campo('email', 'E-mail', 'email', 'autocomplete="email" maxlength="200"')}${modo === 'senha' ? '' : campo('senha', 'Senha', 'password', modo === 'criar' ? 'autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="ct-h"' : 'autocomplete="current-password" maxlength="72"')}${modo === 'criar' ? '<small id="ct-h">Pelo menos 10 letras. Use uma senha que você não usa em outro site.</small>' : ''}${CFG.turnstile ? '<div id="ct-ts"></div>' : ''}<button class="b ouro" type="submit">${T}</button></form>
     <div class="ct-l">${modo === 'entrar' ? '<button data-m="criar">Criar conta</button><button data-m="senha">Esqueci a senha</button>' : '<button data-m="entrar">Já tenho conta</button>'}</div>` : ''}
     ${fechado ? '<p class="ct-n">A criação de contas novas ainda não está aberta. Quem já tem conta entra normalmente.</p>' : ''}
     <p class="ct-n">Para criar a conta é preciso ter 18 anos ou mais. Guardamos seu e-mail e o progresso do jogo: ${docs}. Com Discord ou Google, o PokeShow não recebe a sua senha.</p>`);
   jan.querySelectorAll('[data-m]').forEach(b => b.onclick = () => entrar(b.dataset.m));
-  jan.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { b.disabled = true; try { certo(await sb.auth.signInWithOAuth({provider: b.dataset.p, options: {redirectTo: base}})); } catch (e) { diz(traduz(e)); b.disabled = false; } });
+  ligaP(); google();
   if (mail) robo();
   if (mail) form('#ct-f', async d => { const captchaToken = usarProva(), email = d.get('email').trim(), password = d.get('senha');
     if (modo === 'entrar') { certo(await sb.auth.signInWithPassword({email, password, options: {captchaToken}})); jan.close(); }
@@ -102,10 +116,25 @@ async function chamar(corpo, fim) {
 }
 const estado = () => !ligado ? 'Seu progresso fica guardado na conta.' : ligado.parou ? ligado.parou : sinc.m || (sinc.t ? `Progresso guardado às ${new Date(sinc.t).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.` : 'Seu progresso fica guardado na conta.');
 function mostra(m) { sinc.m = m || ''; const s = jan.querySelector('#ct-s'); if (s && tela === 'minha') s.textContent = estado(); alvo.firstChild?.classList.toggle('ct-ruim', !!m); }
+/* Ao recarregar, a página nova pode abrir a conta antes de o último envio da antiga chegar. Por isso a antiga deixa anotado, só nesta aba, o que faltava, e a nova manda primeiro. Se já tinha chegado, a versão não bate e o servidor ignora. */
+const FALTA = 'ps-conta-falta';
+function leva(pend, i) { let n = i, t = 0; while (n < pend.length && n - i < 60 && t + pend[n].ticks <= MAX) t += pend[n++].ticks; return pend.slice(i, n); }
+function anotar() {
+  const L = ligado; if (!L || !L.J || L.parou) return; const indo = L.ocupado ? L.indo : 0, levas = indo ? [L.pend.slice(0, indo)] : []; if (L.J.gravados || L.pend.length <= indo) L.pend.push(L.J.fechar());
+  for (let i = indo, l; (l = leva(L.pend, i)).length; i += l.length) levas.push(l);
+  try { sessionStorage.setItem(FALTA, JSON.stringify({conta: ses?.user?.id, aba: L.aba, versao: L.versao, levas})); } catch (e) { /* sem espaço: vale o envio de saída */ }
+}
+async function entregar() {
+  let g = null; try { g = JSON.parse(sessionStorage.getItem(FALTA)); } catch (e) { /* nada anotado */ }
+  if (g && g.conta === ses?.user?.id) for (const [i, trechos] of g.levas.entries()) try { if ((await chamar({op: 'jogar', versao: g.versao + i, aba: g.aba, trechos})).divergiu) break; } catch (e) { if (!(e instanceof Recusa)) throw e; if (e.cod !== 'desatualizado') break; }
+  try { sessionStorage.removeItem(FALTA); } catch (e) { /* sem armazenamento */ }
+}
 async function carregar() {
-  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); };
+  await entregar();
+  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); };
   poe(await chamar({op: 'carregar'})); ligado = L; mostra('');
   window.Hunt.usar({
+    get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
     guardar() { if (Date.now() - L.ultimo > CADA) enviar(); },
     criar(cat, S, emit) { L.J = new window.Partida(cat, S, emit, L.cena); return L.J; },
@@ -117,7 +146,7 @@ function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.
 function enviar(fim) {
   const L = ligado; if (!L || !L.J || L.parou) return Promise.resolve(); if (L.ocupado) return L.ocupado;
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
-  let n = 0, t = 0; while (n < L.pend.length && n < 60 && t + L.pend[n].ticks <= MAX) t += L.pend[n++].ticks; const vai = L.pend.slice(0, n);
+  const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
     L.versao = r.versao; L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
   }).catch(async e => {
@@ -126,7 +155,7 @@ function enviar(fim) {
   }).finally(() => { L.ocupado = null; });
 }
 function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
-addEventListener('pagehide', () => enviar(true)); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
+addEventListener('pagehide', () => { anotar(); enviar(true); }); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
 
 /* ---------- Começo ---------- */
 function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(); }

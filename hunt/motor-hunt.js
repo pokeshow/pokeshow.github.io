@@ -129,7 +129,13 @@ class Jogo {
     if (!this.S.hunt) return ''; if (!forcado && this.semDano < TRAVA) return `Espere ${Math.ceil((TRAVA - this.semDano) / 1000)} s sem trocar dano para sair.`;
     this.S.hunt = null; this.w = []; this.corpos = []; this.centro = 0; this.emit({k: 'centro', caiu: !!forcado}); return '';
   }
-  curar() { if (this.S.hunt) return; for (const p of this.S.time) { p.hp = 1e15; this.st(p); } const i = this.S.time.findIndex(p => p.id === this.S.lider); if (i >= 0 && this.apto(this.S.time[i])) this.S.ativo = i; this.emit({k: 'curou'}); } // quem a pessoa escolheu volta para a frente
+  curar() { if (this.S.hunt) return; this.centro = 0; for (const p of this.S.time) { p.hp = 1e15; this.st(p); } const i = this.S.time.findIndex(p => p.id === this.S.lider); if (i >= 0 && this.apto(this.S.time[i])) this.S.ativo = i; this.emit({k: 'curou'}); } // quem a pessoa escolheu volta para a frente
+  /* o time inteiro caiu: o principal volta sozinho com metade da vida, sem gastar item; os outros esperam a cura no Centro */
+  retomar() {
+    const S = this.S, l = S.time.findIndex(p => p.id === S.lider), i = l >= 0 && this.apto(S.time[l]) ? l : S.time.findIndex(p => this.apto(p)); this.centro = 0;
+    if (i < 0) { this.emit({k: 'aviso', m: 'Ninguém da equipe pode voltar: o nível deles está alto demais para o treinador.'}); return; }
+    const p = S.time[i], metade = Math.max(1, arred(this.st(p).max * .5)); S.ativo = i; p.hp = Math.max(p.hp, metade); const e = this.entrar(S.ultima, true); if (e) this.emit({k: 'aviso', m: e}); else this.emit({k: 'retomou', p});
+  }
   onda() {
     const usado = new Set([this.eu.y * LARG + this.eu.x]), r = this.rnd; this.w = []; const centros = [];
     for (let b = 0; b < SUPOSTO.BANDOS; b++) { let c, t = 0; do c = [4 + Math.floor(r() * (LARG - 8)), 4 + Math.floor(r() * (ALT - 8))]; while (t++ < 60 && (!this.ter.pode(c[0], c[1]) || Math.abs(c[0] - this.eu.x) + Math.abs(c[1] - this.eu.y) < 7 || centros.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 10))); centros.push(c);
@@ -149,7 +155,7 @@ class Jogo {
   passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur; }
   tick() {
     const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT;
-    if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) { this.curar(); const e = this.entrar(S.ultima, true); if (e) this.emit({k: 'aviso', m: e}); } return; }
+    if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
     S.sessao.t += DT;
     for (const c of this.corpos) c.t -= DT; if (this.corpos.length && this.corpos[0].t <= 0) this.corpos = this.corpos.filter(c => c.t > 0);
     if (S.auto.bola && this.esperaBola <= 0 && this.corpos.length) { const b = S.auto.bolas.find(k => S.itens[k] > 0); if (b) this.arremessar(this.corpos[0].id, b); }
@@ -205,8 +211,8 @@ class Jogo {
     const S = this.S; this.emit({k: 'desmaiou', p});
     if (S.auto.revive) { const k = doTipo('revive').find(i => S.itens[i] > 0); if (k) { this.usar(k, p); this.esperaPocao = 0; return; } }
     const i = S.time.findIndex(q => q.hp > 0 && this.apto(q)); if (i >= 0) { S.ativo = i; this.eu.pausa = 0; this.emit({k: 'entraOutro', p: this.p}); return; }
-    const L = this.nivelT, perda = Math.min(S.xp, arred((xpTotal(L + 1) - xpTotal(L)) * .1)); S.xp -= perda; S.sessao.quedas++; this.quedasSeguidas++; const de = this.h.n; this.sair(true); S.ultima = de; this.emit({k: 'caiuTime', perda});
-    if (S.auto.voltar) { if ([...doTipo('pocao'), ...doTipo('revive')].some(k => S.itens[k] > 0) && this.quedasSeguidas < 3) this.centro = SUPOSTO.VOLTA; else this.emit({k: 'aviso', m: this.quedasSeguidas >= 3 ? 'A volta automática parou: o time caiu três vezes sem derrotar ninguém. Escolha uma hunt mais fácil.' : 'A volta automática parou: não há poção nem Revive na mochila.'}); }
+    const L = this.nivelT, perda = Math.max(0, Math.min(S.xp - xpTotal(this.h.nv), arred((xpTotal(L + 1) - xpTotal(L)) * .1))); S.xp -= perda; S.sessao.quedas++; this.quedasSeguidas++; const de = this.h.n; this.sair(true); S.ultima = de; this.emit({k: 'caiuTime', perda});
+    this.centro = SUPOSTO.VOLTA; if (this.quedasSeguidas % 3 === 0) this.emit({k: 'aviso', m: `O time caiu ${this.quedasSeguidas} vezes sem derrotar ninguém. Escolha uma hunt mais fácil.`});   // a perda de XP nunca tira o nível que a hunt pede, para a volta não travar
   }
   pocao() { const k = doTipo('pocao').find(i => this.S.itens[i] > 0); if (k) { this.usar(k, this.p); this.esperaPocao = SUPOSTO.POCAO; } }
   usar(k, p) {
