@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.5', data: '2026-12-29', itens: [
+    {icone: 'raio', titulo: 'Golpes sempre visíveis', texto: 'Em alguns computadores, os golpes e os números de dano ficavam escondidos na hunt e no PvP. Agora eles aparecem para todo mundo. Se o jogo ficar lento, desligue os efeitos em Automações.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
   {id: '2026-12-29.4', data: '2026-12-29', itens: [
     {icone: 'tour', titulo: 'Tour guiado para conhecer o jogo', texto: 'Quem chega agora é levado passo a passo: escolher o primeiro pokémon, achar uma boa hunt, capturar e montar a equipe. Ele abre sozinho no seu primeiro acesso, e o botão Tour mostra tudo de novo quando você quiser.', raca: 'FLYING', pokemon: 18},
     {icone: 'trofeu', titulo: 'Ranking dos jogadores', texto: 'Veja quem tem o maior nível de treinador, o pokémon de maior nível e mais ouro, e descubra a sua posição. Se preferir não aparecer, use o botão com o seu nick.', raca: 'FIGHTING', pokemon: 68},

@@ -69,7 +69,10 @@ function rodar(ev) { if (!S.hunt || ev.ctrlKey) return; ev.preventDefault(); apr
 
 /* ---------- O que acontece na caçada ---------- */
 const quem = u => u === J.eu ? J.p : null, meioXY = u => { const [x, y] = pos(u); return [x, y - C * .45]; };
-const quieto = () => document.hidden || !cv.offsetWidth || reduz.matches;
+/* Golpes e números de dano fazem parte do jogo: aparecem sempre, mesmo com as animações do Windows desligadas (reduz), que só tira tremor, partículas e raios de luz.
+   Quem quiser, ou tiver um computador lento, desliga em Automações. Fica guardado neste navegador. */
+const EFEITOS = 'ps-hunt-efeitos'; let comEfeitos = ler(EFEITOS) !== 'nao';
+const quieto = () => document.hidden || !cv.offsetWidth || !comEfeitos;
 const texto = (u, t, cor, s, y) => { if (textos.length < 40) { const [a, b] = meioXY(u); textos.push({x: a + (Math.random() - .5) * 22, y: b - (y || 18), t, cor, s: s || 17, i: 0}); } };
 function diz(h) { linhas.push(h); if (linhas.length > 60) linhas.shift(); sujo = true; diz.novo = true; }
 function aviso(t, cor) { const a = $('#hu-av'); if (!a) return; const d = document.createElement('div'); d.textContent = t; if (cor) d.style.setProperty('--k', cor); a.append(d); while (a.children.length > 2) a.firstChild.remove(); setTimeout(() => d.remove(), 3600); }
@@ -146,7 +149,7 @@ function cena(dt, agora) {
   for (const f of fila) if (f[2]) f[1]();
   for (const v of voos) voo(v, dt);
   voos = voos.filter(v => !v.pronto);
-  if (caca && !reduz.matches) { g.save(); cena.treme = FX.quadro(Math.min(dt, 60), L, A); g.restore(); }
+  if (caca && comEfeitos) { g.save(); const tremor = FX.quadro(Math.min(dt, 60), L, A); cena.treme = reduz.matches ? 0 : tremor; g.restore(); }
   for (const t of textos) { t.i += dt; const q = t.i / 900; g.globalAlpha = q > .6 ? (1 - q) / .4 : 1; g.font = `700 ${t.s * (q < .1 ? 1.3 - q * 3 : 1)}px Rubik,sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1a0a12'; const y = t.y - 34 * (1 - (1 - q) ** 2); g.strokeText(t.t, t.x, y); g.fillStyle = t.cor; g.fillText(t.t, t.x, y); } g.globalAlpha = 1; textos = textos.filter(t => t.i < 890);
   for (const [u, b] of bat) { b.t += dt; if (b.hit != null) b.hit += dt; if (b.t > 500 && !(b.hit < 200)) bat.delete(u); }
   g.setTransform(d, 0, 0, d, 0, 0); for (const c of [cen.b.l, cen.luz]) if (c) { g.fillStyle = c; g.fillRect(0, 0, W, Hh); } if (!reduz.matches) CE.ambiente(g, cen.b.k, W, Hh, agora, sol);
@@ -211,7 +214,7 @@ function painel(tudo) {
 }
 function auto() {
   const a = S.auto, sw = (k, t, d) => `<div class="hu-sw"><span>${t}<small>${d}</small></span><button class="hu-t" role="switch" aria-checked="${!!a[k]}" aria-label="${t}" data-s="${k}"></button></div>`;
-  $('#hu-auto').innerHTML = `<h3>Automações</h3>${sw('bola', 'Pokébola', 'Joga sozinha em cada caído, uma a cada 1,2 s')}<div class="hu-bs">${H.doTipo('bola').map(k => `<button data-ab="${k}" aria-pressed="${a.bolas.includes(k)}" title="Usar ${H.ITENS[k].nome}">${icone(k)}${a.bolas.includes(k) ? a.bolas.indexOf(k) + 1 + 'ª' : '–'}</button>`).join('')}</div>${sw('parar', 'Parar ao capturar', 'Desliga na primeira captura')}${sw('pocao', 'Poção', 'Da mais barata para a mais cara')}<label class="hu-nt">Usar com a vida abaixo de <select id="hu-lim">${[10,20,30,40,50,60,70,80,90,100].map(v => `<option ${v === a.limiar ? 'selected' : ''} value="${v}">${v}%</option>`).join('')}</select></label>${sw('revive', 'Revive', 'Levanta quem desmaiar em campo')}<div class="hu-sw"><span>Voltar à hunt<small>Sempre ligado: se o time todo cair, o principal volta em 5 s com 50% da vida</small></span></div>`;
+  $('#hu-auto').innerHTML = `<h3>Automações</h3>${sw('bola', 'Pokébola', 'Joga sozinha em cada caído, uma a cada 1,2 s')}<div class="hu-bs">${H.doTipo('bola').map(k => `<button data-ab="${k}" aria-pressed="${a.bolas.includes(k)}" title="Usar ${H.ITENS[k].nome}">${icone(k)}${a.bolas.includes(k) ? a.bolas.indexOf(k) + 1 + 'ª' : '–'}</button>`).join('')}</div>${sw('parar', 'Parar ao capturar', 'Desliga na primeira captura')}${sw('pocao', 'Poção', 'Da mais barata para a mais cara')}<label class="hu-nt">Usar com a vida abaixo de <select id="hu-lim">${[10,20,30,40,50,60,70,80,90,100].map(v => `<option ${v === a.limiar ? 'selected' : ''} value="${v}">${v}%</option>`).join('')}</select></label>${sw('revive', 'Revive', 'Levanta quem desmaiar em campo')}<div class="hu-sw"><span>Efeitos dos golpes<small>Na hunt e no PvP. Desligue se o jogo ficar lento</small></span><button class="hu-t" role="switch" aria-checked="${comEfeitos}" aria-label="Efeitos dos golpes" data-fx></button></div><div class="hu-sw"><span>Voltar à hunt<small>Sempre ligado: se o time todo cair, o principal volta em 5 s com 50% da vida</small></span></div>`;
   $('#hu-lim').onchange = ev => { S.auto.limiar = +ev.target.value; salvar(); };
 }
 function clicarCena(ev) { if (!S.hunt) return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / cam.z + cam.x, y = (ev.clientY - r.top) / cam.z + cam.y; let m = null, d = 46; for (const c of J.corpos) { const [a, b] = pos(c), q = Math.hypot(a - x, b - 14 - y); if (q < d) { d = q; m = c; } } if (m) faz(J.arremessar(m.id, bolaSel)); }
@@ -220,6 +223,7 @@ function toque(ev) {
   const b = ev.target.closest('button'); if (!b || !S || !J) return; const D = b.dataset;
   if (D.j) ({mapa, mochila, market})[D.j](); else if (D.c) faz(J.arremessar(D.c, bolaSel)); else if (D.b) { bolaSel = D.b; if (!S.itens[D.b]) aviso(`Você não tem ${H.ITENS[D.b].nome}. Compre no Market.`, '#ff9a3c'); sujo = true; } else if (D.f) ficha(D.f); else if (D.t) { if (+D.t === S.ativo) ficha(J.p.id); else faz(J.trocar(+D.t)); }
   else if (D.s) { S.auto[D.s] = !S.auto[D.s]; if (D.s === 'bola' && S.auto.bola && !S.auto.bolas.length) S.auto.bolas = ['poke']; auto(); salvar(); } else if (D.ab) { const l = S.auto.bolas, i = l.indexOf(D.ab); if (i >= 0) l.splice(i, 1); else l.push(D.ab); auto(); salvar(); }
+  else if ('fx' in D) { comEfeitos = !comEfeitos; guardar(EFEITOS, comEfeitos ? 'sim' : 'nao'); if (!comEfeitos) { textos = []; bat.clear(); FX.limpar(); cena.treme = 0; } auto(); }
   else if (D.zo) aproximar(D.zo > 0 ? 1.2 : 1 / 1.2);
   else if (D.a === 'sair') faz(J.sair()); else if (D.a === 'curar') { J.curar(); sujo = true; } else if (D.a === 'voltar') faz(J.entrar(S.ultima)); else if (D.a === 'zerar') { S.sessao = H.sessao(); sujo = true; }
 }

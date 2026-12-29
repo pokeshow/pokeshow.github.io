@@ -9,6 +9,10 @@ const CORN = ['#b0b5bc','#c94444','#f08830','#3a9a5c','#8ee4a8','#42ff9a','#c8b4
 const ST = ['HP','ATK','DEF','SP.ATK','SP.DEF','SPD'], ALC = ['','Corpo a corpo','2 casas','3 casas','4 casas'], LADO = ['Seu time','Adversário'];
 const EFX = {queima:['#ea6a2a','M8 1c1 3 5 4 5 8a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 2 2 0-3 0-4 1-6z','Burn'],veneno:['#9447a5','M8 1c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z','Poison'],semente:['#55a63f','M2 14C2 6 7 2 14 2c0 7-4 12-10 11z','Leech Seed'],gelo:['#5cc3d0','M7 1h2v5l4-3 1 2-4 3 4 3-1 2-4-3v5H7v-5l-4 3-1-2 4-3-4-3 1-2 4 3z','Freeze'],raio:['#c99a00','M9 1 3 9h4l-1 6 7-9H9z','Paralyze'],confuso:['#ee4f86','M8 2a6 6 0 1 1-6 6h2a4 4 0 1 0 4-4 2 2 0 1 0 0 4v2a4 4 0 1 1 0-8z','Confusion'],medo:['#64519b','M8 1a6 6 0 0 0-6 6v8l2-2 2 2 2-2 2 2 2-2 2 2V7a6 6 0 0 0-6-6zM5 6h2v2H5zm4 0h2v2H9z','Fear'],quebra:['#b3371f','M3 2h4l-1 4 4 1-3 7-4-5zM9 2h4l-1 9-1-5-3-1z','Rock Smash'],cava:['#a08a56','M2 13c0-5 3-8 6-8s6 3 6 8zM7 1h2v3H7z','Dig']};
 let DEX, E, por, comMega, el, T = [[], []], F = [], sel = null, fita = null, ctx, C = 50, modo = 'editar', vel = 1, semente = Date.now() & 0xffffff, aba = 0, placar = null, reduz = matchMedia('(prefers-reduced-motion:reduce)');
+/* Os golpes fazem parte da luta: aparecem mesmo com as animações do Windows desligadas (reduz), que só tira o tremor e a cena de tela cheia do Z-Move.
+   Quem não quer efeitos desliga no botão das Automações da hunt; aí o golpe vira só um traço. */
+let comEfeitos = true;
+const lerEfeitos = () => { try { comEfeitos = localStorage.getItem('ps-hunt-efeitos') !== 'nao'; } catch { comEfeitos = true; } };
 const $ = s => el.querySelector(s), esp = p => por[p.n], cor = t => DEX.tipos[t][1];
 const corNota = n => n == null ? '#ffb53d' : CORN[M.faixa(n)];
 const vazio = () => [null, null, null, null, null];
@@ -142,7 +146,7 @@ function lutar(nova) {
   R = M.lutar(lutadores(0), lutadores(1), {semente, log: true, comMega}); const id = {}; let k = [0, 0]; for (const [l, i] of mapaId()) id[l * 5 + k[l]++] = l * 5 + i; R.id = id;
   // o golpe leva 180 ms para chegar na tela; o resultado já está calculado
   cena = R.log.map((o, i) => ({...o, i, t: o.t + (o.k === 'dano' && o.g || o.k === 'cai' ? 180 : 0)})).sort((a, b) => a.t - b.t || a.i - b.i);
-  modo = 'luta'; sel = null; ci = 0; tv = -700; FX.limpar(); marcas = {}; voo = []; linhas = []; linhasR = []; $('.pv-fim')?.remove(); arena(); el.classList.remove('pv-ed'); el.classList.add('lut');
+  lerEfeitos(); modo = 'luta'; sel = null; ci = 0; tv = -700; FX.limpar(); marcas = {}; voo = []; linhas = []; linhasR = []; $('.pv-fim')?.remove(); arena(); el.classList.remove('pv-ed'); el.classList.add('lut');
   hp = {}; vivo = [0, 0]; for (const u of R.ini) { hp[u.id] = u.max; vivo[u.lado]++; } listas(); botoes(); luta(); tocar(true);
 }
 function tocar(v) { rodando = v; botoes(); cancelAnimationFrame(quadro); if (v) { ultimo = performance.now(); quadro = requestAnimationFrame(passo); } }
@@ -168,10 +172,10 @@ function evento(o) {
   } else if (o.k === 'dano') {
     hp[o.d] = o.hp; const f = o.hp / R.ini.find(u => u.id === o.d).max, b = d.querySelector('.pv-h i'); b.style.transform = `scaleX(${f})`; b.style.setProperty('--hp', f > .5 ? '#5fd36b' : f > .22 ? '#f3c744' : '#f0564a'); d.classList.remove('hi'); void d.offsetWidth; d.classList.add('hi');
     const [x, y] = centro(d), forte = o.ef > 1, fraco = o.ef < 1; texto(x + (Math.random() - .5) * C * .9, y - C * (.1 + Math.random() * .35), nf(o.v), o.g ? (forte ? '#ffd23f' : fraco ? '#b9c0cf' : '#fff') : cor(o.tipo), o.g ? (forte ? 20 : 16) : 14, 800);
-    if (o.g) { diz(`${nm(o.a)} usou <b>${esc(o.g)}</b> em ${nm(o.d)}: ${nf(o.v)}${forte ? ', super eficaz' : fraco ? ', pouco eficaz' : ''}`); } else if (!EFX[o.p]) { if (!reduz.matches && o.p !== 'Rocky Helmet') FX.toque(o.tipo, ...centro(d)); diz(`${esc(o.p)} de ${nm(o.a)}: ${nf(o.v)} em ${nm(o.d)}`); }
-  } else if (o.k === 'cura') { hp[o.d] = o.hp; const b = d.querySelector('.pv-h i'); b.style.transform = `scaleX(${o.hp / R.ini.find(u => u.id === o.d).max})`; const [x, y] = centro(d); texto(x, y - C * .4, '+' + nf(o.v), '#7dff8a', 14, 800); if (!reduz.matches && o.v > hpMin(o.d)) FX.cura(x, y); }
-  else if (o.k === 'cai') { d.classList.add('mo'); vivo[o.d < 5 ? 0 : 1]--; diz(`${nm(o.d)} caiu`); const [x, y] = centro(d); delete marcas[o.d]; if (!reduz.matches) FX.queda(x, y); }
-  else if (o.k === 'passiva') { const [x, y] = centro(a); rotulo(o.a, x, y, o.p, '#ffd98a'); if (!reduz.matches) FX.aura(PTIPO[o.p], x, y); diz(`${nm(o.a)} ativou <b>${esc(o.p)}</b>${o.d !== o.a ? ' em ' + nm(o.d) : ''}`); }
+    if (o.g) { diz(`${nm(o.a)} usou <b>${esc(o.g)}</b> em ${nm(o.d)}: ${nf(o.v)}${forte ? ', super eficaz' : fraco ? ', pouco eficaz' : ''}`); } else if (!EFX[o.p]) { if (comEfeitos && o.p !== 'Rocky Helmet') FX.toque(o.tipo, ...centro(d)); diz(`${esc(o.p)} de ${nm(o.a)}: ${nf(o.v)} em ${nm(o.d)}`); }
+  } else if (o.k === 'cura') { hp[o.d] = o.hp; const b = d.querySelector('.pv-h i'); b.style.transform = `scaleX(${o.hp / R.ini.find(u => u.id === o.d).max})`; const [x, y] = centro(d); texto(x, y - C * .4, '+' + nf(o.v), '#7dff8a', 14, 800); if (comEfeitos && o.v > hpMin(o.d)) FX.cura(x, y); }
+  else if (o.k === 'cai') { d.classList.add('mo'); vivo[o.d < 5 ? 0 : 1]--; diz(`${nm(o.d)} caiu`); const [x, y] = centro(d); delete marcas[o.d]; if (comEfeitos) FX.queda(x, y); }
+  else if (o.k === 'passiva') { const [x, y] = centro(a); rotulo(o.a, x, y, o.p, '#ffd98a'); if (comEfeitos) FX.aura(PTIPO[o.p], x, y); diz(`${nm(o.a)} ativou <b>${esc(o.p)}</b>${o.d !== o.a ? ' em ' + nm(o.d) : ''}`); }
   else if (o.k === 'efeito') { (marcas[o.d] ??= new Set()).add(o.ef); const c = d.querySelector('.pv-e'); c.querySelector(`[data-e="${o.ef}"]`)?.remove(); const e = EFX[o.ef]; c.insertAdjacentHTML('beforeend', `<span data-e="${o.ef}" title="${e[2]}" style="--k:${e[0]}"><svg viewBox="0 0 16 16"><path d="${e[1]}"/></svg></span>`); }
   else if (o.k === 'fim') { marcas[o.d]?.delete(o.ef); d.querySelector(`[data-e="${o.ef}"]`)?.remove(); }
 }
@@ -208,17 +212,17 @@ const texto = (x, y, s, c, tam, vida) => { if (voo.length > 40) voo.shift(); voo
 // um nome por pokémon de cada vez; o adversário mostra acima e o seu time abaixo, para não embolar
 function rotulo(id, x, y, s, c, z) { voo = voo.filter(o => o.id !== id); voo.push({id, fixo: 1, x, y: y + (id < 5 ? C * .68 : -C * .56), s, c, tam: Math.max(12, (z ? 19 : 12.5) * C / 54), t: 0, vida: z ? 1300 : 800}); }
 function ataque(o, x, y, X, Y) {
-  if (reduz.matches) { linhasR.push({x, y, X, Y, c: cor(o.tipo), w: o.poder >= 600 ? 6 : 3, t: 0}); return; }
-  FX.golpe(o.tipo, x, y, X, Y, o.poder, o.fis);
+  if (!comEfeitos) { linhasR.push({x, y, X, Y, c: cor(o.tipo), w: o.poder >= 600 ? 6 : 3, t: 0}); return; }
+  FX.golpe(o.tipo, x, y, X, Y, reduz.matches ? Math.min(o.poder, 1799) : o.poder, o.fis);
 }
 let linhasR = [];
 function desenhar(dt) {
   const g = ctx, L = C * 12; g.clearRect(0, 0, L, L); const v = dt * vel;
-  if (!reduz.matches) for (const [k, l] of Object.entries(marcas)) for (const ef of l) { const u = un(+k); if (u && !u.classList.contains('mo')) FX.marca(ef, ...centro(u), tv); }
+  if (comEfeitos) for (const [k, l] of Object.entries(marcas)) for (const ef of l) { const u = un(+k); if (u && !u.classList.contains('mo')) FX.marca(ef, ...centro(u), tv); }
   const treme = FX.quadro(v, L, L); for (const o of linhasR) { o.t += v; g.strokeStyle = o.c; g.lineWidth = o.w; g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(o.X, o.Y); g.stroke(); } linhasR = linhasR.filter(o => o.t < 220);
   g.textAlign = 'center'; g.lineJoin = 'round';
   for (const o of voo) { o.t += dt * Math.min(1, vel * 1.5); const k = o.t / o.vida; if (k >= 1) continue; g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; const pulo = o.fixo ? 1 : k < .12 ? 1.5 - k * 4 : 1; g.font = `700 ${o.tam * pulo}px Rubik,system-ui,sans-serif`; const y = Math.min(L - 4, Math.max(o.tam, o.y - (o.fixo ? 0 : 22 * k))), w = g.measureText(o.s).width / 2 + 3, x = Math.min(L - w, Math.max(w, o.x)); g.lineWidth = 4; g.strokeStyle = '#170b12'; g.strokeText(o.s, x, y); g.fillStyle = o.c; g.fillText(o.s, x, y); }
-  g.globalAlpha = 1; voo = voo.filter(o => o.t < o.vida); const A = $('.pv-ar'); A.style.transform = treme > .4 ? `translate(${(Math.random() - .5) * treme}px,${(Math.random() - .5) * treme}px)` : '';
+  g.globalAlpha = 1; voo = voo.filter(o => o.t < o.vida); const A = $('.pv-ar'); A.style.transform = treme > .4 && !reduz.matches ? `translate(${(Math.random() - .5) * treme}px,${(Math.random() - .5) * treme}px)` : '';
 }
 
 /* ---------- Montar a tela ---------- */
