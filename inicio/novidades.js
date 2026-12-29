@@ -1,10 +1,13 @@
 /* NOVIDADES: uma lista só, usada na caixa que abre para os jogadores a cada atualização e na página inicial.
    Antes de CADA publicação: copie um bloco de atualização, cole no TOPO e troque tudo. Um item por mudança.
    id: nunca repetir (use a data e um número). É ele que faz a caixa abrir de novo para todo mundo.
-   data: AAAA-MM-DD. icone: um dos desenhos de ICONES, no inicio.js. titulo e texto: palavras simples, do ponto de vista do jogador.
+   data: AAAA-MM-DD, o dia em que chega aos jogadores, no horário de Brasília. A caixa junta tudo do mesmo dia e as setas trocam de dia. icone: um dos desenhos de ICONES, no inicio.js. titulo e texto: palavras simples, do ponto de vista do jogador.
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.28', data: '2026-12-29', itens: [
+    {icone: 'novo', titulo: 'Todas as novidades, dia a dia', texto: 'Esta janela agora guarda a história inteira do PokeShow. Use as setas ao lado da data, ou as do teclado, para voltar aos dias anteriores e ver o que chegou em cada um. Para reabrir quando quiser, clique em Novidades, no menu do topo.', raca: 'PSYCHIC', pokemon: 196}
+  ]},
   {id: '2026-12-29.27', data: '2026-12-29', itens: [
     {icone: 'carrinho', titulo: 'Pedras de refino à venda no Market', texto: 'Faltou pedra para refinar ou evoluir? Agora todas estão no Market, na aba Pedras, por 50 mil de ouro cada uma. Compre 1, 100, 500 ou o máximo que o seu ouro permitir. Elas vão direto para a Mochila, junto com as que você já tem, e as pedras continuam caindo nas hunts como antes.', raca: 'FIRE', pokemon: 5}
   ]},
@@ -110,7 +113,11 @@ window.ATUALIZACOES = [
     {icone: 'cofre', titulo: 'Cópia de segurança todo dia', texto: 'O progresso dos jogadores agora é copiado diariamente para um lugar separado e trancado. As senhas não entram na cópia.', raca: 'ROCK', pokemon: 95},
     {icone: 'porta', titulo: 'Entrar com o Google ficou mais claro', texto: 'A janela do Google agora mostra o nome PokeShow, e você entra sem sair da página.', raca: 'ELECTRIC', pokemon: 25}
   ]},
-  {id: '2026-12-29.0', data: '2026-12-29', itens: [
+  {id: '2026-12-28.3', data: '2026-12-28', itens: [
+    {icone: 'janela', titulo: 'Página inicial nova', texto: 'Quem chega ao PokeShow conhece os 15 iniciais, vê o que dá para fazer na Hunt, no PvP e na Pokedex e acompanha as novidades do jogo.', raca: 'GRASS', pokemon: 1},
+    {icone: 'gente', titulo: 'Conta grátis, aberta para todos', texto: 'Qualquer pessoa com 18 anos ou mais já pode criar a sua conta e jogar. O progresso fica guardado nela.', raca: 'FAIRY', pokemon: 35}
+  ]},
+  {id: '2026-12-29.0', data: '2026-12-28', itens: [
     {icone: 'porta', titulo: 'Cada jogador com a sua conta', texto: 'Entre com e-mail e senha, Discord ou Google. Seus pokémons, itens e ouro ficam guardados na conta e aparecem em qualquer computador.', raca: 'PSYCHIC', pokemon: 150}
   ]},
   {id: '2026-12-28.1', data: '2026-12-28', itens: [
@@ -118,6 +125,18 @@ window.ATUALIZACOES = [
     {icone: 'raio', titulo: 'Símbolo da raça em cada golpe', texto: 'A barra da hunt mostra os golpes do seu pokémon, a raça de cada um e quanto falta para usar de novo.', raca: 'ELECTRIC', pokemon: 25},
     {icone: 'nota', titulo: 'Ficha nova do pokémon', texto: 'Quatro abas, gráfico com os valores e uma régua que mostra de quais raças ele apanha mais.', raca: 'DRAGON', pokemon: 149},
     {icone: 'aviso', titulo: 'Aviso de hunt perigosa', texto: 'O mapa simula a caçada antes de você ir e marca com anel verde as hunts boas para o seu pokémon.', raca: 'BUG', pokemon: 46}
+  ]},
+  {id: '2026-12-28.0', data: '2026-12-28', itens: [
+    {icone: 'trofeu', titulo: 'O PokeShow está no ar', texto: 'O primeiro dia do jogo: Hunt, PvP e Pokedex, grátis e direto no navegador, sem instalar nada.', raca: 'FIRE', pokemon: 6},
+    {icone: 'alvo', titulo: 'Hunt: escolha o seu inicial e vá caçar', texto: 'São 15 pokémons iniciais, todos de Kanto. Escolha um, abra o Mapa e ele anda e luta sozinho. São dez regiões, de Kanto a Paldea, que se abrem conforme o seu treinador sobe de nível.', raca: 'GRASS', pokemon: 1},
+    {icone: 'sol', titulo: 'Cada raça tem o seu cenário', texto: 'Nas hunts de fogo há lava, vulcões e árvores em chamas. As outras raças também têm paisagem própria, e ela muda de uma região para outra.', raca: 'FIRE', pokemon: 38},
+    {icone: 'gente', titulo: 'Equipe de até 7 pokémons', texto: 'Capture nas hunts, monte a equipe e troque quem está em campo com um clique, no meio da caçada.', raca: 'WATER', pokemon: 9},
+    {icone: 'raio', titulo: 'Refino e evolução', texto: 'As pedras que caem nas hunts deixam os atributos do seu pokémon mais fortes e servem para evoluir.', raca: 'ELECTRIC', pokemon: 26},
+    {icone: 'cofre', titulo: 'Coleção: os favoritos protegidos', texto: 'Quem você marca com a estrela vai para a Coleção e fica protegido da venda. Com o Auto Coleção, o jogo guarda sozinho os shinys e os de potência P4 ou mais, e você pode mudar essas regras.', raca: 'NORMAL', pokemon: 133},
+    {icone: 'trofeu', titulo: 'Simulador de PvP', texto: 'Monte dois times de cinco, escolha IV, qualidade, potência e shiny, posicione na arena e assista à luta. Ou simule 100 lutas de uma vez para ver quem vence mais.', raca: 'FIGHTING', pokemon: 68},
+    {icone: 'nota', titulo: 'Análise do time', texto: 'O montador mostra as fraquezas e as coberturas do seu time, a nota de cada pokémon e o poder dele no ranking.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'lupa', titulo: 'Pokedex com 1.285 pokémons', texto: 'Stats, golpes, evolução, drops e chance de captura de cada um. Busque pelo nome ou pelo golpe e filtre por raça, alcance no PvP e nível de hunt.', raca: 'DRAGON', pokemon: 149},
+    {icone: 'aviso', titulo: 'Contra quem ele é bom ou ruim', texto: 'A ficha de todos os pokémons mostra as raças em que ele bate mais, as que batem mais nele e as que ele aguenta bem.', raca: 'STEEL', pokemon: 81}
   ]}
 ];
 /* a página inicial lê a lista corrida */

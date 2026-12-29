@@ -41,7 +41,7 @@ function abrir(el, D, {estado, aviso, entrar}) {
   el.innerHTML = `<div class="in"><section class="in-h win"><div id="in-c"></div><div class="in-tx">${aviso ? `<p class="in-av" role="status">Entre na sua conta para abrir ${esc(aviso)}.</p>` : ''}<h1>Comece com um pokémon. Volte com um time.</h1><p>O PokeShow é um jogo grátis, direto no navegador. Cace, capture, evolua e monte o seu time para a arena.</p><div class="in-b">${bot}</div><small>Para maiores de 18 anos. Feito para jogar no computador.</small></div><div class="in-pk" id="in-p"></div><div class="in-qm" id="in-q" aria-live="polite"></div>
     <div class="in-es"><p>Abra uma pokébola e conheça os ${INI().length} iniciais</p><div class="in-bs">${INI().map(n => `<button class="in-bo" data-i="${n}" aria-pressed="false" aria-label="${esc(D.por[n].nome)}"><i></i><i></i>${D.sprite(D.por[n])}</button>`).join('')}</div></div></section>
     ${TELAS.map(t => `<section class="in-f win"><div class="in-v" aria-hidden="true">${t.cena(D, x)}</div><div class="in-d"><h2>${t.titulo}</h2><p>${t.texto}</p><ul>${t.itens(D).map(i => `<li><span>${i}</span></li>`).join('')}</ul></div></section>`).join('')}
-    <section class="in-n win"><h2>Novidades do jogo</h2><ul class="in-l">${novidades(D, 9)}</ul></section>
+    <section class="in-n win"><h2>Novidades do jogo</h2><ul class="in-l">${novidades(D, 9)}</ul><button class="b in-tn" data-nov>Ver todas, dia a dia</button></section>
     <section class="in-z win"><h2>Seu primeiro pokémon está esperando</h2><div class="in-b">${bot}</div></section>
     <footer class="in-fo"><p><a href="privacidade.html">Política de privacidade</a> e <a href="termos.html">Termos de uso</a></p><p>Projeto de fã, sem ligação com as empresas donas da marca. Pokémon © Nintendo, Game Freak, Creatures e The Pokémon Company. Sprites dos projetos pokeemerald-expansion (megas por princess-phoenix, larryturbo e kidkatt) e PokeAPI.</p></footer></div>`;
   el.dataset.tr = tr; escolher(el, D, atual); el.scrollTop = 0;
@@ -78,34 +78,48 @@ let dono = '', contaNova = false;
 const ultimaVista = () => { try { return localStorage.getItem(chave()); } catch { return null; } };
 const marcar = () => { const u = (window.ATUALIZACOES || [])[0]; if (u && dono) try { localStorage.setItem(dono, u.id); } catch { /* sem armazenamento: a caixa abre de novo na próxima visita */ } };
 function herdar() { try { const v = localStorage.getItem(VISTA); if (v && !contaNova && chave()) { if (!localStorage.getItem(chave())) localStorage.setItem(chave(), v); localStorage.removeItem(VISTA); } } catch { /* sem armazenamento */ } contaNova = false; }
-/* o que a conta ainda não viu: tudo acima da última vista. Conta nova, ou em outro computador, recebe as três mais recentes */
+/* o que a conta ainda não viu: tudo acima da última vista. Decide se a caixa abre sozinha e o que ganha a etiqueta "Novo" */
 function naoVistas() { const l = window.ATUALIZACOES || [], i = l.findIndex(a => a.id === ultimaVista()); return l.slice(0, i < 0 ? 3 : i); }
 let caixa = null;
-function mostrar(l) {
-  if (!l.length || caixa?.open) return; const D = window.DEX, topo = l[0].itens, quem = [...new Set(topo.map(i => i.pokemon))].filter(n => D.por[n]).slice(0, 5);
+/* a caixa mostra um dia por vez, do mais novo (0) para o mais antigo; as setas trocam de dia e pulam os dias sem novidade */
+let dias = [], qual = 0, novas = new Set();
+const porDia = () => { const m = new Map(); for (const a of window.ATUALIZACOES || []) m.set(a.data, [...(m.get(a.data) || []), a]); return [...m].sort((x, y) => y[0].localeCompare(x[0])); };
+function pintarDia(n, lado) {
+  if (!dias[n]) return; qual = n; const D = window.DEX, [data, ats] = dias[n], itens = ats.flatMap(a => a.itens.map(i => ({...i, nova: novas.has(a.id)}))), quem = [...new Set(itens.map(i => i.pokemon))].filter(k => D.por[k]).slice(0, 5), c = s => caixa.querySelector(s);
+  c('header').style.setProperty('--env', `var(--e-${itens[0].raca})`); c('.in-cp').innerHTML = quem.map(k => D.sprite(D.por[k])).join('');
+  c('.in-dd').innerHTML = `<time datetime="${esc(data)}">${dia(data)}</time><small>${itens.length === 1 ? '1 novidade' : itens.length + ' novidades'}</small>`;
+  for (const b of caixa.querySelectorAll('[data-dia]')) { const v = dias[n + +b.dataset.dia], rot = +b.dataset.dia > 0 ? 'Dia anterior' : 'Dia seguinte'; b.setAttribute('aria-disabled', !v); b.setAttribute('aria-label', v ? `${rot}: ${dia(v[0])}` : `${rot}: não há`); b.title = v ? dia(v[0]) : ''; }
+  const r = c('.in-cr'); r.innerHTML = `<ul class="${lado > 0 ? 'in-esq' : lado < 0 ? 'in-dir' : ''}">${itens.map(i => `<li style="--c:${D.tipos[i.raca]?.[1] || '#ffc85c'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[i.icone] || ICONES.novo}</svg><div><strong>${esc(i.titulo)}${i.nova ? ' <em>Novo</em>' : ''}</strong><p>${esc(i.texto)}</p></div></li>`).join('')}</ul>`; r.scrollTop = 0;
+}
+const andar = d => { if (dias[qual + d]) pintarDia(qual + d, d); };
+function mostrar() {
+  dias = porDia(); if (!dias.length || caixa?.open || !window.DEX?.dados.length) return;
   if (!caixa) {
     caixa = document.createElement('dialog'); caixa.className = 'in-cx win'; caixa.setAttribute('aria-labelledby', 'in-ct'); document.body.append(caixa);
-    caixa.addEventListener('close', marcar); caixa.addEventListener('keydown', e => e.stopPropagation());
-    caixa.addEventListener('click', e => { if (e.target.closest('[data-x]')) caixa.close(); });
-  }
-  caixa.innerHTML = `<header style="--env:var(--e-${esc(topo[0].raca)})"><div class="in-cp" aria-hidden="true">${quem.map(n => D.sprite(D.por[n])).join('')}</div><button class="b off sq" data-x aria-label="Fechar">✕</button></header>
-    <div class="in-cr" tabindex="0" role="region" aria-labelledby="in-ct"><h2 id="in-ct">O que mudou no PokeShow</h2>${l.map((a, n) => `${l[n - 1]?.data === a.data ? '' : `<h3>Atualização de <time datetime="${esc(a.data)}">${dia(a.data)}</time></h3>`}<ul>${a.itens.map(i => `<li style="--c:${D.tipos[i.raca]?.[1] || '#ffc85c'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[i.icone] || ICONES.novo}</svg><div><strong>${esc(i.titulo)}</strong><p>${esc(i.texto)}</p></div></li>`).join('')}</ul>`).join('')}</div>
+    caixa.innerHTML = `<header><div class="in-cp" aria-hidden="true"></div><button class="b off sq" data-x aria-label="Fechar">✕</button></header>
+    <div class="in-cn"><h2 id="in-ct">O que mudou no PokeShow</h2><div><button class="b sq" data-dia="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><p class="in-dd" aria-live="polite"></p><button class="b sq" data-dia="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
+    <div class="in-cr" tabindex="0" role="region" aria-label="Novidades do dia"></div>
     <footer><button class="b ouro" data-x autofocus>Entendi, vamos jogar</button></footer>`;
-  dono = chave(); caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
+    caixa.addEventListener('close', marcar);
+    caixa.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'ArrowLeft') andar(1); else if (e.key === 'ArrowRight') andar(-1); });
+    caixa.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.dia) andar(+b.dataset.dia); else if ('x' in b.dataset) caixa.close(); });
+  }
+  dono = chave(); novas = new Set(dono && ultimaVista() ? naoVistas().map(a => a.id) : []);   // etiqueta "Novo": só para quem já tinha visto alguma
+  pintarDia(0, 0); caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
 }
 /* espera a pessoa entrar, a Pokedex carregar, o tour do primeiro acesso terminar e qualquer outra janela fechar */
 let espera = 0;
 function vigiar() {
   clearInterval(espera); espera = setInterval(() => {
     if (window.Conta?.estado !== 'dentro' || !naoVistas().length) return clearInterval(espera);
-    if (window.DEX?.dados.length && !window.Tour?.vez() && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(naoVistas()); }
+    if (window.DEX?.dados.length && !window.Tour?.vez() && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(); }
   }, 400);
 }
 addEventListener('conta', () => {
   const e = window.Conta?.estado; if (e === 'dentro') { herdar(); vigiar(); } else if (caixa?.open && e === 'fora') { dono = ''; caixa.close(); }   // saiu sem fechar: não conta como vista
   if (e === 'perfil') contaNova = /cadastro/i.test(document.getElementById('conta-botao')?.textContent);   // "Terminar cadastro": não herda a marca de outra conta
 });
-document.addEventListener('click', e => { if (e.target.closest?.('[data-nov]')) mostrar((window.ATUALIZACOES || []).slice(0, 5)); });
+document.addEventListener('click', e => { if (e.target.closest?.('[data-nov]')) mostrar(); });
 if (window.Conta?.estado === 'dentro') { herdar(); vigiar(); }
 window.Inicio = {abrir, faixa, pendente: () => window.Conta?.estado === 'dentro' && (caixa?.open || naoVistas().length > 0)};   // pendente: o tour espera a caixa fechar
 })();

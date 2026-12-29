@@ -41,6 +41,7 @@ window.ETAPAS_TOUR = [
   {id: 'pvp', titulo: 'Teste times no PvP', texto: 'Monte dois times de cinco com qualquer pokémon e assista à luta. É um simulador, então perder aqui não custa nada.', alvo: '#nav [data-v=pvp]'},
   {id: 'ranking', titulo: 'Veja quem está na frente', texto: 'O Ranking mostra os 100 primeiros em nível de treinador, nível de pokémon e ouro. Embaixo aparece a sua posição.', alvo: '[data-tour=ranking]'},
   {id: 'online', titulo: 'Quem está jogando agora', texto: 'Este contador mostra quantas pessoas estão no jogo. Clique nele para ver quantas estão em cada hunt.', alvo: '[data-tour=online]'},
+  {id: 'novidades', titulo: 'O que mudou no jogo', texto: 'Aqui ficam todas as novidades, separadas por dia. Use as setas ao lado da data para ver os dias anteriores.', alvo: '#nav [data-nov]'},
   {id: 'conta', titulo: 'O seu progresso fica guardado', texto: 'Ele vai para a sua conta enquanto você joga. Entre com ela em qualquer computador e continue de onde parou.', alvo: '#conta-botao'},
   {id: 'fim', moldura: true, titulo: 'Pronto, é com você!', texto: 'Quando o jogo ganhar uma novidade, eu apareço para mostrar só o que for novo. Para rever tudo, use o botão Tour.', botao: 'Jogar'}
 ];
