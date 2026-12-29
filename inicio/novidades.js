@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.11', data: '2026-12-29', itens: [
+    {icone: 'raio', titulo: 'A pé, 25% mais rápido', texto: 'Com mapas maiores, o seu pokémon e o seu treinador agora andam mais rápido mesmo sem bicicleta. As bicicletas aceleram junto e continuam com a mesma vantagem.', raca: 'ELECTRIC', pokemon: 135}
+  ]},
   {id: '2026-12-29.10', data: '2026-12-29', itens: [
     {icone: 'lupa', titulo: 'Mapas com mais que o dobro do tamanho', texto: 'Todas as hunts ficaram bem maiores, com mais lagos e mais cenário para explorar. Há também mais bandos de selvagens, para o seu ritmo de caçada continuar o mesmo. Se você estava caçando, a sua equipe continua no centro do mapa novo, com tudo o que já ganhou.', raca: 'GRASS', pokemon: 3}
   ]},
