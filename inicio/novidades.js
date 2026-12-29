@@ -1,10 +1,29 @@
-/* NOVIDADES da página inicial. Para anunciar algo novo, copie um bloco, cole no TOPO da lista e troque os textos.
-   data: AAAA-MM-DD. raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
-   Só entra aqui o que já está funcionando no jogo. */
-window.NOVIDADES = [
-  {data: '2026-12-29', titulo: 'Cada jogador com a sua conta', texto: 'Entre com e-mail e senha, Discord ou Google. Seus pokémons, itens e ouro ficam guardados na conta e aparecem em qualquer computador.', raca: 'PSYCHIC', pokemon: 150},
-  {data: '2026-12-28', titulo: 'Pokémon de costas, de lado e de frente', texto: 'Na hunt, cada pokémon vira para onde está andando. O passo também ficou mais calmo, com pausas.', raca: 'FLYING', pokemon: 18},
-  {data: '2026-12-28', titulo: 'Símbolo da raça em cada golpe', texto: 'A barra da hunt mostra os golpes do seu pokémon, a raça de cada um e quanto falta para usar de novo.', raca: 'ELECTRIC', pokemon: 25},
-  {data: '2026-12-28', titulo: 'Ficha nova do pokémon', texto: 'Quatro abas, gráfico com os valores e uma régua que mostra de quais raças ele apanha mais.', raca: 'DRAGON', pokemon: 149},
-  {data: '2026-12-28', titulo: 'Aviso de hunt perigosa', texto: 'O mapa simula a caçada antes de você ir e marca com anel verde as hunts boas para o seu pokémon.', raca: 'BUG', pokemon: 46}
+/* NOVIDADES: uma lista só, usada na caixa que abre para os jogadores a cada atualização e na página inicial.
+   Antes de CADA publicação: copie um bloco de atualização, cole no TOPO e troque tudo. Um item por mudança.
+   id: nunca repetir (use a data e um número). É ele que faz a caixa abrir de novo para todo mundo.
+   data: AAAA-MM-DD. icone: um dos desenhos de ICONES, no inicio.js. titulo e texto: palavras simples, do ponto de vista do jogador.
+   raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
+   Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
+window.ATUALIZACOES = [
+  {id: '2026-12-29.1', data: '2026-12-29', itens: [
+    {icone: 'nota', titulo: 'Nota do pokémon corrigida', texto: 'A nota de 0 a 10 agora tem dez cores, uma para cada faixa. E evoluir sempre aumenta a nota em pelo menos 0,1, até o limite de 10.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'raio', titulo: 'Lendários e míticos com GLITCH', texto: 'Eles são fortes demais para a régua de 0 a 10. Por isso o cartão deles mostra GLITCH e a ficha mostra INESTIMÁVEL, no lugar do número.', raca: 'DRAGON', pokemon: 150},
+    {icone: 'lupa', titulo: 'Zoom na hunt', texto: 'Role a bolinha do mouse em cima do mapa para aproximar ou afastar. O jogo lembra o zoom que você deixou.', raca: 'GRASS', pokemon: 16},
+    {icone: 'vida', titulo: 'Seu time volta sozinho', texto: 'Se todos caírem, em 5 segundos o seu pokémon principal volta para a mesma hunt com metade da vida, sem gastar item. Os outros esperam a cura no Centro Pokémon.', raca: 'FAIRY', pokemon: 113},
+    {icone: 'alvo', titulo: 'Derrotados contados na hora', texto: 'Com a ficha aberta durante a caçada, o número de derrotados e o XP sobem na sua frente. Antes era preciso fechar e abrir a ficha.', raca: 'FIGHTING', pokemon: 68},
+    {icone: 'salvo', titulo: 'Recarregar não apaga mais o seu avanço', texto: 'Corrigimos uma falha que podia desfazer até 2 minutos de jogo quando você recarregava a página.', raca: 'STEEL', pokemon: 81},
+    {icone: 'cofre', titulo: 'Cópia de segurança todo dia', texto: 'O progresso dos jogadores agora é copiado diariamente para um lugar separado e trancado. As senhas não entram na cópia.', raca: 'ROCK', pokemon: 95},
+    {icone: 'porta', titulo: 'Entrar com o Google ficou mais claro', texto: 'A janela do Google agora mostra o nome PokeShow, e você entra sem sair da página.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
+  {id: '2026-12-29.0', data: '2026-12-29', itens: [
+    {icone: 'porta', titulo: 'Cada jogador com a sua conta', texto: 'Entre com e-mail e senha, Discord ou Google. Seus pokémons, itens e ouro ficam guardados na conta e aparecem em qualquer computador.', raca: 'PSYCHIC', pokemon: 150}
+  ]},
+  {id: '2026-12-28.1', data: '2026-12-28', itens: [
+    {icone: 'passo', titulo: 'Pokémon de costas, de lado e de frente', texto: 'Na hunt, cada pokémon vira para onde está andando. O passo também ficou mais calmo, com pausas.', raca: 'FLYING', pokemon: 18},
+    {icone: 'raio', titulo: 'Símbolo da raça em cada golpe', texto: 'A barra da hunt mostra os golpes do seu pokémon, a raça de cada um e quanto falta para usar de novo.', raca: 'ELECTRIC', pokemon: 25},
+    {icone: 'nota', titulo: 'Ficha nova do pokémon', texto: 'Quatro abas, gráfico com os valores e uma régua que mostra de quais raças ele apanha mais.', raca: 'DRAGON', pokemon: 149},
+    {icone: 'aviso', titulo: 'Aviso de hunt perigosa', texto: 'O mapa simula a caçada antes de você ir e marca com anel verde as hunts boas para o seu pokémon.', raca: 'BUG', pokemon: 46}
+  ]}
 ];
+/* a página inicial lê a lista corrida */
+window.NOVIDADES = window.ATUALIZACOES.flatMap(a => a.itens.map(i => ({...i, data: a.data})));

@@ -1,5 +1,5 @@
 /* Página inicial do PokeShow para quem ainda não entrou: abertura com os 15 iniciais, o que dá para fazer e as novidades.
-   As novidades ficam em inicio/novidades.js. Os textos das telas do jogo ficam em TELAS, aqui embaixo. */
+   Também abre a caixa de novidades, uma vez por atualização, para quem está na conta. A lista das duas fica em inicio/novidades.js. Os textos das telas do jogo ficam em TELAS, aqui embaixo. */
 (function () {
 'use strict';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -47,6 +47,52 @@ function abrir(el, D, {estado, aviso, entrar}) {
   el.dataset.tr = tr; escolher(el, D, atual); el.scrollTop = 0;
   el.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.i) escolher(el, D, +b.dataset.i); else if (b.dataset.in) entrar(b.dataset.in); };
 }
-const faixa = () => { const v = (window.NOVIDADES || [])[0]; return v ? `<section class="in-m win"><b>Novidade</b><span>${esc(v.titulo)}. ${esc(v.texto)}</span></section>` : ''; };
+const faixa = () => { const v = (window.NOVIDADES || [])[0]; return v ? `<section class="in-m win"><b>Novidade</b><span>${esc(v.titulo)}. ${esc(v.texto)}</span><button class="b off" data-nov>Ver tudo o que mudou</button></section>` : ''; };
+
+/* ---------- Caixa de novidades: abre sozinha uma vez por atualização e pelo botão da tela inicial ---------- */
+const ICONES = {
+  nota: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
+  raio: '<path d="M13.5 2.5 5 13.5h6L10.5 21.5 19 10.5h-6z"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/>',
+  vida: '<path d="M12 20.5C5 15.5 3 12 3 8.7A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 9 2c0 3.3-2 6.8-9 11.8z"/>',
+  alvo: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
+  salvo: '<path d="M20 12a8 8 0 1 1-2.6-5.9M20.5 3v5h-5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  cofre: '<path d="M12 2.5 20 5.5v6c0 5-3.5 8.3-8 10-4.5-1.7-8-5-8-10v-6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  porta: '<path d="M13 3.5h6.5v17H13M3.5 12H14M10 8l4 4-4 4"/>',
+  passo: '<path d="M12 2.5v19M2.5 12h19M9 5.5l3-3 3 3M9 18.5l3 3 3-3M5.5 9l-3 3 3 3M18.5 9l3 3-3 3"/>',
+  aviso: '<path d="M12 3.5 22 20.5H2zM12 10v5M12 17.5v.5"/>',
+  novo: '<path d="M12 2.5 14.5 9.5 21.5 12l-7 2.5L12 21.5l-2.5-7L2.5 12l7-2.5z"/>'
+};
+const VISTA = 'ps-novidades', ultimaVista = () => { try { return localStorage.getItem(VISTA); } catch { return null; } };
+const marcar = () => { const u = (window.ATUALIZACOES || [])[0]; if (u) try { localStorage.setItem(VISTA, u.id); } catch { /* sem armazenamento: a caixa abre de novo na próxima visita */ } };
+/* o que a pessoa ainda não viu: tudo acima da última vista; quem nunca viu nenhuma recebe só a mais recente */
+function naoVistas() { const l = window.ATUALIZACOES || [], i = l.findIndex(a => a.id === ultimaVista()); return i < 0 ? l.slice(0, 1) : l.slice(0, i); }
+let caixa = null;
+function mostrar(l) {
+  if (!l.length || caixa?.open) return; const D = window.DEX, topo = l[0].itens, quem = [...new Set(topo.map(i => i.pokemon))].filter(n => D.por[n]).slice(0, 5);
+  if (!caixa) {
+    caixa = document.createElement('dialog'); caixa.className = 'in-cx win'; caixa.setAttribute('aria-labelledby', 'in-ct'); document.body.append(caixa);
+    caixa.addEventListener('close', marcar); caixa.addEventListener('keydown', e => e.stopPropagation());
+    caixa.addEventListener('click', e => { if (e.target.closest('[data-x]')) caixa.close(); });
+  }
+  caixa.innerHTML = `<header style="--env:var(--e-${esc(topo[0].raca)})"><div class="in-cp" aria-hidden="true">${quem.map(n => D.sprite(D.por[n])).join('')}</div><button class="b off sq" data-x aria-label="Fechar">✕</button></header>
+    <div class="in-cr" tabindex="0" role="region" aria-labelledby="in-ct"><h2 id="in-ct">O que mudou no PokeShow</h2>${l.map(a => `<h3>Atualização de <time datetime="${esc(a.data)}">${dia(a.data)}</time></h3><ul>${a.itens.map(i => `<li style="--c:${D.tipos[i.raca]?.[1] || '#ffc85c'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[i.icone] || ICONES.novo}</svg><div><strong>${esc(i.titulo)}</strong><p>${esc(i.texto)}</p></div></li>`).join('')}</ul>`).join('')}</div>
+    <footer><button class="b ouro" data-x autofocus>Entendi, vamos jogar</button></footer>`;
+  caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
+}
+/* espera a pessoa entrar, a Pokedex carregar e qualquer outra janela fechar */
+let espera = 0;
+function vigiar() {
+  clearInterval(espera); espera = setInterval(() => {
+    if (window.Conta?.estado !== 'dentro' || !naoVistas().length) return clearInterval(espera);
+    if (window.DEX?.dados.length && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(naoVistas()); }
+  }, 400);
+}
+addEventListener('conta', () => {
+  const e = window.Conta?.estado; if (e === 'dentro') vigiar(); else if (caixa?.open && e === 'fora') caixa.close();
+  if (e === 'perfil' && /cadastro/i.test(document.getElementById('conta-botao')?.textContent)) marcar();   // conta nova: para ela nada é novidade
+});
+document.addEventListener('click', e => { if (e.target.closest?.('[data-nov]')) mostrar((window.ATUALIZACOES || []).slice(0, 5)); });
+if (window.Conta?.estado === 'dentro') vigiar();
 window.Inicio = {abrir, faixa};
 })();
