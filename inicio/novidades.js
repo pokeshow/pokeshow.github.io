@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.17', data: '2026-12-29', itens: [
+    {icone: 'alvo', titulo: 'Golpes em área derrotam ainda mais', texto: 'O AoE e o AoE2 agora atraem os selvagens em volta: eles correm até o seu pokémon, e cada golpe pega mais deles de uma vez. O resultado são mais derrotas por hora. E ele só recebe dano de um por vez: aquele com quem está lutando.', raca: 'FIGHTING', pokemon: 66}
+  ]},
   {id: '2026-12-29.15', data: '2026-12-29', itens: [
     {icone: 'trofeu', titulo: 'Jornada do inicial', texto: 'A ficha do seu primeiro pokémon ganhou um painel com o total de selvagens que ele derrotou, uma barra que enche a cada vitória e quanto falta para o AoE2. Quando ele conseguir, a medalha acende. Tudo o que ele já derrotou está contado.', raca: 'FIRE', pokemon: 4}
   ]},

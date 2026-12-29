@@ -16,7 +16,7 @@ const LARG = 66, ALT = 42, VEZES = LARG * ALT / 1232, MAPA = LARG + 'x' + ALT;
 const DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, TIME = 7, DEPOT = 5000;
 /* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). Em 29/12/2026, com os mapas maiores, ele pediu 25% mais velocidade: de 600 para 480 ms por passo. A bicicleta em uso encurta isso.
    Jogo.ritmo é quanto cada passo leva comparado a andar a pé: 1 a pé, ou um dos valores da Wiki em BICICLETAS. Não muda golpe, dano nem espera entre ondas. */
-const PASSO = 480, PASSO_TREINADOR = 520, PAUSA = {cada: [4, 8], dura: [700, 1500]};
+const PASSO = 480, PASSO_TREINADOR = 520, CORRE = 350, PAUSA = {cada: [4, 8], dura: [700, 1500]};
 /* ritmo e vel (em %) são da Wiki. Preço em ouro e chance são decisão do dono do projeto (29/12/2026): a Lendária não se compra, cai em 0,005% das derrotas nas hunts acima do nível 100. Na Wiki ela é fabricada com fragmentos da Outland, o que ainda não existe aqui.
    Quem tem uma bicicleta guarda em S.itens com a chave 'bici:<id>'. A que está em uso é Jogo.bici, e trocar tem espera de 20 segundos (decisão do dono do projeto; na Wiki são 5 minutos). */
 const BICICLETAS = {comum: {nome: 'Comum', ritmo: .5, vel: 100, preco: 3e5}, incomum: {nome: 'Incomum', ritmo: .45, vel: 120, preco: 1e6}, rara: {nome: 'Rara', ritmo: .38, vel: 160, preco: 5e6}, mitica: {nome: 'Mítica', ritmo: .33, vel: 200, preco: 25e6}, lendaria: {nome: 'Lendária', ritmo: .29, vel: 250, chance: .00005, acima: 100}};
@@ -35,7 +35,7 @@ const ITENS = {
 };
 /* Golpes em área. AoE (Wiki, TM AoE): todo golpe pega os selvagens no quadrado de 11 x 11 em volta do pokémon; vem de um disco, permanente. Decisão do dono do projeto (29/12/2026), porque aqui ainda não existem os chefes que soltam as peças: 50 milhões de ouro no Market, ou 10 fragmentos, que caem 1 por vez na Outland com 3 vezes a chance dos fragmentos de lá na Wiki: 0,0012% por derrota.
    AoE2 (Ao2 na Wiki): só o inicial, depois que ELE derruba ABATES selvagens; pega mais 1, colado no alvo, menos na Outland. Na Wiki são 150 mil; aqui, 100 mil (pedido do dono do projeto, 29/12/2026). Quem tem o disco usa só o disco. */
-const AOE = {raio: 5, abates: 1e5, chance: .000012, pecas: 10};
+const AOE = {raio: 5, atrai: 12, atrai2: 8, abates: 1e5, chance: .000012, pecas: 10};
 ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nome: 'Fragmento de Disco AoE', tipo: 'peca'};   // sem preço: não se compra
 const areaDe = p => p.aoe ? 'aoe' : p.ini && p.ab >= AOE.abates ? 'aoe2' : '';
 const doTipo = t => Object.keys(ITENS).filter(k => ITENS[k].tipo === t);
@@ -196,6 +196,11 @@ class Jogo {
     if (this.h.regiao === 'Outland') return []; let m = null; const d = w => Math.hypot(w.x - alvo.x, w.y - alvo.y) * 100 + Math.hypot(w.x - eu.x, w.y - eu.y);
     for (const w of this.w) if (w !== alvo && longe(alvo, w) <= 1 && (!m || d(w) < d(m) - 1e-9)) m = w; return m ? [m] : [];
   }
+  /* o golpe em área também atrai quem está um pouco além do alcance dele: chegam correndo, e os próximos golpes pegam mais gente. Só puxar quem foi atingido rendia de 2% a 3% menos, porque o pokémon parava na beirada do bando; o pedido do dono do projeto é caçar mais (29/12/2026) */
+  chamar(p, alvo, mais) {
+    const a = areaDe(p), eu = this.eu; if (!a || a === 'aoe2' && this.h.regiao === 'Outland') return; const R = a === 'aoe' ? AOE.atrai : AOE.atrai2;
+    for (const w of this.w) if (!w.vem && (w === alvo || mais.some(o => o.em === w) || Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= R)) { w.vem = true; w.passeio = 0; }
+  }
   passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur + (u.anda > -DT && u.anda < 0 ? u.anda : 0); }   // quem anda sem parar leva a sobra do tique para o passo seguinte: sem isso, 270 ms virariam 300
   tick() {
     const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT;
@@ -211,7 +216,10 @@ class Jogo {
     // o alvo é o selvagem mais próximo; só há troca de golpes encostado
     const dist = w => { const a = Math.abs(w.x - eu.x), b = Math.abs(w.y - eu.y); return Math.max(a, b) + .5 * Math.min(a, b); }, perto = w => Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= 1;
     let alvo = null; for (const w of this.w) if (!alvo || dist(w) < dist(alvo) - 1e-9) alvo = w; if (this.alvo && this.alvo.hp > 0 && this.w.includes(this.alvo) && perto(this.alvo)) alvo = this.alvo; this.alvo = alvo;
+    // quem levou golpe em área, ou foi atraído por ele (w.vem), corre até encostar no pokémon. Continua apanhando junto, mas só o alvo revida (pedido do dono do projeto, 29/12/2026)
+    const chega = w => { if (perto(w) || (w.passeio -= DT) > 0) return; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (!m) { m = this.caminho(w, eu); if (m && !this.livre(m[0], m[1], w)) m = null; } if (m) { w.passeio = 0; this.passo(w, m[0], m[1], CORRE); } else w.passeio = 500; };
     for (const w of this.w) { w.anda -= DT; w.pausa -= DT; w.basico -= DT; for (const k in w.cd) if ((w.cd[k] -= DT) <= 0) delete w.cd[k];
+      if (w.vem && (w !== alvo || !perto(w))) { if (w.anda <= 0) chega(w); continue; }
       if (w !== alvo && w.anda <= 0 && alvo && w.cx === alvo.cx && w.cy === alvo.cy && dist(w) < 7) {   // o bando do alvo chega junto, mas só o alvo troca golpes (visto no vídeo)
         if (!perto(w) && (w.passeio -= DT) <= 0) { w.passeio = 0; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (m) this.passo(w, m[0], m[1], 700); } continue; }
       if (w !== alvo && (w.passeio -= DT) <= 0) { w.passeio = 2500 + r() * 5000; const x = w.x + Math.floor(r() * 3) - 1, y = w.y + Math.floor(r() * 3) - 1; if (Math.abs(x - w.cx) <= 3 && Math.abs(y - w.cy) <= 3 && this.livre(x, y, w)) this.passo(w, x, y, 800); } }
@@ -228,7 +236,7 @@ class Jogo {
     if (eu.pausa <= 0) { const g = this.escolher(e, st.s, st.nv, p.cd, eu.basico <= 0, this.h.e, alvo.s);
       if (g) { eu.pausa = Math.max(400, 900 - 10 * p.iv[5]); if (g.basico) eu.basico = 2000 - 10 * p.iv[5]; else p.cd[g.nome] = g.rec * st.des;
         const v = Math.max(1, arred(g.v * (.85 + r() * .15))); alvo.hp = Math.max(0, alvo.hp - v); this.semDano = 0;
-        const mais = this.atingidos(p, alvo).map(w => { const v = Math.max(1, arred(this.forcaEm(g, e, st.nv, st.s, w) * (.85 + r() * .15))); w.hp = Math.max(0, w.hp - v); return {em: w, v}; });
+        const mais = this.atingidos(p, alvo).map(w => { const v = Math.max(1, arred(this.forcaEm(g, e, st.nv, st.s, w) * (.85 + r() * .15))); w.hp = Math.max(0, w.hp - v); return {em: w, v}; }); this.chamar(p, alvo, mais);
         this.emit({k: 'golpe', de: eu, em: alvo, g, v, meu: true, hp: alvo.hp, area: areaDe(p), mais});
         for (const o of mais) if (!o.em.hp) this.abater(o.em); if (!alvo.hp) { this.abater(alvo); return; } this.alvo = alvo; }
       else if (!e.golpes.some(x => x[2] && efic(x[5], this.h.e.tipos))) this.emit({k: 'imune'}); }
