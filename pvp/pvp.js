@@ -19,9 +19,11 @@ const vazio = () => [null, null, null, null, null];
 
 /* ---------- Times: guardar, conferir e copiar ---------- */
 const num = (v, a, b, d, dec) => { v = Number(v); if (!Number.isFinite(v)) v = d; v = Math.min(b, Math.max(a, v)); return dec ? Math.round(v * 1000) / 1000 : Math.round(v); };
+// Z-Move que o inicial da hunt ganha de graça: só do tipo principal e com metade do poder
+const doInicial = e => { for (let i = 0; e && i < 5; i++) { if (window.HuntMotor?.INICIAIS.includes(e.n)) return true; e = por[e.pai]; } return false; };
 function limpar(p) {                    // nada entra no time sem passar por aqui
   if (!p || !por[p.n]) return null; const e = por[p.n], l = (v, a, b, d) => Array.from({length: 6}, (_, i) => num(Array.isArray(v) ? v[i] : d, a, b, d));
-  const r = {n: e.n, nivel: num(p.nivel, 1, 1000000, 150), iv: l(p.iv, 1, 32, 16), ref: l(p.ref, 0, 100, 0), q: num(p.q, .8, 1.8, 1, true), pot: num(p.pot, 1, 5, 1), shiny: !!p.shiny && M.temShiny(e), z: e.tipos.includes(p.z) ? p.z : '', zFis: !!p.zFis, casa: null};
+  const r = {n: e.n, nivel: num(p.nivel, 1, 1000000, 150), iv: l(p.iv, 1, 32, 16), ref: l(p.ref, 0, 100, 0), q: num(p.q, .8, 1.8, 1, true), pot: num(p.pot, 1, 5, 1), shiny: !!p.shiny && M.temShiny(e), z: e.tipos.includes(p.z) ? p.z : '', zFis: !!p.zFis, zIni: !!p.zIni && e.tipos.includes(p.z) && doInicial(e), casa: null};
   r.ref[5] = 0; const c = p.casa; if (Array.isArray(c) && Number.isInteger(c[0]) && Number.isInteger(c[1])) { const [x, y] = M.casaXY(0, c[0], c[1]); if (y >= M.META && M.existe(x, y)) r.casa = [c[0], c[1]]; }
   return r;
 }
@@ -31,8 +33,8 @@ function vagas(e, u) { const f0 = [0, 0, 1, 2, 3][e.alcance]; for (const f of [f
 const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const salvar = () => gravar(CH, T);
-const codigo = t => 'PV1|' + t.filter(Boolean).map(p => [p.n, p.nivel, p.iv.join('.'), p.ref.join('.'), Math.round(p.q * 1000), p.pot, +p.shiny, p.z || '-', +p.zFis, p.casa.join('.')].join(',')).join('|');
-function decodificar(s) { const l = String(s).trim().slice(0, 2000).split('|'); if (l[0] !== 'PV1') return null; const t = l.slice(1, 6).map(x => { const v = x.split(','), n = a => String(a || '').split('.').map(Number); return {n: +v[0], nivel: v[1], iv: n(v[2]), ref: n(v[3]), q: v[4] / 1000, pot: v[5], shiny: v[6] === '1', z: v[7], zFis: v[8] === '1', casa: n(v[9])}; }); const r = limparTime(t); return r.some(Boolean) ? r : null; }
+const codigo = t => 'PV1|' + t.filter(Boolean).map(p => [p.n, p.nivel, p.iv.join('.'), p.ref.join('.'), Math.round(p.q * 1000), p.pot, +p.shiny, p.z || '-', +p.zFis + 2 * p.zIni, p.casa.join('.')].join(',')).join('|');
+function decodificar(s) { const l = String(s).trim().slice(0, 2000).split('|'); if (l[0] !== 'PV1') return null; const t = l.slice(1, 6).map(x => { const v = x.split(','), n = a => String(a || '').split('.').map(Number); return {n: +v[0], nivel: v[1], iv: n(v[2]), ref: n(v[3]), q: v[4] / 1000, pot: v[5], shiny: v[6] === '1', z: v[7], zFis: !!(v[8] & 1), zIni: !!(v[8] & 2), casa: n(v[9])}; }); const r = limparTime(t); return r.some(Boolean) ? r : null; }
 const novo = e => limpar({n: e.n, nivel: 150, iv: [16,16,16,16,16,16], q: 1, pot: 1});
 // time de treino: bem criado, para a luta parecer com as de quem já investiu nos pokémons
 function aleatorio() { const l = E.filter(e => e.total >= 480 && !M.lendario(e) && !e.selos.includes('MEGA')), t = []; while (t.length < 5) { const e = l[Math.random() * l.length | 0]; if (!t.some(p => p.n === e.n)) t.push({n: e.n, nivel: 300, iv: Array.from({length: 6}, () => 14 + (Math.random() * 19 | 0)), q: Math.random() < .3 ? 1.7 + Math.random() * .1 : 1.3 + Math.random() * .3, pot: sorte([2, 2, 3, 4])}); } return limparTime(t); }
@@ -86,7 +88,7 @@ function ficha() {
 <div class="pv-f"><span class="pv-l"><label for="pv-q">Qualidade</label><span class="x"></span><span id="pv-ql"></span></span><div style="display:grid;grid-template-columns:1fr 88px;gap:9px;align-items:center"><input id="pv-q" type="range" min="0.8" max="1.8" step="0.001" value="${p.q}"><input id="pv-qn" type="number" inputmode="decimal" min="0.8" max="1.8" step="0.001" value="${p.q}" aria-label="Qualidade em número"></div></div>
 <div class="pv-iv"><span class="c"></span><span class="c">IV, de 1 a 32</span><span class="c"></span><span class="c">Refino +</span><span class="c">Na luta</span>${ST.map((s, i) => `<label for="pv-i${i}">${s}</label><input type="range" min="1" max="32" data-ir="${i}" value="${p.iv[i]}" aria-label="IV de ${s}"><input id="pv-i${i}" type="number" inputmode="numeric" min="1" max="32" data-iv="${i}" value="${p.iv[i]}">${i < 5 ? `<input type="number" inputmode="numeric" min="0" max="100" data-ref="${i}" value="${p.ref[i]}" aria-label="Refino de ${s}">` : '<span class="c">não tem</span>'}<b data-st="${i}"></b>`).join('')}</div>
 <div class="pv-l"><button class="b off" data-ivs="1">IV 1</button><button class="b off" data-ivs="16">IV 16</button><button class="b off" data-ivs="32">IV 32</button><button class="b off" data-sorte>Sortear captura</button></div>
-<div class="pv-2"><label class="pv-f">Z-Move<select id="pv-z"><option value="">Sem Z-Move</option>${e.tipos.map(t => `<option${p.z === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="pv-f">Bate como<select id="pv-zf"${p.z ? '' : ' disabled'}><option value="">Especial</option><option value="1"${p.zFis ? ' selected' : ''}>Físico</option></select></label></div>
+<div class="pv-2"><label class="pv-f">Z-Move<select id="pv-z"><option value="">Sem Z-Move</option>${e.tipos.map(t => `<option${p.z === t && !p.zIni ? ' selected' : ''}>${t}</option>`).join('')}${doInicial(e) ? e.tipos.map(t => `<option value="ini ${t}"${p.zIni && p.z === t ? ' selected' : ''}>${t} do inicial (metade)</option>`).join('') : ''}</select></label><label class="pv-f">Bate como<select id="pv-zf"${p.z ? '' : ' disabled'}><option value="">Especial</option><option value="1"${p.zFis ? ' selected' : ''}>Físico</option></select></label></div>
 <div class="pv-kp" id="pv-kp"></div>
 ${DEX.batalha ? `<div class="pv-f">Raças em batalha${DEX.batalha(e)}</div>` : ''}
 <p class="pv-nt">${e.passiva ? `<b>${esc(e.passiva[0])}</b>, ${esc(e.passiva[1])}: ${esc(e.passiva[2])}` : 'Esta espécie não tem passiva no PvP.'}${leg ? ' Lendários e míticos têm ×4 em todos os stats, por isso não têm nota.' : ''}</p>
@@ -139,7 +141,7 @@ function mais() { $('.pv-gd').insertAdjacentHTML('beforeend', L.slice(mostrados,
 
 /* ---------- Luta na tela ---------- */
 let R = null, cena = [], ci = 0, tv = 0, ultimo = 0, quadro = 0, rodando = false, marcas = {}, voo = [], hp = {}, vivo = [0, 0], linhas = [];
-const lutadores = l => T[l].filter(Boolean).map(p => ({e: esp(p), nivel: p.nivel, iv: p.iv, ref: p.ref, q: p.q, pot: p.pot, shiny: p.shiny, z: p.z, zFis: p.zFis, casa: p.casa}));
+const lutadores = l => T[l].filter(Boolean).map(p => ({e: esp(p), nivel: p.nivel, iv: p.iv, ref: p.ref, q: p.q, pot: p.pot, shiny: p.shiny, z: p.z, zFis: p.zFis, zIni: p.zIni, casa: p.casa}));
 const mapaId = () => T.flatMap((t, l) => t.map((p, i) => p && [l, i])).filter(Boolean);
 function lutar(nova) {
   if (!T[0].some(Boolean) || !T[1].some(Boolean)) return; if (nova) semente = (semente * 48271 + 11) % 2147483647;
@@ -213,7 +215,7 @@ const texto = (x, y, s, c, tam, vida) => { if (voo.length > 40) voo.shift(); voo
 function rotulo(id, x, y, s, c, z) { voo = voo.filter(o => o.id !== id); voo.push({id, fixo: 1, x, y: y + (id < 5 ? C * .68 : -C * .56), s, c, tam: Math.max(12, (z ? 19 : 12.5) * C / 54), t: 0, vida: z ? 1300 : 800}); }
 function ataque(o, x, y, X, Y) {
   if (!comEfeitos) { linhasR.push({x, y, X, Y, c: cor(o.tipo), w: o.poder >= 600 ? 6 : 3, t: 0}); return; }
-  FX.golpe(o.tipo, x, y, X, Y, reduz.matches ? Math.min(o.poder, 1799) : o.poder, o.fis);
+  FX.golpe(o.tipo, x, y, X, Y, reduz.matches ? Math.min(o.poder, 1799) : o.z ? 1800 : o.poder, o.fis);
 }
 let linhasR = [];
 function desenhar(dt) {
@@ -255,7 +257,7 @@ function digitou(ev) {
   const i = ev.target; if (/^pv-b/.test(i.id)) return filtrar(); if (!sel || !i.closest('#pv-fi')) return; const p = T[sel[0]][sel[1]], D = i.dataset; if (i.value === '' && i.type === 'number') return;
   if (D.iv || D.ir) { const k = +(D.iv || D.ir); p.iv[k] = num(i.value, 1, 32, 16); const o = $(D.iv ? `[data-ir="${k}"]` : `[data-iv="${k}"]`); o.value = p.iv[k]; }
   else if (D.ref) p.ref[+D.ref] = num(i.value, 0, 100, 0); else if (i.id === 'pv-nv') p.nivel = num(i.value, 1, 1000000, 150); else if (i.id === 'pv-q' || i.id === 'pv-qn') { p.q = num(i.value, .8, 1.8, 1, true); $(i.id === 'pv-q' ? '#pv-qn' : '#pv-q').value = p.q; }
-  else if (i.id === 'pv-y') { p.shiny = i.checked; mudou(true); $('#pv-y').focus({preventScroll: true}); return; } else if (i.id === 'pv-z') { p.z = i.value; $('#pv-zf').disabled = !p.z; } else if (i.id === 'pv-zf') p.zFis = !!i.value; else return;
+  else if (i.id === 'pv-y') { p.shiny = i.checked; mudou(true); $('#pv-y').focus({preventScroll: true}); return; } else if (i.id === 'pv-z') { p.zIni = i.value.startsWith('ini '); p.z = i.value.replace('ini ', ''); $('#pv-zf').disabled = !p.z; } else if (i.id === 'pv-zf') p.zFis = !!i.value; else return;
   mudou();
 }
 function acerta(ev) { const i = ev.target, p = sel && T[sel[0]][sel[1]]; if (!p || i.type !== 'number' || !i.closest('#pv-fi')) return; const D = i.dataset; i.value = D.iv ? p.iv[+D.iv] : D.ref ? p.ref[+D.ref] : i.id === 'pv-nv' ? p.nivel : p.q; }

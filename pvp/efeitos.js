@@ -132,7 +132,7 @@ const DEMORA = 180;
 // cor forte de cada raça, usada nos raios e nos anéis do Z-Move
 const VIVA = {NORMAL: '#e8a93a', FIRE: '#ff5a1f', WATER: '#2b86f0', GRASS: '#3fa83a', ELECTRIC: '#ffc400', ICE: '#38c4e8', FIGHTING: '#d9431e', POISON: '#a13bd0', GROUND: '#a8672c', FLYING: '#5f86dd', PSYCHIC: '#ff4f9a', BUG: '#9dbb12', ROCK: '#8a7442', GHOST: '#6a45c9', DRAGON: '#5a3cf0', DARK: '#d1244f', STEEL: '#7f93c4', FAIRY: '#f06ac0'};
 /* ---------- Golpes em área (hunt) ---------- */
-const PRISMA = (i, k) => `hsl(${(i * 47 + (k || 0) * 260) % 360 | 0} 100% 68%)`, RAIO = 5.5;   // 5,5 casas = o quadrado de 11 x 11 com o pokémon no meio
+const PRISMA = (i, k) => `hsl(${(i * 47 + (k || 0) * 260) % 360 | 0} 100% 68%)`, RAIO = 4.5;   // 4,5 casas = o quadrado de 9 x 9 com o pokémon no meio (AOE.raio + 0,5, em motor-hunt.js). Nenhum desenho deve passar disso
 /* figura que corre na frente da onda: [figura, tamanho, de pé?, quantas] */
 const FRENTE = {
   NORMAL: () => [TX.estrela, .7, 0, 16], FIRE: () => [TX.chama, .8, 1, 20], WATER: () => [TX.gota, .42, 0, 22], GRASS: () => [TX.folha, .75, 0, 22], ELECTRIC: () => [TX.estrela, .5, 0, 14], ICE: () => [TX.cristal, .42, 1, 20],
@@ -168,7 +168,7 @@ function ondaDeArea(tipo, x, y, alvos, o) {
     cena(T + 160, k => {
       const q = sai(Math.min(1, k * 1.25)), r = RAIO * q, a = 1 - k * k; g.save(); g.translate(x, y0); g.scale(1, .86); g.globalAlpha = a * .8; g.fillStyle = rad(g, r * C + 1, [[0, 'rgba(255,255,255,0)'], [.4, 'rgba(255,255,255,0)'], [.92, cor], [1, 'rgba(255,255,255,0)']], 0, 0); g.beginPath(); g.arc(0, 0, r * C + 1, 0, TAU); g.fill(); g.restore();
       anel(x, y0, r, 13 * (1 - k) + 2, cor, a, .86); if (forte || o.shiny) anel(x, y0, r * .78, 7 * (1 - k) + 1, o.shiny ? PRISMA(3, k) : '#ffffff', a * .8, .86);
-      if (o.shiny) for (let i = 0; i < 5; i++) anel(x, y0, r * (1.03 + i * .035), 5 * (1 - k) + 1, PRISMA(i, k), a, .86);
+      if (o.shiny) for (let i = 0; i < 5; i++) anel(x, y0, r * (.86 + i * .035), 5 * (1 - k) + 1, PRISMA(i, k), a, .86);
       for (let i = 0; i < n * 1.6; i++) { const b = giro0 + i / n * TAU + (pe ? 0 : k * .5), h = i < n ? r * (.93 + (i % 3) * .05) : r * .66; img(fig, x + Math.cos(b) * h * C, y0 + Math.sin(b) * h * .86 * C - (pe ? C * .25 : 0), tam * m * (i < n ? .7 + q * .75 : .4 + q * .5), pe ? 0 : Math.atan2(Math.sin(b) * .86, Math.cos(b)) + (fig === TX.gota || fig === TX.estrela || fig === TX.coracao ? 1.57 : 0), a * 1.2, i % 2); }
     });
     CHAO[PISO[tipo]](x, y0, forte ? 900 : 640, cor, tipo === 'POISON' ? TX.bolha : tipo === 'DRAGON' ? TX.drag : tipo === 'FIRE' ? TX.chama : tipo === 'GRASS' ? TX.folha : tipo === 'BUG' ? TX.b.lima : tipo === 'STEEL' ? TX.lamina : TX.vento);
@@ -180,8 +180,8 @@ function ondaDeArea(tipo, x, y, alvos, o) {
   // 4. shiny: uma supernova dourada fecha o golpe
   if (o.shiny) cena(T + 120, () => {}, {fim: () => {
     treme = Math.max(treme, forte ? 13 : 8);
-    explode(x, y, 1.9 * m, true); if (!o.calmo) { cena(760, k => { g.save(); for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + k * .8, l = (3.4 + (i % 3) * 1.4) * sai(k) * C; g.globalAlpha = (1 - k) * .75; g.fillStyle = rad(g, l + 1, [[0, '#ffffff'], [.35, i % 2 ? '#ffd84a' : PRISMA(i, 0)], [1, 'rgba(255,220,120,0)']], x, y); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.lineTo(x + Math.cos(b + .13) * l, y + Math.sin(b + .13) * l); g.fill(); } g.restore(); }); }
-    for (let i = 0; i < 3; i++) cena(480 + i * 150, k => anel(x, y0, RAIO * (.7 + i * .2) * sai(k), 12 * (1 - k) + 1, i % 2 ? '#fff3b0' : PRISMA(i * 2, k), 1 - k, .86));
+    explode(x, y, 1.9 * m, true); if (!o.calmo) { cena(760, k => { g.save(); for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + k * .8, l = (2.7 + (i % 3) * .9) * sai(k) * C; g.globalAlpha = (1 - k) * .75; g.fillStyle = rad(g, l + 1, [[0, '#ffffff'], [.35, i % 2 ? '#ffd84a' : PRISMA(i, 0)], [1, 'rgba(255,220,120,0)']], x, y); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.lineTo(x + Math.cos(b + .13) * l, y + Math.sin(b + .13) * l); g.fill(); } g.restore(); }); }
+    for (let i = 0; i < 3; i++) cena(480 + i * 150, k => anel(x, y0, RAIO * (.6 + i * .2) * sai(k), 12 * (1 - k) + 1, i % 2 ? '#fff3b0' : PRISMA(i * 2, k), 1 - k, .86));
     leque(o.calmo ? 10 : 30, a => { const v = ri(150, 420); pt(TX.estrela, x, y, {vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8 - 130, g: 300, s: ri(.3, .7), s2: .06, t: ri(700, 1150), vr: ri(-6, 6), add: 1}); });
     if (!o.calmo) chove(14, 45, () => { const a = R() * TAU, r = Math.sqrt(R()) * RAIO * .9; pt(TX.estrela, x + Math.cos(a) * r * C, y0 + Math.sin(a) * r * .86 * C, {s: ri(.25, .55), s2: .05, t: 560, vy: -50, vr: 3, add: 1}); });
   }});
@@ -211,6 +211,14 @@ return {
   },
   /* só visual: alvos são os pontos atingidos. o = {poder, shiny, calmo}; calmo tira clarões e raios de luz */
   area(tipo, x, y, alvos, o) { ondaDeArea(tipo, x, y, alvos, o); },
+  /* Z-move na hunt: o quadrado de 3 x 3 em volta do alvo acende e cada vizinho leva o seu estouro. O golpe grande, no meio, é o golpe() de sempre */
+  zona(tipo, X, Y, alvos, o) {
+    const cor = VIVA[tipo]; cena(DEMORA, () => {}, {fim: () => {
+      cena(900, k => { const r = 1.5 * C * Math.min(1, sai(Math.min(1, k * 3))); g.save(); g.translate(X, Y + C * .2); g.globalCompositeOperation = 'lighter'; g.globalAlpha = onda(Math.min(1, k * .9 + .1)) * .5; g.fillStyle = rad(g, r * 1.5, [[0, '#ffffff'], [.4, cor], [1, 'rgba(0,0,0,0)']], 0, 0); g.beginPath(); g.roundRect(-r, -r * .86, 2 * r, 1.72 * r, C * .7); g.fill(); g.globalAlpha = 1 - k; g.lineWidth = 5 * (1 - k) + 1; g.strokeStyle = '#fff2c4'; g.stroke(); g.restore(); });
+      for (let i = 0; i < 4; i++) coluna(X + (i % 2 ? 1.4 : -1.4) * C, Y + (i < 2 ? -1.1 : 1.3) * C, cor, .8, 700); if (o.shiny) explode(X, Y, 1.8, o.calmo);
+    }});
+    alvos.forEach(([a, b], i) => cena(DEMORA + 130 + i * 45, () => {}, {fim: () => { BATE[tipo](a, b, 1.15); coluna(a, b, cor, 1); choque(a, b, cor, 1); if (o.shiny) explode(a, b, .8, o.calmo); }}));
+  },
   salto(tipo, x, y, X, Y, o) { salto(tipo, x, y, X, Y, o); },
   explode(X, Y, m, calmo) { cena(DEMORA + 40, () => {}, {fim: () => explode(X, Y, m, calmo)}); },
   aura(tipo, x, y) { cena(620, k => { anel(x, y + C * .3, .75 * sai(k), 5 * (1 - k), VIVA[tipo], 1 - k, .4); img(TX.b[COR[tipo]], x, y, 1.7, 0, onda(k) * .8, true); }); leque(7, () => pt(TX.b[COR[tipo]], x + ri(-.4, .4) * C, y + C * .3, {s: .2, s2: .05, t: 600, vy: ri(-130, -60), add: 1})); },

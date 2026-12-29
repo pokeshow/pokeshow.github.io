@@ -85,7 +85,7 @@ const casas = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 function lutador(m, lado, i, comMega) {
   const e = m.e, nv = nivelPvP(m.nivel), st = stats(e, m, nv), hp = arred(hpCombate(st[0]) * 1.5), des = 1 - desconto(e, m.iv[5]) / 100;
   const golpes = e.golpes.filter(g => g[1] <= m.nivel).map(g => ({nome: g[0], poder: g[2], cd: g[3] * 1000 * des, fis: g[4] === 'F', tipo: g[5], falta: 0, usado: false}));
-  if (m.z && e.tipos.includes(m.z)) golpes.push({nome: 'Z-Move ' + m.z, poder: 1800, cd: 60000 * des, fis: !!m.zFis, tipo: m.z, falta: 0, z: true});
+  if (m.z && e.tipos.includes(m.z)) golpes.push({nome: 'Z-Move ' + m.z, poder: m.zIni ? 900 : 1800, cd: 60000 * des, fis: !!m.zFis, tipo: m.z, falta: 0, z: true});
   const [x, y] = casaXY(lado, m.casa[0], m.casa[1]);
   return {id: lado * 5 + i, lado, i, e, nv, st, max: hp, hp, x, y, golpes, alcance: e.alcance,
     basico: {nome: 'Investida', poder: 30, cd: 2000 - 10 * m.iv[5], fis: true, falta: 0, basico: true},

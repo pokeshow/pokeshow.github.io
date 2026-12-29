@@ -4,16 +4,15 @@
 'use strict';
 const TIPOS = {
   xp: {nome: 'XP', longo: 'Bônus de XP', diz: 'Treinador e pokémons ganham mais XP por derrotado.', cor: '#56b6ff', i: '<path d="M12 3 20 11h-5v9H9v-9H4z"/>'},
-  captura: {nome: 'Captura', longo: 'Bônus de captura', diz: 'Aumenta a chance de cada pokébola. O teto do jogo, 10% por bola, continua valendo.', cor: '#ff8a7a', i: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h5M15.500 12h5"/><circle cx="12" cy="12" r="3"/>'},
-  shiny: {nome: 'Shiny Lure', longo: 'Shiny Lure', diz: 'Aumenta a chance de vir shiny em cada pokébola. Sem bônus, é 1 em 24.000.', cor: '#ffd84a', i: '<path d="M12 2.500 14.500 9.500 21.500 12l-7 2.500L12 21.500l-2.500-7L2.500 12l7-2.500z"/>'}
+  captura: {nome: 'Captura', longo: 'Bônus de captura', diz: 'Aumenta a chance de cada pokébola. O teto do jogo, 10% por bola, continua valendo.', cor: '#ff6d60', i: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h5M15.500 12h5"/><circle cx="12" cy="12" r="3"/>'},
+  shiny: {nome: 'Shiny Lure', longo: 'Shiny Lure', diz: 'Aumenta a chance de vir shiny em cada pokébola. Sem bônus, é 1 em 24.000.', cor: '#ff7de9', i: '<path d="M12 2.500 14.500 9.500 21.500 12l-7 2.500L12 21.500l-2.500-7L2.500 12l7-2.500z"/>'}
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = v => Number(v).toLocaleString('pt-BR');
 const ico = t => `<svg viewBox="0 0 24 24" aria-hidden="true">${TIPOS[t].i}</svg>`;
 const dura = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), d = s / 86400 | 0, h = s % 86400 / 3600 | 0, m = s % 3600 / 60 | 0; const e = (a, b, u) => a + (b ? ` ${b} ${u}` : ''); return d ? e(d + ' d', h, 'h') : h ? e(h + ' h', m, 'min') : m >= 10 ? `${m} min` : `${m}:${String(s % 60).padStart(2, '0')}`; };
 const hora = ms => new Date(ms).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
 document.head.appendChild(document.createElement('style')).textContent = `
-.eq-f{position:absolute;left:10px;top:92px;display:grid;gap:5px;justify-items:start;pointer-events:none;z-index:1}.eq-f:empty{display:none}
-.eq-f span{display:flex;align-items:center;gap:6px;background:#1a1018d9;border:1px solid var(--c);border-radius:9px;padding:4px 10px 4px 7px;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}.eq-f svg,.eq-b svg{width:17px;height:17px;fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}.eq-f b{color:var(--c);font-weight:600}.eq-f em{font-style:normal;color:#e6cfd0}.eq-f .vem{opacity:.8;border-style:dashed}
+.eq-b svg{width:17px;height:17px;fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
 .eq{display:grid;gap:22px;padding:18px;max-width:1000px;margin:0 auto}.eq h3{font-size:18px;line-height:1.3}.eq p{color:var(--dim);font-size:14px}.eq section{display:grid;gap:12px}
 .eq-l{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(265px,1fr))}.eq-b,.eq-s{background:#0000002e;border-radius:11px;padding:14px;display:grid;gap:10px;align-content:start}.eq-b h4{margin:0;display:flex;width:auto;justify-content:flex-start;gap:8px;align-items:center;font-size:16px;font-weight:600}.eq .eq-b h4 svg{width:22px;height:22px;margin:0}
 .eq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}.eq input,.eq select{height:42px;width:100%;background:var(--well);border:2px solid #59343f;border-radius:8px;padding:0 11px;font-size:15px;color:var(--ink)}.eq :is(input,select):focus{border-color:var(--pink);outline:0}
@@ -23,11 +22,13 @@ document.head.appendChild(document.createElement('style')).textContent = `
 
 /* ---------- Faixa na hunt, para todos. Lê o que o servidor mandou e o relógio do jogo da própria conta ---------- */
 function faixa() {
-  const pal = document.querySelector('.hu-pal'), J = window.Conta?.ligado?.J; if (!pal) return;
+  const pal = document.querySelector('.hu-ind'), J = window.Conta?.ligado?.J; if (!pal) return;
   let f = pal.querySelector('.eq-f'); if (!f) { f = document.createElement('div'); f.className = 'eq-f'; pal.append(f); }
   const t = J?.relogio || 0, l = J && J.S?.hunt !== undefined ? Object.keys(TIPOS).map(k => (J.bonus || []).filter(b => b.tipo === k && b.fim > t).sort((a, b) => a.ini - b.ini)[0]).filter(Boolean) : [];
-  const h = l.map(b => { const T = TIPOS[b.tipo], ja = b.ini <= t; return `<span class="${ja ? '' : 'vem'}" style="--c:${T.cor}">${ico(b.tipo)}<b>${T.nome} +${nf(b.pct)}%</b><em>${ja ? 'por mais' : 'começa em'} ${dura((ja ? b.fim : b.ini) - t)}</em></span>`; }).join('');
-  if (f._h !== h) { f._h = h; f.innerHTML = h; if (h) f.dataset.tour = 'bonus'; else delete f.dataset.tour; }
+  // VIP: o selo de metal e quanto falta, junto dos bônus do servidor
+  const v = J?.vip ? `<button data-j="bonus" title="Ver os bônus ativos" style="--c:#ffd25a"><i class="vip-selo">VIP</i><b>XP +${nf((window.HuntMotor.VIP.xp - 1) * 100)}%</b><em>${dura(J.S.vip - t)}</em></button>` : '';
+  const h = v + l.map(b => { const T = TIPOS[b.tipo], ja = b.ini <= t; return `<button data-j="bonus" title="Ver os bônus ativos" class="${ja ? '' : 'vem'}" style="--c:${T.cor}">${ico(b.tipo)}<b>${T.nome} +${nf(b.pct)}%</b><em>${ja ? '' : 'em '}${dura((ja ? b.fim : b.ini) - t)}</em></button>`; }).join('');
+  if (f._h !== h) { f._h = h; f.innerHTML = h; if (l.length) f.dataset.tour = 'bonus'; else delete f.dataset.tour; }
 }
 setInterval(() => { if (!document.hidden) faixa(); }, 1000);
 

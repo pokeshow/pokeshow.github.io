@@ -25,9 +25,11 @@ let el = null, lista, pe, aberta = false;
   mostrar() { aberta = true; mudar(aba); }, fechar() { aberta = false; aba = 'treinador'; }});
 addEventListener('DOMContentLoaded', () => { const a = document.querySelector('#nav [data-v=ranking]'); if (a) a.dataset.tour = 'ranking'; });
 const figura = (n, sh) => { const d = window.DEX?.por[n]; return d ? `<span class="so-f">${window.DEX.sprite(d, sh)}</span>` : ''; }, especie = n => window.DEX?.por[n]?.nome || 'Pokémon';
-function linha(tag, cls, pos, nick, v, n, sh) {
+const SELO = ' <i class="vip-selo" title="Este jogador é VIP">VIP</i>';
+function linha(tag, cls, pos, nick, v, n, sh, vip) {
+  const sv = vip ? SELO : '';
   const valor = aba === 'ouro' ? `<span class="so-v o">${nf(v)}</span>` : `<span class="so-v">Nv ${nf(nivel(v))}</span>`;
-  const q = aba === 'pokemon' ? `${figura(n, sh)}<span><strong class="${sh ? 'y' : ''}">${sh ? 'Shiny ' : ''}${esc(especie(n))}</strong><small>de ${esc(nick)}</small></span>` : `<span><strong>${esc(nick)}</strong></span>`;
+  const q = aba === 'pokemon' ? `${figura(n, sh)}<span><strong class="${sh ? 'y' : ''}">${sh ? 'Shiny ' : ''}${esc(especie(n))}</strong><small>de ${esc(nick)}${sv}</small></span>` : `<span><strong>${esc(nick)}${sv}</strong></span>`;
   return `<${tag} class="${cls}"><span class="so-n">${pos <= 3 ? `<i style="--m:${MEDALHA[pos - 1]}">${pos}</i>` : nf(pos) + 'º'}</span><span class="so-q">${q}</span>${valor}</${tag}>`;
 }
 function pinta() {
@@ -40,8 +42,8 @@ function pinta() {
     pe.innerHTML = '<p>Conta quem jogou nos últimos 5 minutos. Ninguém vê o nick de quem está em cada hunt.</p>'; return;
   }
   const l = rk[aba], eu = rk.eu[aba], nick = window.Conta.nick || '';
-  lista.innerHTML = l.length ? `<ol style="margin:0;padding:0;list-style:none">${l.map(([p, k, v, n, s]) => linha('li', k === nick ? 'eu' : '', p, k, v, n, s)).join('')}</ol>` : '<p class="so-m">O ranking ainda está vazio. Os jogadores aparecem aqui em poucos minutos.</p>';
-  pe.innerHTML = (eu ? linha('div', 'so-eu', eu[0], nick + ' (você)', eu[1], eu[2], eu[3]) : '<p>Você ainda não está no ranking. Quem escolheu aparecer entra em até 5 minutos de jogo.</p>') + `<p>${aba === 'pokemon' ? 'Vale o pokémon de maior nível de cada jogador. ' : ''}Mostra os 100 primeiros. Atualizado às ${new Date(rk.em).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.</p>`;
+  lista.innerHTML = l.length ? `<ol style="margin:0;padding:0;list-style:none">${l.map(([p, k, v, n, s, vip]) => linha('li', k === nick ? 'eu' : '', p, k, v, n, s, vip)).join('')}</ol>` : '<p class="so-m">O ranking ainda está vazio. Os jogadores aparecem aqui em poucos minutos.</p>';
+  pe.innerHTML = (eu ? linha('div', 'so-eu', eu[0], nick + ' (você)', eu[1], eu[2], eu[3], eu[4]) : '<p>Você ainda não está no ranking. Quem escolheu aparecer entra em até 5 minutos de jogo.</p>') + `<p>${aba === 'pokemon' ? 'Vale o pokémon de maior nível de cada jogador. ' : ''}Mostra os 100 primeiros. Atualizado às ${new Date(rk.em).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.</p>`;
 }
 async function mudar(a) {
   aba = a; erro = ''; pinta(); lista.scrollTop = 0; const quem = vez;

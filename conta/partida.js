@@ -4,8 +4,8 @@
 'use strict';
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
-const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, montarDisco: 0};
-const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir', 'aplicarAoe']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
+const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1};
+const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir', 'aplicarAoe', 'aplicarZ', 'trocarZ', 'morar']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
 function conferirAcao(nome, a) {
@@ -15,6 +15,9 @@ function conferirAcao(nome, a) {
   else if (nome === 'comprar') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) || erro(nome); i(a[1]); }
   else if (nome === 'arremessar') { i(a[0]); typeof a[1] === 'string' && tem(H.ITENS, a[1]) && H.ITENS[a[1]].tipo === 'bola' || erro(nome); }
   else if (nome === 'usarBici' || nome === 'comprarBici') a[0] === null || typeof a[0] === 'string' && tem(H.BICICLETAS, a[0]) || erro(nome);
+  else if (nome === 'comprarCasa' || nome === 'usarCasa' || nome === 'juntarCasas') typeof a[0] === 'string' && tem(H.CASAS, a[0]) || erro(nome);
+  else if (nome === 'aplicarZ') { i(a[0]); typeof a[1] === 'string' && tem(H.PEDRA, a[1]) || erro(nome); }
+  else if (nome === 'trocarZ') { i(a[0]); typeof a[1] === 'string' && tem(H.PEDRA, a[1]) && typeof a[2] === 'boolean' || erro(nome); }
   else if (nome === 'colecao') { i(a[0]); a[1] === null || i(a[1]); }
   else if (nome === 'refinar') { i(a[0]); i(a[1]); a[2] && typeof a[2] === 'object' && !Array.isArray(a[2]) && Object.keys(a[2]).length <= 4 && Object.values(a[2]).every(inteiro) || erro(nome); }
   else a.forEach(i);
@@ -32,15 +35,15 @@ class Partida extends H.Jogo {
   get gravados() { return this.#n; }
   /* foto da luta, só com dados simples; quem aponta para um selvagem ou pokémon vira uma referência */
   cena() {
-    const ref = new Map(); this.w.forEach((w, i) => ref.set(w, {$w: i})); this.S.time.forEach((p, i) => ref.set(p, {$p: i})); this.corpos.forEach((c, i) => ref.set(c, {$c: i}));
+    const ref = new Map(); this.w.forEach((w, i) => ref.set(w, {$w: i})); this.S.time.forEach((p, i) => ref.set(p, {$p: i})); this.corpos.forEach((c, i) => ref.set(c, {$c: i})); if (this.casas.length) this.S.depot.forEach((p, i) => ref.set(p, {$d: i}));   // $d: morador de casa que está na Coleção
     const t = (v, casa) => { if (typeof v === 'function') throw Error('campo com função no Jogo'); if (!v || typeof v !== 'object') return v === undefined ? null : v; if (!casa && ref.has(v)) return ref.get(v); if (Array.isArray(v)) return v.map(x => t(x)); return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, t(x)])); };
     const j = {}; for (const k of Object.keys(this)) if (!FORA.has(k)) j[k] = k === 'w' || k === 'corpos' ? this[k].map(x => t(x, true)) : t(this[k]);
     return {rnd: this.#r, cd: this.S.time.map(p => ({...p.cd})), j, relogio: this.relogio, bonus: this.bonus};
   }
   #por(c) {
     this.#r = c.rnd | 0; const S = this.S, j = JSON.parse(JSON.stringify(c.j)); this.w = j.w; this.corpos = j.corpos; this.mapa = '';
-    const v = x => !x || typeof x !== 'object' ? x : '$w' in x ? this.w[x.$w] : '$p' in x ? S.time[x.$p] : '$c' in x ? this.corpos[x.$c] : Array.isArray(x) ? x.map(v) : Object.fromEntries(Object.entries(x).map(([k, y]) => [k, v(y)]));
-    for (const k in j) if (k !== 'w' && k !== 'corpos' && !FORA.has(k)) this[k] = v(j[k]); S.time.forEach((p, i) => { p.cd = {...c.cd[i]}; }); this.resto = 0; this.acomodar();   // cena de quando o mapa tinha outro tamanho
+    const v = x => !x || typeof x !== 'object' ? x : '$w' in x ? this.w[x.$w] : '$p' in x ? S.time[x.$p] : '$c' in x ? this.corpos[x.$c] : '$d' in x ? S.depot[x.$d] : Array.isArray(x) ? x.map(v) : Object.fromEntries(Object.entries(x).map(([k, y]) => [k, v(y)]));
+    for (const k in j) if (k !== 'w' && k !== 'corpos' && !FORA.has(k)) this[k] = v(j[k]); S.time.forEach((p, i) => { p.cd = {...c.cd[i]}; }); this.resto = 0; this.arrumarCasas(); this.acomodar();   // cena de quando o mapa tinha outro tamanho
   }
   #ver() {                                // a tela mexe direto em S.auto e em S.sessao: percebe e anota
     const S = this.S, a = JSON.stringify(S.auto); if (a !== this.#auto) { this.#auto = a; this.#acoes.push([this.#n, 'auto', JSON.parse(a)]); }
@@ -58,7 +61,7 @@ class Partida extends H.Jogo {
   }
   /* arredonda igual ao banco, para os dois lados seguirem iguais */
   #acertar() { const S = this.S; if (!S.time.some(p => p.id === S.lider)) S.lider = S.time[0].id; const c = p => { p.xp = mil(p.xp); if (p.hp < 1e15) p.hp = Math.round(p.hp); }; for (const p of S.time) { this.st(p); c(p); } for (const p of S.depot) { c(p); p.cd = {}; } S.xp = mil(S.xp); S.ouro = Math.floor(S.ouro); }
-  marca() { const S = this.S; return [this.#r, this.bici, Object.keys(H.BICICLETAS).filter(b => S.itens[H.kb(b)]).join(), S.xp, S.ouro, S.ativo, S.depot.length, S.pastas.length, ...S.time.map(p => p.n + ':' + p.xp + ':' + p.hp)].join('|'); }
+  marca() { const S = this.S; return [this.#r, S.vip || 0, this.bici, Object.keys(H.BICICLETAS).filter(b => S.itens[H.kb(b)]).join(), Object.keys(H.CASAS).map(c => S.itens[H.kc(c)] || 0) + ':' + this.casas.map(c => c.r + c.pk.map(p => p ? p.n + '/' + p.xp : '')), S.xp, S.ouro, S.ativo, S.depot.length, S.pastas.length, ...S.time.map(p => p.n + ':' + p.xp + ':' + p.hp)].join('|'); }
   fechar() { this.#ver(); this.#acertar(); const t = {ticks: this.#n, acoes: this.#acoes, marca: this.marca()}; this.#n = 0; this.#acoes = []; return t; }
   /* só no servidor: repete um trecho gravado. Devolve se o resultado bateu com o do navegador */
   repetir(t) {
