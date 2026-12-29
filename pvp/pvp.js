@@ -36,7 +36,7 @@ function aleatorio() { const l = E.filter(e => e.total >= 480 && !M.lendario(e) 
 /* ---------- Peças da tela ---------- */
 const selo = (t, k, m) => `<span class="pv-s${m ? ' m' : ''}" style="--k:${k}">${t}</span>`;
 function selos(p) {                     // cores dos selos conferidas nos prints
-  const s = M.soma(p.iv), n = M.nota(esp(p), p), q = p.q, nk = n == null ? '#f5b52a' : n < 3 ? '#a89ea6' : n < 5 ? '#6cc476' : n < 7 ? '#3aa8f5' : n < 9 ? '#b45cf5' : '#f5b52a';
+  const s = M.soma(p.iv), n = M.nota(esp(p), p), q = p.q, nk = n == null ? '#f5b52a' : M.COR_NOTA[M.faixa(n)];
   return selo('P' + p.pot, CORP[p.pot - 1], p.pot > 2) + selo('IV ' + s, s < 100 ? '#a89ea6' : s < 140 ? '#6cc476' : s < 170 ? '#3aa8f5' : s < 188 ? '#b45cf5' : '#f5b52a', s >= 140) + selo('Q ' + nf(q, 3), q < 1.1 ? '#a89ea6' : q < 1.3 ? '#6cc476' : q < 1.5 ? '#3aa8f5' : q < 1.6 ? '#b45cf5' : '#f5b52a', q >= 1.3) + selo(n == null ? 'GLITCH' : 'N ' + nf(n, 3), nk, n == null || n >= 5);
 }
 const nome = p => (p.shiny ? 'Shiny ' : '') + esp(p).nome;
@@ -263,7 +263,7 @@ function solta(ev) { if (!arr) return; const a = arr, c = a.g && casaEm(ev); arr
   a.g.remove(); arrastou = true; setTimeout(() => arrastou = false); if (ev.type === 'pointercancel') return arena(); const r = $('.pv-ar').getBoundingClientRect(), fora = ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; if (c) { const [, f, k] = c.dataset.c.split('.').map(Number); porNaCasa(a.l, a.i, f, k); mudou(true); } else if (fora) tirar(a.l, a.i); else arena(); }
 
 function abrir(alvo, dex) {
-  DEX = dex; el = alvo; E = dex.dados.filter(e => e.golpes.length); por = dex.por; const base = new Set(dex.dados.filter(e => e.selos.includes('MEGA')).map(e => e.base)); comMega = new Set(base); for (const e of dex.dados) if (e.grupo === 'Outland' && base.has(e.base)) comMega.add(e.n);
+  DEX = dex; el = alvo; E = dex.dados.filter(e => e.golpes.length); por = dex.por; const base = new Set(dex.dados.filter(e => e.selos.includes('MEGA')).map(e => e.base)); comMega = new Set(base); M.linhagem(dex.dados); for (const e of dex.dados) if (e.grupo === 'Outland' && base.has(e.base)) comMega.add(e.n);
   el.classList.add('pv', 'pv-ed');
   el.innerHTML = `<div class="pv-g"><div class="pv-cx" style="gap:18px"><div class="pv-tm" id="pv-t0" style="--s:var(--a)"></div><div class="pv-tm" id="pv-t1" style="--s:var(--b)"></div></div>
 <div class="pv-cx pv-m"><div class="pv-pl"></div><div class="pv-pal"><div class="pv-ar">${chao()}<div id="pv-cs"></div><div id="pv-us"></div><canvas aria-hidden="true"></canvas></div></div><div class="pv-l" id="pv-bt0"></div><p class="pv-nt" id="pv-tx" role="status"></p>

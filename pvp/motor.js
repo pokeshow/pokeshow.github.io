@@ -32,13 +32,24 @@ const PIOR = {iv: [1,1,1,1,1,1], q: .8, pot: 1, shiny: false, semLenda: true}, M
    O poder usa a força direto. A nota mede a força entre o pior e o melhor nascimento da própria espécie. */
 const PISO = 408, TOPO = 8552;
 const forca = (e, p) => +Math.min(1, Math.max(0, Math.log(soma(stats(e, p, 100)) / PISO) / Math.log(TOPO / PISO))).toFixed(4);
-function nota(e, p) {
+/* Piso da linhagem (Wiki: "evoluir sempre sobe a nota"): a forma evoluída, e a Mega, valem no mínimo a nota da forma
+   anterior + 0,1. A forma anterior entra sem o refino: assim batem os dois prints do Electivire (5,871 e, com refino, 5,882).
+   linhagem(dados) liga cada espécie à anterior; quem carrega o pokedex.json chama uma vez. */
+const FORMAS = {4026: 25};             // formas regionais que são evolução de outra espécie, conferidas em print: Pikachu > Alolan Raichu
+const antes = new WeakMap();
+function linhagem(dados) {
+  const por = {}; for (const d of dados) por[d.n] = d;
+  for (const d of dados) { const a = por[d.pai || FORMAS[d.n] || (d.selos.includes('MEGA') ? d.base : 0)]; if (a && a !== d) antes.set(d, a); }
+}
+function nota(e, p) {                  // null = lendário ou mítico: o x4 passa do topo da régua, e o jogo mostra GLITCH
   if (lendario(e)) return null;
-  const a = forca(e, PIOR), b = forca(e, MELHOR);
-  return Math.min(10, Math.max(0, 10 * (forca(e, {...p, semLenda: true}) - a) / (b - a)));
+  const a = forca(e, PIOR), b = forca(e, MELHOR), n = 10 * (forca(e, {...p, semLenda: true}) - a) / (b - a);
+  const v = antes.get(e), piso = v ? nota(v, {...p, ref: null}) : null;
+  return Math.min(10, Math.max(0, n, piso == null ? 0 : piso + .1));
 }
 const ranking = (e, p, nivel) => arred(nivel * 10 * forca(e, p));   // no lendário e no mítico, leva o x4
 const FAIXAS = ['Extremamente Fraco','Fraco','Mediano','Razoável','Bom','Forte','Poderoso','Mítico','Lendário','Divino'];
+const COR_NOTA = ['#b0b5bc','#c94444','#f08830','#3a9a5c','#8ee4a8','#42ff9a','#c8b4ff','#d896ff','#ffb8dc','#ff7ec8'];   // uma cor por faixa
 const faixa = n => n == null ? -1 : Math.max(0, Math.min(9, Math.ceil(n) - 1));
 const rotuloQ = q => q < 1 ? 'Fraca' : q < 1.1 ? 'Comum' : q < 1.3 ? 'Incomum' : q < 1.5 ? 'Rara' : q <= 1.6 ? 'Épica' : 'Lendária';
 const desconto = (e, iv) => (e.stats[5] <= 120 ? e.stats[5] / 20 : Math.min(7, 6 + (e.stats[5] - 120) / 40)) * iv / 32;
@@ -215,5 +226,5 @@ function lutar(A, B, opc) {            // A, B: listas de {e, nivel, iv, ref, q,
   if (tempo) vence = pa !== pb ? (pa > pb ? 0 : 1) : hp(0) !== hp(1) ? (hp(0) > hp(1) ? 0 : 1) : -1;
   return {vence, tempo, t, vivos: [pa, pb], ini, log, res: U.map(u => ({id: u.id, lado: u.lado, i: u.i, n: u.e.n, hp: u.hp, max: u.max, dano: u.dano, recebido: u.recebido, cura: u.cura, abates: u.abates, melhor: u.melhor}))};
 }
-raiz.PvPMotor = {SUPOSTO, LARG, ALT, META, TIPOS, POT, FAIXAS, mult, stats, soma, hpCombate, nota, ranking, faixa, rotuloQ, nivelPvP, desconto, lendario, temShiny, sortear, existe, largura, casaXY, autoPosicao, lutar, semente};
+raiz.PvPMotor = {SUPOSTO, LARG, ALT, META, TIPOS, POT, FAIXAS, mult, stats, soma, hpCombate, nota, linhagem, FORMAS, ranking, faixa, COR_NOTA, rotuloQ, nivelPvP, desconto, lendario, temShiny, sortear, existe, largura, casaXY, autoPosicao, lutar, semente};
 })(typeof window === 'undefined' ? globalThis : window);

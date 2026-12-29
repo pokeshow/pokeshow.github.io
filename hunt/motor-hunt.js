@@ -39,8 +39,9 @@ function ouroSelvagem(L) {              // bate com as seis linhas da tabela da 
 }
 
 /* ---------- Catálogo ---------- */
-const FORMAS = {4026: 25};               // formas regionais que são evolução de outra espécie, conferidas em print: Pikachu > Alolan Raichu
+const FORMAS = M.FORMAS;
 function catalogo(dados) {
+  M.linhagem(dados);
   const por = {}, filhos = {}; for (const d of dados) { por[d.n] = d; if (d.pai) (filhos[d.pai] ??= []).push(d.n); }
   for (const n in FORMAS) if (por[n]) (filhos[FORMAS[n]] ??= []).push(+n);
   const caca = d => d.nv != null && !d.onde.startsWith('não aparece');

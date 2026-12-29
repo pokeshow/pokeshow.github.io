@@ -76,6 +76,7 @@ dialog.hu-d.f{width:min(860px,calc(100vw - 20px))}.hu-fi{display:grid;gap:12px}.
 .hu-po{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.hu-po div{background:var(--well);border:2px solid #0000;border-radius:9px;padding:9px 4px;text-align:center;display:grid;gap:3px;font-size:14px}.hu-po b{background:var(--k);color:#1b1016;border-radius:6px;padding:5px 0;margin:0 14%}.hu-po small{color:var(--dim)}.hu-po .at{border-color:#fff}
 @media(max-width:760px){.hu-f1,.hu-f2{grid-template-columns:minmax(0,1fr)}.hu-ft,.hu-ft.m{grid-template-columns:1fr 1fr}}
 .hu-fi .hu-nm{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hu-sl .hu-gl{background:#f5b52a;text-shadow:1.5px 0 #ff3b8d88,-1.5px 0 #36e0ff88;letter-spacing:.4px}.hu-no p .hu-in{text-shadow:2px 0 #ff3b8d,-2px 0 #36e0ff}
 .hu-lado .hu-sl{flex-wrap:nowrap;gap:2px}.hu-lado .hu-sl i{font-size:11px;padding:0 3px;white-space:nowrap}
 .hu-il button.bom{border-color:#5dff7a;box-shadow:0 0 0 2px #5dff7a,0 0 12px #5dff7a99}.hu-pe{background:#7a1f1f;border:2px solid #ff7a5e;border-radius:9px;padding:9px 11px;margin:0;font-size:14px;line-height:1.4}
 
