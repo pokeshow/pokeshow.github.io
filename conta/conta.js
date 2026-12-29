@@ -3,15 +3,16 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-28', CADA = 60000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-29', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
-let ses = null, nick = null, tela = '', ligado = null, abertos = null, sinc = {t: 0, m: ''}, trocandoSenha = false;
+let ses = null, nick = null, tela = '', ligado = null, aceite = false, abertos = null, sinc = {t: 0, m: ''}, trocandoSenha = false, situacao = 'carregando';
+const muda = e => { if (e !== situacao) { situacao = e; dispatchEvent(new CustomEvent('conta')); } };
 
 /* ---------- Mensagens de erro em português ---------- */
 function traduz(e) {
-  const m = String(e?.message || e || ''), t = [[/invalid login credentials/i, 'E-mail ou senha não conferem.'], [/email not confirmed/i, 'Falta confirmar o e-mail. Abra o link que enviamos para você.'], [/signups? not allowed|signup.*disabled/i, 'A criação de contas ainda não está aberta.'],
+  const m = String(e?.message || e || ''), t = [[/invalid login credentials/i, 'E-mail ou senha não conferem.'], [/invalid or has expired|otp_expired/i, 'Este link venceu ou já foi usado. Peça outro.'], [/captcha/i, 'A verificação contra robôs não passou. Tente de novo.'], [/email not confirmed/i, 'Falta confirmar o e-mail. Abra o link que enviamos para você.'], [/signups? not allowed|signup.*disabled/i, 'A criação de contas ainda não está aberta.'],
     [/rate limit|too many|security purposes/i, 'Muitas tentativas seguidas. Espere um pouco e tente de novo.'], [/password.*(characters|short|weak|contain)|weak.?password/i, 'Senha fraca. Use pelo menos 10 letras, com números no meio.'], [/different from the old/i, 'A senha nova precisa ser diferente da atual.'], [/check constraint/i, 'O nick aceita de 3 a 16 letras sem acento, números e _.'], [/failed to fetch|network|load failed/i, 'Sem conexão. Tente de novo.'], [/unable to validate email|invalid.*email|email.*invalid/i, 'Esse e-mail não parece válido.']].find(x => x[0].test(m));
   return t ? t[1] : /^[a-zà-úé][^{}<>]{4,140}$/i.test(m) && /[áéíóúãõç]|cadastro|nick|convite|conta/i.test(m) ? m[0].toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? '' : '.') : 'Não deu certo agora. Tente de novo em instantes.';
 }
@@ -29,48 +30,69 @@ const certo = r => { if (r.error) throw r.error; return r.data; };
 const campo = (n, rot, tipo, x) => `<label>${rot}<input name="${n}" type="${tipo}" ${x || ''} required></label>`;
 const docs = '<a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> e <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a>';
 
+/* ---------- Verificação contra robôs (Cloudflare Turnstile), só nos formulários com e-mail ---------- */
+let ts = null, prova = '';
+function robo() {
+  const el = jan.querySelector('#ct-ts'); prova = ''; if (!el) return;
+  ts ??= new Promise((ok, no) => { const c = document.createElement('script'); c.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; c.onload = () => ok(window.turnstile); c.onerror = () => { ts = null; no(Error()); }; document.head.append(c); });
+  ts.then(w => { if (el.isConnected) el.dataset.w = w.render(el, {sitekey: CFG.turnstile, theme: 'dark', language: 'pt-br', size: 'flexible', callback: x => { prova = x; }, 'expired-callback': () => { prova = ''; }}); }).catch(() => { if (el.isConnected) el.textContent = 'A verificação contra robôs não abriu. Se você usa um bloqueador, libere esta página e tente de novo.'; });
+}
+/* cada prova vale para um pedido só */
+function usarProva() { if (!CFG.turnstile) return undefined; if (!prova) throw Error('Espere a verificação contra robôs terminar.'); const x = prova, el = jan.querySelector('#ct-ts'); prova = ''; setTimeout(() => { if (el?.isConnected && el.dataset.w) window.turnstile.reset(el.dataset.w); }, 1500); return x; }
+
 async function entrar(modo) {
   modo = modo || 'entrar'; pinta('entrar', 'Entrar no PokeShow', '<p>Carregando…</p>');
   if (!abertos) try { const r = await fetch(URLB + '/auth/v1/settings', {headers: {apikey: CFG.supabaseChavePublicavel}}); abertos = await r.json(); } catch (e) { return pinta('entrar', 'Entrar no PokeShow', '<p>Sem conexão com o servidor. Tente de novo em instantes.</p>'); }
   const p = Object.keys(PROV).filter(k => abertos.external?.[k]), mail = abertos.external?.email, fechado = abertos.disable_signup, T = {entrar: 'Entrar', criar: 'Criar conta', senha: 'Receber link'}[modo];
   pinta('entrar', modo === 'criar' ? 'Criar conta no PokeShow' : modo === 'senha' ? 'Trocar a senha' : 'Entrar no PokeShow',
     `${modo === 'senha' ? '<p>Digite seu e-mail. Enviamos um link para escolher uma senha nova.</p>' : p.map(k => `<button class="b ct-p ${k}" data-p="${k}">Continuar com ${PROV[k]}</button>`).join('') + (p.length && mail ? '<p class="ct-ou">ou com e-mail</p>' : '')}
-    ${mail ? `<form id="ct-f">${campo('email', 'E-mail', 'email', 'autocomplete="email" maxlength="200"')}${modo === 'senha' ? '' : campo('senha', 'Senha', 'password', modo === 'criar' ? 'autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="ct-h"' : 'autocomplete="current-password" maxlength="72"')}${modo === 'criar' ? '<small id="ct-h">Pelo menos 10 letras. Use uma senha que você não usa em outro site.</small>' : ''}<button class="b ouro" type="submit">${T}</button></form>
+    ${mail ? `<form id="ct-f">${campo('email', 'E-mail', 'email', 'autocomplete="email" maxlength="200"')}${modo === 'senha' ? '' : campo('senha', 'Senha', 'password', modo === 'criar' ? 'autocomplete="new-password" minlength="10" maxlength="72" aria-describedby="ct-h"' : 'autocomplete="current-password" maxlength="72"')}${modo === 'criar' ? '<small id="ct-h">Pelo menos 10 letras. Use uma senha que você não usa em outro site.</small>' : ''}${CFG.turnstile ? '<div id="ct-ts"></div>' : ''}<button class="b ouro" type="submit">${T}</button></form>
     <div class="ct-l">${modo === 'entrar' ? '<button data-m="criar">Criar conta</button><button data-m="senha">Esqueci a senha</button>' : '<button data-m="entrar">Já tenho conta</button>'}</div>` : ''}
     ${fechado ? '<p class="ct-n">A criação de contas novas ainda não está aberta. Quem já tem conta entra normalmente.</p>' : ''}
-    <p class="ct-n">Para criar a conta é preciso um convite e ter 18 anos ou mais. Guardamos seu e-mail e o progresso do jogo: ${docs}. Com Discord ou Google, o PokeShow não recebe a sua senha.</p>`);
+    <p class="ct-n">Para criar a conta é preciso ter 18 anos ou mais. Guardamos seu e-mail e o progresso do jogo: ${docs}. Com Discord ou Google, o PokeShow não recebe a sua senha.</p>`);
   jan.querySelectorAll('[data-m]').forEach(b => b.onclick = () => entrar(b.dataset.m));
   jan.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { b.disabled = true; try { certo(await sb.auth.signInWithOAuth({provider: b.dataset.p, options: {redirectTo: base}})); } catch (e) { diz(traduz(e)); b.disabled = false; } });
-  if (mail) form('#ct-f', async d => { const email = d.get('email').trim(), password = d.get('senha');
-    if (modo === 'entrar') { certo(await sb.auth.signInWithPassword({email, password})); jan.close(); }
-    else if (modo === 'criar') { certo(await sb.auth.signUp({email, password, options: {emailRedirectTo: base}})); jan.querySelector('#ct-f').reset(); diz('Enviamos um link para o seu e-mail. Abra o link neste mesmo navegador para confirmar a conta. Veja também a caixa de spam.', true); }
-    else { certo(await sb.auth.resetPasswordForEmail(email, {redirectTo: base})); diz('Se houver uma conta com esse e-mail, o link chega em instantes. Abra neste mesmo navegador.', true); } });
+  if (mail) robo();
+  if (mail) form('#ct-f', async d => { const captchaToken = usarProva(), email = d.get('email').trim(), password = d.get('senha');
+    if (modo === 'entrar') { certo(await sb.auth.signInWithPassword({email, password, options: {captchaToken}})); jan.close(); }
+    else if (modo === 'criar') { certo(await sb.auth.signUp({email, password, options: {emailRedirectTo: base, captchaToken}})); jan.querySelector('#ct-f').reset(); diz('Enviamos um link para o seu e-mail. Abra o link neste mesmo navegador para confirmar a conta. Veja também a caixa de spam. Se não chegar, talvez você já tenha conta: tente Entrar ou Esqueci a senha.', true); }
+    else { certo(await sb.auth.resetPasswordForEmail(email, {redirectTo: base, captchaToken})); diz('Se houver uma conta com esse e-mail, o link chega em instantes. Abra neste mesmo navegador.', true); } });
 }
 function senhaNova() {
   pinta('senha', 'Escolha a senha nova', `<form id="ct-f">${campo('senha', 'Senha nova', 'password', 'autocomplete="new-password" minlength="10" maxlength="72"')}<small>Pelo menos 10 letras.</small><button class="b ouro" type="submit">Salvar senha</button></form>`);
   form('#ct-f', async d => { certo(await sb.auth.updateUser({password: d.get('senha')})); trocandoSenha = false; certo(await sb.auth.signOut({scope: 'others'})); diz('Senha trocada. Os outros aparelhos foram desconectados.', true); if (!nick) await comConta(); });
 }
-const convite = () => { try { return localStorage.getItem('ps-convite') || ''; } catch (e) { return ''; } };
 function criarPerfil() {
-  const c = convite();
   pinta('perfil', 'Falta só o seu perfil', `<form id="ct-f">${campo('nick', 'Nick no jogo', 'text', 'pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocomplete="nickname" title="De 3 a 16 letras sem acento, números ou _"')}<small>De 3 a 16 letras sem acento, números ou _. Não use seu nome completo.</small>
-    ${campo('convite', 'Código do convite', 'text', `maxlength="64" autocomplete="off" value="${esc(c)}"`)}
-    <label class="ct-k"><input type="checkbox" name="idade" required><span>Tenho 18 anos ou mais</span></label><label class="ct-k"><input type="checkbox" name="priv" required><span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label><label class="ct-k"><input type="checkbox" name="termos" required><span>Aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></span></label>
+    ${campo('nascimento', 'Data de nascimento', 'date', `min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" autocomplete="bday"`)}<small>Serve só para conferir a idade. Não guardamos a data.</small>
+    <label class="ct-k"><input type="checkbox" name="priv" required><span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label><label class="ct-k"><input type="checkbox" name="termos" required><span>Aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></span></label>
     <button class="b ouro" type="submit">Criar perfil e jogar</button></form><div class="ct-l"><button data-sair>Sair desta conta</button></div><p class="ct-n">Sem perfil, este login é apagado em cerca de um dia.</p>`);
   jan.querySelector('[data-sair]').onclick = sair;
-  form('#ct-f', async d => { certo(await sb.rpc('criar_perfil', {p_nick: d.get('nick').trim(), p_convite: d.get('convite').trim(), p_privacidade: DOC, p_termos: DOC, p_maior_de_18: d.get('idade') === 'on'})); try { localStorage.removeItem('ps-convite'); } catch (e) { /* idem */ } jan.close(); await comConta(); location.hash = '#hunt'; });
+  form('#ct-f', async d => { certo(await sb.rpc('criar_perfil', {p_nick: d.get('nick').trim(), p_nascimento: d.get('nascimento'), p_privacidade: DOC, p_termos: DOC})); jan.close(); await comConta(); });
+}
+const EXCLUI = `<details><summary>Excluir minha conta</summary><p>Apaga na hora o login, os pokémons, os itens e o ouro. Não tem volta. Por segurança, é preciso ter entrado na conta há menos de 15 minutos.</p><form id="ct-e">${campo('c', 'Digite EXCLUIR para confirmar', 'text', 'autocomplete="off" pattern="EXCLUIR"')}<button class="b off" type="submit">Excluir para sempre</button></form></details>`;
+/* botões que toda conta tem: baixar os dados, sair e excluir */
+function direitos() {
+  jan.querySelector('[data-sair]').onclick = sair;
+  jan.querySelector('[data-baixa]').onclick = async ev => { const b = ev.currentTarget; b.disabled = true; diz(''); try { await enviar(); const d = certo(await sb.rpc('exportar_meus_dados')), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'})); a.download = 'meus-dados-pokeshow.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { diz(traduz(e)); } b.disabled = false; };
+  form('#ct-e', async () => { certo(await sb.rpc('excluir_minha_conta')); desligar(); pinta('fim', 'Conta excluída', '<p>Seu login e todo o progresso foram apagados.</p>'); await sb.auth.signOut({scope: 'local'}); });
 }
 function minha() {
   pinta('minha', esc(nick), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
     <form id="ct-f">${campo('nick', 'Trocar o nick', 'text', `pattern="[A-Za-z0-9_]{3,16}" maxlength="16" value="${esc(nick)}"`)}<button class="b" type="submit">Trocar</button></form>
     <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>
-    <details><summary>Excluir minha conta</summary><p>Apaga na hora o login, os pokémons, os itens e o ouro. Não tem volta. Por segurança, é preciso ter entrado na conta há menos de 15 minutos.</p><form id="ct-e">${campo('c', 'Digite EXCLUIR para confirmar', 'text', 'autocomplete="off" pattern="EXCLUIR"')}<button class="b off" type="submit">Excluir para sempre</button></form></details><p class="ct-n">${docs}</p>`);
-  jan.querySelector('[data-sair]').onclick = sair;
-  jan.querySelector('[data-baixa]').onclick = async ev => { const b = ev.currentTarget; b.disabled = true; diz(''); try { await enviar(); const d = certo(await sb.rpc('exportar_meus_dados')), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'})); a.download = 'meus-dados-pokeshow.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { diz(traduz(e)); } b.disabled = false; };
+    ${EXCLUI}<p class="ct-n">${docs}</p>`);
+  direitos();
   form('#ct-f', async d => { const n = d.get('nick').trim(); certo(await sb.rpc('trocar_nick', {p_nick: n})); nick = n; botao(); jan.querySelector('#ct-t').textContent = n; diz('Nick trocado.', true); });
-  form('#ct-e', async () => { certo(await sb.rpc('excluir_minha_conta')); desligar(); await sb.auth.signOut({scope: 'local'}); pinta('fim', 'Conta excluída', '<p>Seu login e todo o progresso foram apagados.</p>'); });
 }
-async function sair() { try { await enviar(); } catch (e) { /* sai mesmo sem conexão */ } desligar(); await sb.auth.signOut({scope: 'local'}); jan.close(); }
+/* texto novo: quem já tinha conta aceita antes de continuar; quem não quer pode levar os dados ou excluir a conta */
+function aceitar() {
+  pinta('aceite', 'Atualizamos nossos documentos', `<p>Para continuar jogando, leia e aceite a versão nova. O seu progresso está guardado.</p><form id="ct-f"><label class="ct-k"><input type="checkbox" name="priv" required><span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label><label class="ct-k"><input type="checkbox" name="termos" required><span>Aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></span></label><button class="b ouro" type="submit">Aceitar e continuar</button></form>
+    <p class="ct-n">Não concorda? Você pode sair, baixar seus dados ou excluir a conta.</p><div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>
+    ${EXCLUI}`);
+  direitos(); form('#ct-f', async () => { certo(await sb.rpc('aceitar_documentos', {p_privacidade: DOC, p_termos: DOC})); jan.close(); await comConta(); });
+}
+async function sair() { try { await enviar(); } catch (e) { /* sai mesmo sem conexão */ } desligar(); jan.close(); await sb.auth.signOut({scope: 'local'}); }
 
 /* ---------- Jogo guardado no servidor ---------- */
 class Recusa extends Error { constructor(r) { super(r.erro || ''); this.cod = r.cod; } }
@@ -103,21 +125,22 @@ function enviar(fim) {
     else if (['desatualizado', 'invalido', 'tempo'].includes(e.cod)) await carregar().catch(() => mostra('Sem conexão. Vamos tentar de novo.')); else if (e.cod === 'http401' || e.cod === 'login') { mostra('Entre de novo para guardar o progresso.'); sb.auth.getSession(); } else mostra('Sem conexão. O progresso será guardado quando ela voltar.');
   }).finally(() => { L.ocupado = null; });
 }
-function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; sinc = {t: 0, m: ''}; botao(); }
+function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
 addEventListener('pagehide', () => enviar(true)); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
 
 /* ---------- Começo ---------- */
-function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(convite() ? 'criar' : 'entrar'); }
+function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(); }
 let andando = null;
 function comConta() { return andando ??= (async () => {
-  const d = certo(await sb.from('perfis').select('nick').maybeSingle()); if (!d) { nick = null; botao(); return criarPerfil(); }
-  nick = d.nick; botao(); if (window.Hunt?.usar && window.Partida && !ligado) await carregar();
-})().catch(e => { botao(); if (e.cod === 'pagina_velha') pinta('parou', 'Página desatualizada', '<p>O PokeShow foi atualizado. Recarregue a página para continuar.</p>'); else { pinta('erro', 'Não consegui abrir a sua conta', `<p>${esc(traduz(e))}</p><button class="b ouro" id="ct-r">Tentar de novo</button>`); jan.querySelector('#ct-r').onclick = () => { jan.close(); comConta(); }; } }).finally(() => { andando = null; }); }
-const cv = location.hash.match(/^#convite-([a-z0-9]{20,64})$/); if (cv) { try { localStorage.setItem('ps-convite', cv[1]); } catch (e) { /* sem armazenamento */ } history.replaceState(null, '', location.pathname + '#inicio'); }
-const volta = new URLSearchParams(location.search).get('error_description'); if (volta) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz(traduz(volta))); }
+  const d = certo(await sb.from('perfis').select('nick').maybeSingle()); aceite = false; if (!d) { nick = null; botao(); muda('perfil'); return criarPerfil(); }
+  const ok = certo(await sb.from('consentimentos').select('documento').eq('versao', DOC)).map(x => x.documento); if (!ok.includes('privacidade') || !ok.includes('termos')) { nick = null; aceite = true; botao(); muda('perfil'); return aceitar(); }
+  nick = d.nick; botao(); if (window.Hunt?.usar && window.Partida && !ligado) await carregar(); if (ses) muda('dentro');
+})().catch(e => { muda('fora'); nick = null; botao(); if (e.cod === 'pagina_velha') pinta('parou', 'Página desatualizada', '<p>O PokeShow foi atualizado. Recarregue a página para continuar.</p>'); else { pinta('erro', 'Não consegui abrir a sua conta', `<p>${esc(traduz(e))}</p><button class="b ouro" id="ct-r">Tentar de novo</button>`); jan.querySelector('#ct-r').onclick = () => { jan.close(); comConta(); }; } }).finally(() => { andando = null; }); }
+if (/^#convite-/.test(location.hash)) history.replaceState(null, '', location.pathname + '#inicio');   // links antigos de convite
+const busca = new URLSearchParams(location.search), volta = busca.get('error_description'); if (volta) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz(traduz(volta))); }
 botao();
 sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if (ev === 'PASSWORD_RECOVERY') { trocandoSenha = true; setTimeout(senhaNova, 0); return; }
-  setTimeout(() => { if (!s) { if (antes) desligar(); else botao(); } else if (s.user.id !== antes && !trocandoSenha) comConta(); }, 0); });   // o Supabase pede para não chamar o banco dentro deste aviso
-if (cv) sb.auth.getSession().then(r => { if (!r.data.session) entrar('criar'); });
-window.Conta = {get ligado() { return ligado; }, enviar};
+  setTimeout(() => { if (!s) { if (antes) desligar(); else { botao(); muda('fora'); if (ev === 'INITIAL_SESSION' && busca.get('code')) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz('Este link foi aberto em outro navegador ou aparelho. Se era para confirmar o e-mail, já deu certo: é só entrar. Se era para trocar a senha, peça outro em “Esqueci a senha”.', true)); } } } else if (s.user.id !== antes && !trocandoSenha) comConta(); }, 0); });   // o Supabase pede para não chamar o banco dentro deste aviso
+setTimeout(() => { if (situacao === 'carregando') muda('fora'); }, 12000);   // servidor sem resposta: a página não fica presa
+window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar};
 })();

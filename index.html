@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>PokeShow</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!--ambiente--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-YKaKtsQCPZvgEyMWjCIZ7wtIZ74htckfjVH+MB5kc3w='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://lbhnxmdnpeimvlxioskn.supabase.co; base-uri 'none'; form-action 'none'"><!--/ambiente--><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="icone.svg"><link rel="stylesheet" href="fonte/rubik.css?v=e44db0e7"><script src="ambiente.js?v=e8c6f098"></script>
+<!--ambiente--><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-H9xpw7E2occbfvhdNYiKAEONw7am8TPJeMo49Mwkihs=' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://lbhnxmdnpeimvlxioskn.supabase.co; base-uri 'none'; form-action 'none'"><!--/ambiente--><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="icone.svg"><link rel="stylesheet" href="fonte/rubik.css?v=e44db0e7"><script src="ambiente.js?v=a0f9e781"></script>
 <style>
 :root{color-scheme:dark;--night:#141a33;--win:#4b262e;--win2:#5d323a;--cop:#b06c40;--well:#1a1018;--well2:#261722;--ink:#fbf1ee;--dim:#c9aab0;--pink:#ec8fc6;--gold:#ffc85c;--pur:#8a4bb0;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
@@ -100,7 +100,7 @@ body[data-v=dex] .home,body[data-v=dex] #pvp,body:not([data-v=hunt]) #hunt,body[
 .brand{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:700;color:inherit;text-decoration:none;line-height:1;border-radius:8px}
 #nav{display:flex;gap:4px;align-self:stretch;margin-inline-end:auto}#nav a{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;color:#e6cfd0;text-decoration:none;font-weight:600;font-size:16px;position:relative}#nav a:hover{background:#0000002e;color:#fff}#nav a[aria-current]{color:#fff;background:#0000003d}#nav a[aria-current]::after{content:"";position:absolute;inset:auto 12px 3px;height:3px;border-radius:3px;background:var(--gold)}
 body[data-v=dex] #nav{margin:0}
-.home{display:grid;gap:14px;grid-template-columns:1.6fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;overflow-y:auto}.door.big{grid-row:1/3}.who .tr{width:64px;height:74px;margin-top:-8px;display:block}
+.home{display:grid;gap:14px;grid-template-columns:1.6fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto auto;overflow-y:auto}.door.big{grid-row:1/3}.who .tr{width:64px;height:74px;margin-top:-8px;display:block}
 .door{position:relative;overflow:hidden;min-height:250px;color:#fff;text-decoration:none;display:flex;align-items:flex-end;isolation:isolate;transition:filter .2s}.door:hover{filter:brightness(1.1)}
 .door{--b:92px;--up:.84;background:var(--well)}.door .half{position:absolute;inset:0 0 var(--b);background:var(--env) 50% 100%/cover;z-index:-2;overflow:hidden}.door .half+.half{clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%)}.door .fx{--th:340px;--tw:742px}.door:not(.big) .fx{--th:240px;--tw:524px}.door.big b{font-size:34px}.door.big{--b:118px}
 .door::before{content:"";position:absolute;inset:auto 0 var(--b);height:18%;background:linear-gradient(#0000,var(--well));z-index:-2}
@@ -120,7 +120,7 @@ body{padding:12px;display:grid;gap:14px;grid-template-rows:auto minmax(0,1fr)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @media(max-width:640px){body{padding:8px;gap:10px}#top{padding:12px;gap:10px}.brand{font-size:19px;gap:8px}#nav a{padding:0 9px;font-size:15px}#nav a[aria-current]::after{inset-inline:9px}#nav{gap:1px}#q{flex:1 1 100%}.seg{flex:1}.seg .b{flex:1;padding:0 8px}#res{padding:12px}#srt{flex:1}#res .pill{width:auto;flex:1}#res .pill span{display:none}#act:empty{display:none}#act{order:3;flex-basis:100%}.evo{gap:5px}.evo .card{width:89px}.evo .inf{padding-inline:1px}.evo .inf strong{font-size:13px;letter-spacing:-.02em}.evo>span:not([style]){font-size:17px}#list{padding:2px 10px 12px}#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="pvp/pvp.css?v=51fe7e9c"><link rel="stylesheet" href="hunt/hunt.css?v=6e317bd7"><link rel="stylesheet" href="conta/conta.css?v=8ad44437"></head><body data-v="home">
+</style><link rel="stylesheet" href="pvp/pvp.css?v=51fe7e9c"><link rel="stylesheet" href="hunt/hunt.css?v=6e317bd7"><link rel="stylesheet" href="conta/conta.css?v=8ad44437"><link rel="stylesheet" href="inicio/inicio.css?v=f0ea5b31"></head><body data-v="home">
 <header id="top" class="win"><a class="brand" href="#inicio" aria-label="PokeShow, início"><span class="ball"></span>PokeShow</a><nav id="nav" aria-label="Menu principal"><a href="#hunt" data-v="hunt">Hunt</a><a href="#lista" data-v="dex">Pokedex</a><a href="#pvp" data-v="pvp">PvP</a></nav>
 <input id="q" type="search" placeholder="Busque por nome, número ou golpe" aria-label="Buscar por nome, número ou golpe" autocomplete="off">
 <div class="seg"><button class="b" id="vc" aria-pressed="true">Cartões</button><button class="b off" id="vt" aria-pressed="false">Tabela</button><button class="b off" id="mf">Filtros</button></div><div id="conta-botao"></div></header>
@@ -139,7 +139,7 @@ body{padding:12px;display:grid;gap:14px;grid-template-rows:auto minmax(0,1fr)}
 <div id="list" aria-label="Espécies"><div id="cards"></div><div class="scroll" id="big" hidden></div><div id="more"></div>
 <footer><span id="fresh"></span> Ferramenta de fã. Pokémon © Nintendo, Game Freak, Creatures e The Pokémon Company. Sprites dos projetos pokeemerald-expansion (megas por princess-phoenix, larryturbo e kidkatt) e PokeAPI: podem ter pequenas diferenças em relação aos do jogo.</footer></div></section>
 <aside id="sheet" class="win" aria-label="Ficha da espécie" hidden></aside></main>
-<script src="pvp/motor.js?v=23d3516c"></script><script src="pvp/efeitos.js?v=90e90e97"></script><script src="pvp/pvp.js?v=f7ea7cec"></script><script src="hunt/motor-hunt.js?v=cb6f4fd5"></script><script src="hunt/cenario.js?v=fc87bc72"></script><script src="hunt/hunt.js?v=a06d5546"></script><script src="conta/supabase.js?v=4ec3b7e8"></script><script src="conta/partida.js?v=92d2f4b6"></script><script src="conta/conta.js?v=37aeec6f"></script>
+<script src="pvp/motor.js?v=23d3516c"></script><script src="pvp/efeitos.js?v=90e90e97"></script><script src="pvp/pvp.js?v=f7ea7cec"></script><script src="hunt/motor-hunt.js?v=cb6f4fd5"></script><script src="hunt/cenario.js?v=fc87bc72"></script><script src="hunt/hunt.js?v=a06d5546"></script><script src="conta/supabase.js?v=4ec3b7e8"></script><script src="conta/partida.js?v=92d2f4b6"></script><script src="conta/conta.js?v=7fe52a41"></script><script src="inicio/novidades.js?v=cf4bec5b"></script><script src="inicio/inicio.js?v=28b6ecae"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=v=>v==null?'—':v.toLocaleString('pt-BR'),pad=n=>'#'+String(n).padStart(3,'0');
@@ -350,7 +350,7 @@ const go=n=>{if(location.hash==='#p-'+n)sheet(n);else location.hash='p-'+n};
 const close=()=>{location.hash==='#lista'?shut():location.hash='lista'};
 function step(k){const i=R.findIndex(d=>d.n===cur);const d=R[i<0?0:(i+k+R.length)%R.length];if(d){const old=document.activeElement?.id;go(d.n);while(shown<R.length&&!document.querySelector(`#list [data-n="${d.n}"]`))add();setTimeout(()=>{document.querySelector(`#list [data-n="${d.n}"]`)?.scrollIntoView({block:'nearest'});if(old==='pv'||old==='nx')$(old)?.focus()},30)}}
 // Telas: #inicio, #lista (Pokedex), #p-<n> (ficha) e #pvp
-const DEX=window.DEX={get dados(){return A},por:by,tipos:T,sprite:spr,etiqueta:chip,ambiente:fx,cor:C1,mult,batalha,icone,radar,numero:nf};
+const DEX=window.DEX={get dados(){return A},por:by,tipos:T,sprite:spr,etiqueta:chip,ambiente:fx,cor:C1,mult,batalha,icone,radar,cartao:card,numero:nf};
 let pvpOn=false,huntOn=false;
 // PvP e Hunt usam o mesmo desenhista de efeitos: cada tela só fica com ele enquanto está aberta
 const FXS=window.PvPEfeitos,telaFx={},prepara=FXS?.preparar;
@@ -361,12 +361,26 @@ function view(v){
   if(telaFx[v]){FXS.limpar();prepara(...telaFx[v])}
   if(v==='dex')fill();if(v==='pvp'&&!pvpOn&&window.PvP&&A.length){pvpOn=true;window.PvP.abrir($('pvp'),DEX)}if(v==='hunt'&&!huntOn&&window.Hunt&&A.length){huntOn=true;window.Hunt.abrir($('hunt'),DEX)}
 }
+// Login: com window.POKESHOW (site no ar), as telas do jogo só abrem para quem entrou. Sem ele (página do claude.ai), tudo fica aberto.
+// Isto só esconde as telas; quem protege conta e progresso é o servidor.
+const conta=()=>{if(!window.POKESHOW)return 'dentro';const e=window.Conta?.estado;return e==='abrindo'?'carregando':['carregando','perfil','dentro'].includes(e)?e:'fora'};
+const NOMES={dex:'a Pokedex',pvp:'o PvP',hunt:'a Hunt'};let destino='',aviso='',antes=conta();
+const jaEntrou=()=>{try{return Object.keys(localStorage).some(k=>/sb-.*-auth-token$/.test(k))}catch{return false}};
+function entrar(m){const c=window.Conta,f=c&&(c.entrar||c.abrir);if(f)f.call(c,m);else document.querySelector('#conta-botao button')?.click()}
+addEventListener('conta',()=>{const e=conta(),era=antes;if(e===era)return;antes=e;if(era==='dentro'){destino=aviso='';history.replaceState(null,'',location.pathname+location.search+'#inicio')}
+  if(e==='dentro'){const d=destino||'';destino=aviso='';if(d&&location.hash!==d){home();location.hash=d;return}}
+  home();route()});
 function home(){
+  const e=conta();document.body.classList.toggle('fora',e!=='dentro');
+  if(e!=='dentro'){window.Inicio?.abrir($('home'),DEX,{estado:e==='carregando'&&!jaEntrou()?'fora':e,aviso:e==='fora'?aviso:'',entrar});return}
+  if(!A.length)return;$('home').onclick=null;
   const w=(n,l,z)=>`<span class="who" style="--l:${l}%;--z:${z}">${spr(by[n])}</span>`,hf=t=>`<span class="half" style="--env:var(--e-${t})">${fx(t)}</span>`;
   const tr=window.HuntCenario?`<img class="tr" alt="" src="${window.HuntCenario.treinador(2,0).toDataURL()}">`:'';
-  $('home').innerHTML=`<a class="door win big" href="#hunt">${hf('GRASS')}<span class="who" style="--l:19%;--z:1.35">${tr}</span>${w(25,36,1.55)}${w(1,62,1.45)}${w(43,75,1.25)}${w(10,87,1.35)}<p><b>Hunt</b>Escolha seu primeiro pokémon, cace por Kanto e além, capture e evolua o time.</p></a><a class="door win" href="#pvp">${hf('FIRE')}${hf('WATER')}<span class="cut"></span>${w(6,25,1.5)}${w(9,75,1.5)}<p><b>PvP</b>Monte dois times e veja a luta na arena.</p></a><a class="door win" href="#lista">${hf('DRAGON')}${w(147,24,1.1)}${w(149,50,1.5)}${w(148,77,1.25)}<p><b>Pokedex</b>${nf(A.length)} pokémons, com hunt, golpes, drops e captura.</p></a>`+document.querySelector('#list footer').outerHTML.replace(' id="fresh"','');
+  $('home').innerHTML=`<a class="door win big" href="#hunt">${hf('GRASS')}<span class="who" style="--l:19%;--z:1.35">${tr}</span>${w(25,36,1.55)}${w(1,62,1.45)}${w(43,75,1.25)}${w(10,87,1.35)}<p><b>Hunt</b>Escolha seu primeiro pokémon, cace por Kanto e além, capture e evolua o time.</p></a><a class="door win" href="#pvp">${hf('FIRE')}${hf('WATER')}<span class="cut"></span>${w(6,25,1.5)}${w(9,75,1.5)}<p><b>PvP</b>Monte dois times e veja a luta na arena.</p></a><a class="door win" href="#lista">${hf('DRAGON')}${w(147,24,1.1)}${w(149,50,1.5)}${w(148,77,1.25)}<p><b>Pokedex</b>${nf(A.length)} pokémons, com hunt, golpes, drops e captura.</p></a>`+(window.Inicio?.faixa()||'')+document.querySelector('#list footer').outerHTML.replace(' id="fresh"','');
 }
-function route(){const m=location.hash.match(/^#p-(\d+)$/);view(m||location.hash==='#lista'?'dex':location.hash==='#pvp'?'pvp':location.hash==='#hunt'?'hunt':'home');if(m&&by[m[1]]){sheet(+m[1]);if(!wide.matches)$('x').focus()}else if(cur!=null)shut()}
+function route(){let m=location.hash.match(/^#p-(\d+)$/),v=m||location.hash==='#lista'?'dex':location.hash==='#pvp'?'pvp':location.hash==='#hunt'?'hunt':'home';
+  if(v!=='home'&&conta()!=='dentro'){destino=location.hash;aviso=NOMES[v];history.replaceState(null,'',location.pathname+location.search+'#inicio');v='home';m=null;home()}
+  view(v);if(m&&by[m[1]]){sheet(+m[1]);if(!wide.matches)$('x').focus()}else if(cur!=null)shut()}
 
 $('types').innerHTML=K.map(t=>`<button class="t" data-t="${t}" aria-pressed="false" title="${T[t][0]}" ${tx(t)}>${t}</button>`).join('');
 opts('g',GR);opts('k',CAT);opts('o',OR);
@@ -388,7 +402,7 @@ $('vc').onclick=()=>{S.v='c';draw()};$('vt').onclick=()=>{S.v='t';draw()};
 $('list').onclick=e=>{const o=e.target.closest('[data-o]');if(o){S.o===o.dataset.o?S.desc=!S.desc:order(o.dataset.o);return draw()}const c=e.target.closest('[data-n]');if(c){lastFocus=e.target.closest('button');go(+c.dataset.n)}};
 $('sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='x')close();else if(b.id==='pv')step(-1);else if(b.id==='nx')step(1);else if(b.dataset.go)go(+b.dataset.go);else if(b.dataset.ab)abrir(b.dataset.ab);else if(b.dataset.fo){for(const x of document.querySelectorAll('.fo'))x.classList.toggle('at',x===b);$('fl').innerHTML=b.dataset.fo==='1'?'<b>Forma shiny</b>':'Forma comum'}else if(b.dataset.c){const c=+b.dataset.c;ms=ms[0]===c?[c,-ms[1]]:[c,c<3?1:-1];moves(by[cur])}};
 addEventListener('keydown',e=>{if(cur==null||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&!document.body.classList.contains('filt'))close();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);home();route();
 
 window.claude?.hot?.snapshot?.(()=>({S,cur,v:document.body.dataset.v}));
 async function start(h){
