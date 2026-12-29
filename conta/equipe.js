@@ -17,7 +17,7 @@ document.head.appendChild(document.createElement('style')).textContent = `
 .eq-l{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(265px,1fr))}.eq-b,.eq-s{background:#0000002e;border-radius:11px;padding:14px;display:grid;gap:10px;align-content:start}.eq-b h4{margin:0;display:flex;width:auto;justify-content:flex-start;gap:8px;align-items:center;font-size:16px;font-weight:600}.eq .eq-b h4 svg{width:22px;height:22px;margin:0}
 .eq label{display:grid;gap:4px;font-size:13px;color:var(--dim)}.eq input,.eq select{height:42px;width:100%;background:var(--well);border:2px solid #59343f;border-radius:8px;padding:0 11px;font-size:15px;color:var(--ink)}.eq :is(input,select):focus{border-color:var(--pink);outline:0}
 .eq .ouro{background:linear-gradient(#ffd877,#d9962a);color:#2a1520;border-color:#ffe9b0;font-weight:700}.eq form{display:grid;gap:10px}.eq-d{display:grid;gap:8px;grid-template-columns:1fr 1fr 1.2fr}.eq .liga{color:var(--ink);background:#1f4a35;border-radius:8px;padding:9px 11px}.eq .liga small{display:block;font-size:13px;color:#c9e8d6}
-.eq-m{border-radius:8px;padding:10px 12px;background:#5b1f2a;color:var(--ink)!important}.eq-m.bom{background:#1f4a35}.eq-n{display:grid;gap:10px;grid-template-columns:200px minmax(0,1fr) auto;align-items:end}.eq-s{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px}.eq-s div{flex:1 1 240px;overflow-wrap:anywhere}.eq-s small{display:block;color:var(--dim);font-size:13px}.eq .b:disabled{opacity:.55;cursor:wait}
+.eq-m{border-radius:8px;padding:10px 12px;background:#5b1f2a;color:var(--ink)!important}.eq-m.bom{background:#1f4a35}.eq-g{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:grid;gap:12px;justify-items:center;text-align:center;width:min(380px,calc(100vw - 36px));padding:22px;border-radius:14px;border:2px solid var(--gold);background:#2b1720;box-shadow:0 16px 40px #000c;color:var(--ink)}.eq-g :is(p,h2){margin:0}.eq-g h2{font-size:20px}.eq-g b{color:var(--gold)}.eq-g .b{min-width:130px}.eq-ok{display:grid;gap:10px;background:#0000002e;border:2px solid var(--gold);border-radius:11px;padding:14px}.eq-ok p{color:var(--ink);font-size:15px}.eq-ok div{display:flex;flex-wrap:wrap;gap:10px}.eq-n{display:grid;gap:10px;grid-template-columns:200px minmax(0,1fr) auto;align-items:end}.eq-s{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px}.eq-s div{flex:1 1 240px;overflow-wrap:anywhere}.eq-s small{display:block;color:var(--dim);font-size:13px}.eq .b:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){.eq-n{grid-template-columns:1fr}}`;
 
 /* ---------- Faixa na hunt, para todos. Lê o que o servidor mandou e o relógio do jogo da própria conta ---------- */
@@ -32,14 +32,22 @@ function faixa() {
 }
 setInterval(() => { if (!document.hidden) faixa(); }, 1000);
 
+/* ---------- Gold enviado pela equipe: fica na tela até a pessoa fechar, sem parar a hunt ---------- */
+const AVISO = 'ps-gold-recebido', lerAviso = () => { try { return +sessionStorage.getItem(AVISO) || 0; } catch (e) { return 0; } }, guardaAviso = v => { try { if (v) sessionStorage.setItem(AVISO, v); else sessionStorage.removeItem(AVISO); } catch (e) { /* sem armazenamento */ } };
+function avisoGold(v) { if (!v) return; let c = document.querySelector('.eq-g'); if (!c) { c = document.createElement('div'); c.className = 'eq-g'; c.setAttribute('role', 'status'); document.body.append(c); }
+  c.innerHTML = `<h2>Você recebeu gold!</h2><p>O Admin enviou <b>${nf(v)} de gold</b> para você. Já está na sua conta.</p><button class="b">OK</button>`; c.querySelector('button').onclick = () => { guardaAviso(0); c.remove(); }; }
+setInterval(() => { const c = document.querySelector('.eq-g'); if (c) c.hidden = !!document.querySelector('dialog[open], .to:popover-open'); }, 400);   // espera a pessoa fechar o tour ou outra janela que fica por cima de tudo
+addEventListener('gold-recebido', ev => { const v = lerAviso() + ev.detail; guardaAviso(v); avisoGold(v); });
+addEventListener('conta', () => { if (window.Conta?.estado === 'dentro') avisoGold(lerAviso()); else { guardaAviso(0); document.querySelector('.eq-g')?.remove(); } });   // recarregou antes do OK: o aviso volta
+
 /* ---------- Administração ---------- */
-let el = null, D = null, dif = 0, sou = false;
+let el = null, D = null, vai = null, dif = 0, sou = false;
 const $ = s => el.querySelector(s), rpc = (f, a) => window.Conta.rpc(f, a);
 function diz(m, bom) { const p = $('#eq-m'); if (!p) return; p.hidden = !m; p.textContent = m || ''; p.classList.toggle('bom', !!bom); if (m) p.scrollIntoView({block: 'nearest'}); }
 /* o primeiro clique mostra o que vai acontecer; o segundo faz. Mudou algum campo ou passaram 8 segundos: começa de novo */
 function confirma(b, texto, chave) { if (b.dataset.certo === chave) { delete b.dataset.certo; return true; } b._r ??= b.textContent; b.dataset.certo = chave; b.textContent = texto; clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.certo; b.textContent = b._r; }, 8000); return false; }
 async function faz(b, f, args, m) { b.disabled = true; diz(''); try { const r = await rpc(f, args); await ler(); diz(typeof m === 'function' ? m(r) : m, true); window.Conta.enviar?.(); } catch (e) { diz(window.Conta.traduz(e)); } if (b.isConnected) { b.disabled = false; if (b._r) b.textContent = b._r; } }
-async function ler() { D = await rpc('admin_painel'); dif = D.agora - Date.now(); pinta(); }
+async function ler() { const [p, e] = await Promise.all([rpc('admin_painel'), rpc('admin_envios')]); D = {...p, envios: e}; dif = D.agora - Date.now(); pinta(); }
 const agora = () => Date.now() + dif, situacao = b => { const t = agora(); return b.ini > t ? `começa em ${dura(b.ini - t)}` : `falta ${dura(b.fim - t)}`; };
 function pinta() {
   const antes = {}; for (const i of el.querySelectorAll('[data-g]')) antes[i.dataset.g] = i.value;
@@ -48,6 +56,10 @@ function pinta() {
     const l = D.bonus.filter(b => b.tipo === k), aberto = l.some(b => !b.encerrado);
     return `<div class="eq-b" style="--c:${T.cor}"><h4>${ico(k)}${T.longo}</h4><p>${T.diz}</p>${l.map(b => `<p class="liga"><b>+${nf(b.pct)}%</b>, <span data-ini="${b.ini}" data-fim="${b.fim}">${situacao(b)}</span><small>De ${hora(b.ini)} até ${hora(b.fim)}, horário de Brasília${b.encerrado ? '. Já mandado encerrar' : ''}</small></p>`).join('')}
     ${aberto ? `<button class="b off" data-enc="${l.find(b => !b.encerrado).id}">Encerrar</button>` : `<form data-lig="${k}" novalidate><div class="eq-d"><label>Bônus (%)<input data-g="${k}-p" name="p" inputmode="numeric" maxlength="4" placeholder="50"></label><label>Duração<input data-g="${k}-n" name="n" inputmode="numeric" maxlength="5" placeholder="2"></label><label>Unidade<select data-g="${k}-u" name="u"><option value="60">horas</option><option value="1">minutos</option><option value="1440">dias</option></select></label></div><button class="b ouro" type="submit">Ligar</button></form>`}</div>`; }).join('')}</div></section>
+  <section><div><h3>Enviar gold</h3><p>Quem está jogando recebe em até 5 minutos, sem parar a hunt. Quem está fora recebe quando entrar. Depois de confirmado, não dá para desfazer.</p></div>
+  ${vai ? `<div class="eq-ok"><p>Enviar <b>${nf(vai.valor)} de gold</b> para <b>${esc(vai.nick)}</b>${vai.nick === window.Conta.nick ? ' (você)' : ''}?<br>Saldo guardado agora: ${nf(vai.ouro)}.${vai.a_caminho ? ` Já a caminho: ${nf(vai.a_caminho)}.` : ''} Vai ficar com cerca de ${nf(+vai.ouro + +vai.a_caminho + vai.valor)}.</p><div><button class="b ouro" data-gold="sim">Confirmar envio</button><button class="b off" data-gold="nao">Cancelar</button></div></div>`
+    : `<form id="eq-gold" class="eq-n" novalidate><label>Nick<input data-g="gn" name="nick" maxlength="16" autocomplete="off" spellcheck="false"></label><label>Quanto de gold<input data-g="gv" name="valor" inputmode="numeric" maxlength="17" autocomplete="off" placeholder="1.000.000"></label><button class="b ouro" type="submit">Continuar</button></form><p><button class="b off" data-gold="eu">Enviar para mim</button></p>`}
+  ${D.envios.map(e => `<div class="eq-s"><div><b>${esc(e.nick)}</b><small>${hora(Date.parse(e.quando))}</small></div><span>${nf(e.valor)} de gold, ${e.chegou ? 'já recebido' : 'a caminho'}</span></div>`).join('')}</section>
   <section><div><h3>Suspender jogador</h3><p>A pessoa para de jogar em até 2 minutos e some do ranking. O progresso fica guardado, e ela ainda pode entrar para baixar os dados ou excluir a conta.</p></div>
   <form id="eq-ban" class="eq-n" novalidate><label>Nick<input data-g="nick" name="nick" maxlength="16" autocomplete="off" spellcheck="false"></label><label>Motivo (o jogador vai ler)<input data-g="motivo" name="motivo" maxlength="200" autocomplete="off"></label><button class="b" type="submit">Suspender</button></form>
   ${D.suspensos.length ? D.suspensos.map(s => `<div class="eq-s"><div><b>${esc(s.nick)}</b><small>Desde ${hora(Date.parse(s.desde))}. Motivo: ${esc(s.motivo)}</small></div><button class="b off" data-lib="${esc(s.nick)}">Liberar</button></div>`).join('') : '<p>Nenhum jogador suspenso.</p>'}</section></div>`;
@@ -55,19 +67,24 @@ function pinta() {
 }
 function enviarForm(ev) {
   ev.preventDefault(); const f = ev.target, b = f.querySelector('[type=submit]'); if (b.disabled) return;
+  if (f.id === 'eq-gold') { const nick = f.nick.value.trim(), t = f.valor.value.trim(), valor = /^\d{1,3}(\.\d{3})+$|^\d+$/.test(t) ? +t.replace(/\./g, '') : 0; if (!nick) return diz('Digite o nick do jogador.'); if (valor < 1 || valor > 1e12) return diz('Digite um valor inteiro, de 1 até 1.000.000.000.000.');
+    b.disabled = true; diz(''); rpc('admin_ver_jogador', {p_nick: nick}).then(r => { if (r.suspensa) { diz('Essa conta está suspensa e não pode receber.'); b.disabled = false; return; } vai = {...r, valor, chave: crypto.randomUUID()}; pinta(); $('[data-gold=sim]').scrollIntoView({block: 'nearest'}); }).catch(e => { diz(window.Conta.traduz(e)); b.disabled = false; }); return; }
   if (f.id === 'eq-ban') { const nick = f.nick.value.trim(), motivo = f.motivo.value.trim(); if (!nick) return diz('Digite o nick do jogador.'); if (motivo.length < 3) return diz('Escreva o motivo da suspensão. O jogador vai ler.');
     if (confirma(b, `Confirmar: ${nick}`, nick + '|' + motivo)) faz(b, 'admin_banir', {p_nick: nick, p_motivo: motivo}, n => { f.nick.value = f.motivo.value = ''; for (const i of el.querySelectorAll('#eq-ban input')) i.value = ''; return `${n} foi suspenso.`; }); return; }
   const k = f.dataset.lig, T = TIPOS[k], p = +f.p.value.replace('%', '').trim(), n = +f.n.value.trim(), min = n * f.u.value;
   if (!Number.isInteger(p) || p < 1 || p > 1000) return diz('Escolha um bônus de 1 a 1000, sem vírgula.'); if (!Number.isInteger(n) || min < 5 || min > 43200) return diz('A duração vai de 5 minutos a 30 dias, sem vírgula.');
   if (confirma(b, `Confirmar +${nf(p)}% por ${dura(min * 60000)}`, p + '|' + min)) faz(b, 'admin_ligar_bonus', {p_tipo: k, p_pct: p, p_minutos: min}, `${T.longo} de +${nf(p)}% marcado. Começa em 5 minutos.`);
 }
+/* a chave nasce com a confirmação: repetir o clique, ou tentar de novo depois de uma queda da internet, não envia duas vezes */
+async function mandar(b) { const v = vai; b.disabled = true; diz(''); try { await rpc('admin_enviar_gold', {p_nick: v.nick, p_valor: v.valor, p_chave: v.chave}); vai = null; await window.Conta.enviar?.(); await ler(); diz(`${nf(v.valor)} de gold enviados para ${v.nick}.`, true); } catch (e) { diz(window.Conta.traduz(e)); b.disabled = false; } }
 function clique(ev) { const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.gold === 'eu') { $('#eq-gold').nick.value = window.Conta.nick || ''; $('#eq-gold').valor.focus(); } if (b.dataset.gold === 'nao') { vai = null; pinta(); } if (b.dataset.gold === 'sim') mandar(b);
   if (b.dataset.enc && confirma(b, 'Confirmar: encerrar', 'x')) faz(b, 'admin_encerrar_bonus', {p_id: +b.dataset.enc}, 'Bônus encerrado. Quem está jogando deixa de receber em até 5 minutos.');
   if (b.dataset.lib && confirma(b, 'Confirmar: liberar', 'x')) faz(b, 'admin_desbanir', {p_nick: b.dataset.lib}, n => `${n} pode jogar de novo.`); }
 async function abrir() { el.innerHTML = '<div class="eq"><p>Carregando…</p></div>'; try { await ler(); } catch (e) { el.innerHTML = `<div class="eq"><p>${esc(window.Conta?.rpc ? window.Conta.traduz(e) : 'Entre na sua conta para abrir esta janela.')}</p></div>`; } }
-(window.JANELAS ??= []).push({id: 'admin', titulo: 'Administração', menu: false, abrir(e) { el = e; el.addEventListener('submit', enviarForm); el.addEventListener('click', clique); }, mostrar() { abrir(); }, fechar() {}});
+(window.JANELAS ??= []).push({id: 'admin', titulo: 'Administração', menu: false, abrir(e) { el = e; el.addEventListener('submit', enviarForm); el.addEventListener('click', clique); }, mostrar() { vai = null; abrir(); }, fechar() {}});
 setInterval(() => { if (!el || !el.offsetWidth || !D) return; let velho = false; for (const s of el.querySelectorAll('[data-fim]')) { const b = {ini: +s.dataset.ini, fim: +s.dataset.fim}; if (b.fim <= agora()) velho = true; s.textContent = situacao(b); } if (velho && !el.contains(document.activeElement)) { D.bonus = D.bonus.filter(b => b.fim > agora()); pinta(); } }, 1000);
 /* o botão no menu só nasce depois que o banco confirma a conta */
 addEventListener('conta', async () => { const nav = document.getElementById('nav'); let a = nav?.querySelector('[data-v=admin]'); sou = window.Conta?.estado === 'dentro' && await rpc('sou_admin').catch(() => false) === true;
-  a = nav?.querySelector('[data-v=admin]'); if (!sou) { a?.remove(); D = null; if (el) el.innerHTML = ''; } else if (nav && !a) { a = document.createElement('a'); a.href = '#admin'; a.dataset.v = 'admin'; a.textContent = 'Admin'; nav.append(a); } });
+  a = nav?.querySelector('[data-v=admin]'); if (!sou) { a?.remove(); D = vai = null; if (el) el.innerHTML = ''; } else if (nav && !a) { a = document.createElement('a'); a.href = '#admin'; a.dataset.v = 'admin'; a.textContent = 'Admin'; nav.append(a); } });
 })();

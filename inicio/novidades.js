@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.26', data: '2026-12-29', itens: [
+    {icone: 'nota', titulo: 'Aviso quando você ganhar gold da equipe', texto: 'Se a equipe do PokeShow enviar gold para você, um aviso aparece na tela com o valor e fica ali até você clicar em OK. A sua hunt continua rodando atrás dele. Se você estiver fora do jogo, o gold espera e chega quando você entrar.', raca: 'NORMAL', pokemon: 52}
+  ]},
   {id: '2026-12-29.25', data: '2026-12-29', itens: [
     {icone: 'porta', titulo: 'Saia da hunt quando quiser', texto: 'Agora dá para ir ao Centro Pokémon mesmo no meio de uma batalha. Nesse caso você perde 3,5% do XP do nível atual do treinador e 1% do XP do nível atual do pokémon em campo. Um aviso mostra a perda e pergunta antes, e ninguém perde um nível por isso. Fora da batalha, sair continua de graça.', raca: 'PSYCHIC', pokemon: 63}
   ]},

@@ -140,9 +140,11 @@ async function entregar() {
   if (g && g.conta === ses?.user?.id) for (const [i, trechos] of g.levas.entries()) try { if ((await chamar({op: 'jogar', versao: g.versao + i, aba: g.aba, trechos, ...(g.motor && {motor: g.motor, dados: g.dados})})).divergiu) break; } catch (e) { if (!(e instanceof Recusa)) throw e; if (e.cod !== 'desatualizado') break; }
   try { sessionStorage.removeItem(FALTA); } catch (e) { /* sem armazenamento */ }
 }
+/* gold enviado pela equipe: quem mostra o aviso é o equipe.js */
+const chegou = v => { if (v > 0) dispatchEvent(new CustomEvent('gold-recebido', {detail: v})); };
 async function carregar() {
   await entregar();
-  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); };
+  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); chegou((r.presentes || []).reduce((a, x) => a + x.valor, 0)); };
   poe(await chamar({op: 'carregar'})); ligado = L; mostra(''); if (tela === 'abrindo' && jan.open) jan.close();
   window.Hunt.usar({
     get recursos() { return L.recursos; },
@@ -181,7 +183,7 @@ function enviar(fim) {
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
   const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
-    L.versao = r.versao; if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
+    L.versao = r.versao; if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
     if (r.velha && ligado === L) { avisarNova(true); if (r.velha.resta < 600000 && !L.pend.length) atualizar(); }   // no fim do prazo troca sozinha, logo depois de guardar
   }).catch(async e => {
     if (ligado !== L) return; if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') renovar();
