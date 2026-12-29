@@ -127,6 +127,7 @@ function evento(o) {
   else if (o.k === 'evoluiu') { diz(`Evoluiu para <b>${esc(nome(o.p))}</b>!`); aviso(`Evoluiu para ${nome(o.p)}!`, '#8dff9a'); }
   else if (o.k === 'bola') { const fim = () => { const e = cat.por[o.em.n]; if (o.ok) { diz(`<span class="o">Capturado:</span> <b>${o.shiny ? 'Shiny ' : ''}${esc(e.nome)}</b>, qualidade ${nf(o.p.q, 3)}, potência ${o.p.pot}, foi para ${o.onde === 'time' ? 'a equipe' : 'o Depot'}`); pegos.unshift(o.p.id); pegos.length = Math.min(pegos.length, 30); aviso(`${o.shiny ? 'Shiny ' : ''}${e.nome} capturado!`, '#ffc85c'); salvar(); } else diz(`${esc(H.ITENS[o.bola].nome)}: ${o.shiny ? '<b>um shiny</b> ' : ''}${esc(e.nome)} escapou`); };
     if (quieto()) fim(); else voos.push({...o, t: 0, de: pos(J.tr), a: pos(o.em), fim}); sujo = true; }
+  else if (o.k === 'fugiu') { const m = `Você saiu da batalha. ${o.perda ? `Perda de ${nf(o.perda)} XP do treinador` : 'Nenhuma perda para o treinador'} e ${o.perdaP ? `${nf(o.perdaP)} XP de ${esc(cat.por[o.p.n].nome)}` : 'nenhuma para o pokémon'}`; diz(m); salvar(); }
   else if (o.k === 'entrou' || o.k === 'centro') { textos = []; voos = []; bat.clear(); FX.limpar(); sujo = true; if (o.k === 'entrou') { diz(`Você entrou na hunt de <b>${esc(cat.por[o.n].nome)}</b> (Nv ${nf(cat.porHunt[o.n].nv)})`); fechar(); } }
 }
 let fila = [], pegos = []; const atrasa = (t, f) => fila.push({t, f});
@@ -303,7 +304,7 @@ function toque(ev) {
   else if (D.s) { S.auto[D.s] = !S.auto[D.s]; if (D.s === 'bola' && S.auto.bola && !S.auto.bolas.length) S.auto.bolas = ['poke']; auto(); salvar(); } else if (D.ab) { const l = S.auto.bolas, i = l.indexOf(D.ab); if (i >= 0) l.splice(i, 1); else l.push(D.ab); auto(); salvar(); }
   else if ('fx' in D) { comEfeitos = !comEfeitos; guardar(EFEITOS, comEfeitos ? 'sim' : 'nao'); if (!comEfeitos) { textos = []; bat.clear(); FX.limpar(); cena.treme = 0; } auto(); }
   else if (D.zo) aproximar(D.zo > 0 ? 1.2 : 1 / 1.2);
-  else if (D.a === 'sair') faz(J.sair()); else if (D.a === 'curar') { J.curar(); sujo = true; } else if (D.a === 'voltar') faz(J.entrar(S.ultima)); else if (D.a === 'zerar') { S.sessao = H.sessao(); sujo = true; }
+  else if (D.a === 'sair') { if (J.emLuta) avisoSaida(); else faz(J.sair()); } else if (D.a === 'curar') { J.curar(); sujo = true; } else if (D.a === 'voltar') faz(J.entrar(S.ultima)); else if (D.a === 'zerar') { S.sessao = H.sessao(); sujo = true; }
   apertou = -1e9; if (visual === 'ultra') painel();   // o clique aparece na hora, sem esperar o próximo segundo
 }
 
@@ -477,6 +478,22 @@ function vender() {
 }
 /* Toda compra com ouro passa por aqui: mostra quanto gasta e quanto sobra, e só compra no Confirmar.
    custo() é conferido de novo na hora, porque a caçada continua dando ouro com a janela aberta. */
+/* sair no meio da batalha custa XP: a janela avisa, e a caçada segue atrás dela. Os números acompanham a luta, e quem cobra é o motor (fugir), só se ainda houver batalha */
+function avisoSaida() {
+  const c = abrirJ('Sair da batalha?', `<div class="hu-sb"><p class="t" data-o="t" aria-live="polite"></p><dl><dt data-o="n1">Treinador</dt><dd data-o="p1"></dd><dt data-o="n2"></dt><dd data-o="p2"></dd></dl><p class="hu-nt">Você nunca perde um nível por sair.</p><div class="hu-l"><button class="b ouro" data-fica>Continuar na batalha</button><button class="b off" data-sai></button></div></div>`, true), d = janela, jogo = J;
+  const o = k => c.querySelector(`[data-o=${k}]`), sai = c.querySelector('[data-sai]'); let luta = null;
+  const conta = () => {
+    if (janela !== d || !sai.isConnected) return clearInterval(rel); if (J !== jogo || !S.hunt) { clearInterval(rel); d.close(); return; }
+    const k = J.custoFuga(), v = x => x ? `−${nf(x)} XP` : 'Nada';
+    if (luta !== J.emLuta) { luta = J.emLuta; o('t').textContent = luta ? 'Você perderá 3,5% de EXP de treinador e 1% do pokémon se sair durante a batalha. Ainda assim deseja sair?' : 'A batalha acabou. Se sair agora, você não perde nada.'; sai.textContent = luta ? 'Sair e perder XP' : 'Sair sem perder nada'; }
+    o('n1').textContent = `Treinador (nível ${nf(J.nivelT)})`; o('n2').textContent = `${cat.por[J.p.n].nome} (nível ${nf(H.nivel(J.p.xp))})`; o('p1').textContent = v(k.treinador); o('p2').textContent = v(k.pokemon);
+    o('p1').className = k.treinador ? 'g' : ''; o('p2').className = k.pokemon ? 'g' : '';
+  }, rel = setInterval(conta, 200);
+  conta(); c.querySelector('[data-fica]').focus({preventScroll: true});
+  c.querySelector('[data-fica]').onclick = ev => { ev.stopPropagation(); d.close(); };
+  sai.onclick = ev => { ev.stopPropagation(); if (J !== jogo || !S.hunt) return d.close(); if (!luta && J.emLuta) return conta();   // a tela dizia "sem perder nada" e um selvagem chegou: mostra o aviso de novo, sem cobrar
+    d.close(); faz(luta ? J.fugir() : J.sair()); apertou = -1e9; if (visual === 'ultra') painel(); };
+}
 function confirmarCompra({figura, nome, q, custo, tem, comprar, pergunta, linhas}) {   // tem(): quantas unidades a pessoa já tem. pergunta e linhas ([texto, valor()], duas) trocam a contagem, quando o que se compra não é por unidade (VIP)
   const d = janela, v = document.createElement('div'); if (!d) return; d.querySelector('.hu-cfm')?.remove(); v.className = 'hu-cfm'; const volta = document.activeElement;
   v.innerHTML = `<div role="alertdialog" aria-modal="true" aria-labelledby="hu-cfmt"><h3 id="hu-cfmt">${figura}<span>${pergunta ? esc(pergunta) : `Comprar ${nf(q)} ${esc(nome)}?`}</span></h3><dl><dt>${linhas ? linhas[0][0] : esc(nome) + ' que você tem'}</dt><dd data-o="un"></dd><dt>${linhas ? linhas[1][0] : 'Depois da compra'}</dt><dd class="u" data-o="un2"></dd></dl><dl><dt>Ouro que você tem</dt><dd data-o="tem"></dd><dt>Vai gastar</dt><dd class="g" data-o="gasta"></dd><dt>Vai ficar com</dt><dd class="f" data-o="fica"></dd></dl><p class="hu-nt" data-o="falta" hidden>O seu ouro não dá mais para esta compra.</p><div class="hu-l"><button class="b off" data-cn>Cancelar</button><button class="b ouro" data-cs>Confirmar compra</button></div></div>`;

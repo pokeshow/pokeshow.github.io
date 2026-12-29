@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.25', data: '2026-12-29', itens: [
+    {icone: 'porta', titulo: 'Saia da hunt quando quiser', texto: 'Agora dá para ir ao Centro Pokémon mesmo no meio de uma batalha. Nesse caso você perde 3,5% do XP do nível atual do treinador e 1% do XP do nível atual do pokémon em campo. Um aviso mostra a perda e pergunta antes, e ninguém perde um nível por isso. Fora da batalha, sair continua de graça.', raca: 'PSYCHIC', pokemon: 63}
+  ]},
   {id: '2026-12-29.24', data: '2026-12-29', itens: [
     {icone: 'lupa', titulo: 'O mapa avisa quando a raça não combina', texto: 'Algumas raças não causam dano em outras, como Elétrico contra Terra. Agora, ao escolher uma hunt, um aviso mostra quando isso acontece com o seu pokémon e quais raças usar no lugar.', raca: 'GROUND', pokemon: 104},
     {icone: 'nota', titulo: 'De quem são os valores por hora', texto: 'XP, ouro e derrotados por hora são uma estimativa para o seu pokémon principal, e agora isso está escrito ao lado deles. Trocou o principal? Os valores mudam junto.', raca: 'ELECTRIC', pokemon: 25}

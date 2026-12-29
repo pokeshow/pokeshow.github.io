@@ -13,7 +13,7 @@ const SUPOSTO = {
 /* Tamanho do mapa da hunt, em casas (até 29/12/2026 era 44 x 28). Para mudar, basta trocar LARG e ALT: lagos, obstáculos, bandos e enfeites crescem junto, por VEZES.
    Quem estava caçando num mapa de outro tamanho é levado ao centro do novo, sem perder nada (Jogo.acomodar). O Centro Pokémon tem tamanho próprio, em cenario.js. */
 const LARG = 66, ALT = 42, VEZES = LARG * ALT / 1232, MAPA = LARG + 'x' + ALT;
-const DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, TIME = 7, DEPOT = 5000;
+const DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, FUGA = {treinador: .035, pokemon: .01}, TIME = 7, DEPOT = 5000;
 /* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). Em 29/12/2026, com os mapas maiores, ele pediu 25% mais velocidade: de 600 para 480 ms por passo. A bicicleta em uso encurta isso.
    Jogo.ritmo é quanto cada passo leva comparado a andar a pé: 1 a pé, ou um dos valores da Wiki em BICICLETAS. Não muda golpe, dano nem espera entre ondas. */
 const PASSO = 480, PASSO_TREINADOR = 520, CORRE = 300, PAUSA = {cada: [4, 8], dura: [700, 1500]};
@@ -204,9 +204,19 @@ class Jogo {
     this.proxima = vazia; if (!vazia) this.onda(); this.emit({k: 'entrou', n}); return '';
   }
   pronto() { const S = this.S; if (this.p && this.p.hp > 0 && this.apto(this.p)) return true; const i = S.time.findIndex(p => p.hp > 0 && this.apto(p)); if (i < 0) return false; S.ativo = i; return true; }
-  sair(forcado) {
-    if (!this.S.hunt) return ''; if (!forcado && this.semDano < TRAVA) return `Espere ${Math.ceil((TRAVA - this.semDano) / 1000)} s sem trocar dano para sair.`;
-    this.S.hunt = null; this.w = []; this.corpos = []; this.centro = 0; this.emit({k: 'centro', caiu: !!forcado}); return '';
+  get emLuta() { return !!this.S.hunt && this.semDano < TRAVA; }
+  /* o que se perde ao sair no meio da batalha: 3,5% do nível atual do treinador e 1% do nível atual do pokémon em campo. Nunca tira um nível */
+  custoFuga() {
+    const f = (xp, pct) => { const L = nivel(xp), base = xpTotal(L); return Math.max(0, Math.min(xp - base, arred((xpTotal(L + 1) - base) * pct))); };
+    return this.emLuta ? {treinador: f(this.S.xp, FUGA.treinador), pokemon: f(this.p.xp, FUGA.pokemon)} : {treinador: 0, pokemon: 0};
+  }
+  fugir() {                              // sair já confirmado: só cobra se ainda houver batalha
+    const S = this.S, p = this.p; if (!S.hunt) return ''; if (!this.emLuta) return this.sair();
+    const c = this.custoFuga(); S.xp -= c.treinador; p.xp -= c.pokemon; this.sair(true, true); this.emit({k: 'fugiu', p, perda: c.treinador, perdaP: c.pokemon}); return '';
+  }
+  sair(forcado, fuga) {
+    if (!this.S.hunt) return ''; if (!forcado && this.emLuta) return 'Você está em batalha. Confirme a saída para ir ao Centro.';   // quem sai no meio da luta usa fugir()
+    this.S.hunt = null; this.w = []; this.corpos = []; this.centro = 0; this.emit({k: 'centro', caiu: !!forcado && !fuga}); return '';
   }
   curar() { if (this.S.hunt) return; this.centro = 0; for (const p of this.S.time) { p.hp = 1e15; this.st(p); } const i = this.S.time.findIndex(p => p.id === this.S.lider); if (i >= 0 && this.apto(this.S.time[i])) this.S.ativo = i; this.emit({k: 'curou'}); } // quem a pessoa escolheu volta para a frente
   /* o time inteiro caiu: o principal volta sozinho com metade da vida, sem gastar item; os outros esperam a cura no Centro */
