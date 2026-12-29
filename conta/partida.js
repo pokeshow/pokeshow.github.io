@@ -38,9 +38,9 @@ class Partida extends H.Jogo {
     return {rnd: this.#r, cd: this.S.time.map(p => ({...p.cd})), j, relogio: this.relogio, bonus: this.bonus};
   }
   #por(c) {
-    this.#r = c.rnd | 0; const S = this.S, j = JSON.parse(JSON.stringify(c.j)); this.w = j.w; this.corpos = j.corpos;
+    this.#r = c.rnd | 0; const S = this.S, j = JSON.parse(JSON.stringify(c.j)); this.w = j.w; this.corpos = j.corpos; this.mapa = '';
     const v = x => !x || typeof x !== 'object' ? x : '$w' in x ? this.w[x.$w] : '$p' in x ? S.time[x.$p] : '$c' in x ? this.corpos[x.$c] : Array.isArray(x) ? x.map(v) : Object.fromEntries(Object.entries(x).map(([k, y]) => [k, v(y)]));
-    for (const k in j) if (k !== 'w' && k !== 'corpos' && !FORA.has(k)) this[k] = v(j[k]); S.time.forEach((p, i) => { p.cd = {...c.cd[i]}; }); this.resto = 0;
+    for (const k in j) if (k !== 'w' && k !== 'corpos' && !FORA.has(k)) this[k] = v(j[k]); S.time.forEach((p, i) => { p.cd = {...c.cd[i]}; }); this.resto = 0; this.acomodar();   // cena de quando o mapa tinha outro tamanho
   }
   #ver() {                                // a tela mexe direto em S.auto e em S.sessao: percebe e anota
     const S = this.S, a = JSON.stringify(S.auto); if (a !== this.#auto) { this.#auto = a; this.#acoes.push([this.#n, 'auto', JSON.parse(a)]); }

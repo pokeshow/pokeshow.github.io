@@ -99,23 +99,23 @@ const mix = (a, b, q) => { const f = (x, i) => parseInt(x.slice(i, i + 2), 16); 
 const ANIMA = {arvoreFogo: 'chama', vulcao: 'fumaca', bobina: 'raio', obelisco: 'flutua', ilha: 'flutua', chamine: 'fumaca', cristal: 'brilha', tera: 'brilha', poste2: 'luz', lanterna: 'luz', mansao: 'luz', castelo: 'brilha'};
 
 function montar(e, regiao, ter, L, A) {
-  const b = B[e.tipos[0]], b2 = B[e.tipos[1]], R = REG[regiao], r = semente(e.n * 31 + 7), W = L * C, H = A * C, objs = [], cor = c => R.q ? mix(c, R.t, R.q) : c;
+  const b = B[e.tipos[0]], b2 = B[e.tipos[1]], R = REG[regiao], r = semente(e.n * 31 + 7), W = L * C, H = A * C, V = L * A / 1232, objs = [], cor = c => R.q ? mix(c, R.t, R.q) : c;
   const chaoC = b.c.map(cor), pinta = f => f.map((x, i) => i && x[0] === '#' && x.length === 7 ? mix(x, R.t, R.q * .6) : x), comum = b.f.map(pinta), marca = b.g.concat(b2 ? b2.g.slice(0, 1) : []);
   const liga = l => { const q = []; for (let i = 0; i < l.length; i++) { q.push(l[i]); if (i) q.push([(l[i][0] + l[i - 1][0]) / 2, (l[i][1] + l[i - 1][1]) / 2, Math.min(l[i][2], l[i - 1][2])]); } return q; }, bolhas = [];
   const chao = tela(W, H, g => {
     g.fillStyle = chaoC[0]; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 260; i++) { g.globalAlpha = .1 + r() * .14; el(g, chaoC[1 + (i & 1)], r() * W, r() * H, 40 + r() * 130, 24 + r() * 60, r() * 3); }
+    for (let i = 0; i < 260 * V; i++) { g.globalAlpha = .1 + r() * .14; el(g, chaoC[1 + (i & 1)], r() * W, r() * H, 40 + r() * 130, 24 + r() * 60, r() * 3); }
     // manchas de outro solo, de contorno irregular: queimado, areia, musgo...
-    for (let i = 0; i < 9; i++) { const x = r() * W, y = r() * H, l = Array.from({length: 9}, () => [x + (r() - .5) * C * 5, y + (r() - .5) * C * 3, C * (.7 + r() * .9)]); g.globalAlpha = 1; for (const [d, c] of [[7, mix(chaoC[2], '#000000', .12)], [0, mix(chaoC[2], b2 ? cor(b2.c[0]) : chaoC[0], b2 ? .5 : .25)]]) for (const [a, o, q] of l) el(g, c, a, o + d * .4, q + d, q * .72 + d); }
+    for (let i = 0; i < 9 * V; i++) { const x = r() * W, y = r() * H, l = Array.from({length: 9}, () => [x + (r() - .5) * C * 5, y + (r() - .5) * C * 3, C * (.7 + r() * .9)]); g.globalAlpha = 1; for (const [d, c] of [[7, mix(chaoC[2], '#000000', .12)], [0, mix(chaoC[2], b2 ? cor(b2.c[0]) : chaoC[0], b2 ? .5 : .25)]]) for (const [a, o, q] of l) el(g, c, a, o + d * .4, q + d, q * .72 + d); }
     // trilha da região
     const curva = [0, 1, 2, 3, 4].map(i => [W * i / 4, H * (.5 + (r() - .5) * .62)]); curva[2] = [W / 2, H / 2]; const traco = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(...curva[0]); for (let i = 1; i < 5; i++) { const [x0, y0] = curva[i - 1], [x1, y1] = curva[i], m = (x0 + x1) / 2; g.bezierCurveTo(m, y0, m, y1, x1, y1); } g.stroke(); };
     g.globalAlpha = 1; traco(R.trilha[0], C * 2.3); traco(R.trilha[1], C * 2); if (R.est === 'asfalto') { g.setLineDash([26, 22]); traco('#ffe08acc', 4); g.setLineDash([]); } else if (R.est === 'tabuas') { g.setLineDash([3, 15]); g.lineCap = 'butt'; g.globalAlpha = .4; traco('#5a3a24', C * 1.9); g.setLineDash([]); } else if (R.est === 'mosaico') { g.globalAlpha = .28; g.setLineDash([2, 24]); traco(R.trilha[0], C * 1.9); g.setLineDash([]); traco(R.trilha[0], C * .7); traco(R.trilha[1], C * .6); }
-    g.globalAlpha = .75; for (let i = 0; i < 1800; i++) el(g, chaoC[1 + (i & 1)], r() * W, r() * H, 1.5 + r() * 3, 1 + r() * 1.6, r() * 3); g.globalAlpha = 1;
-    if (e.tipos[0] === 'FIRE' || e.tipos[0] === 'ROCK' || e.tipos[0] === 'GROUND') for (let i = 0; i < 34; i++) { let x = r() * W, y = r() * H, a = r() * 6; const l = [[x, y]]; for (let j = 0; j < 5; j++) { a += (r() - .5) * 1.6; l.push([x += Math.cos(a) * 24, y += Math.sin(a) * 15]); } li(g, mix(chaoC[2], '#000000', .35), 5, l); if (e.tipos[0] === 'FIRE') li(g, '#ff7a22', 2, l); }
+    g.globalAlpha = .75; for (let i = 0; i < 1800 * V; i++) el(g, chaoC[1 + (i & 1)], r() * W, r() * H, 1.5 + r() * 3, 1 + r() * 1.6, r() * 3); g.globalAlpha = 1;
+    if (e.tipos[0] === 'FIRE' || e.tipos[0] === 'ROCK' || e.tipos[0] === 'GROUND') for (let i = 0; i < 34 * V; i++) { let x = r() * W, y = r() * H, a = r() * 6; const l = [[x, y]]; for (let j = 0; j < 5; j++) { a += (r() - .5) * 1.6; l.push([x += Math.cos(a) * 24, y += Math.sin(a) * 15]); } li(g, mix(chaoC[2], '#000000', .35), 5, l); if (e.tipos[0] === 'FIRE') li(g, '#ff7a22', 2, l); }
     // lagos do tema: água, lava, veneno, energia, abismo...
     const [p0, p1] = b.p; for (const [d, c] of [[15, mix(chaoC[2], '#000000', .32)], [8, chaoC[1]], [0, mix(p0, '#000000', .34)], [-7, p0]]) for (const l of ter.lagos) for (const [x, y, q] of liga(l)) el(g, c, x * C, y * C + (d === 0 ? -2 : d < 0 ? 5 : 3), q * C * .96 + d, q * C * .82 + d);
     for (const l of ter.lagos) for (const [x, y, q] of l) { bolhas.push({x: x * C, y: y * C, w: q * C * .7, h: q * C * .5}); g.globalAlpha = .4; for (let i = 0; i < 4; i++) el(g, p1, (x + (r() - .5) * q) * C, (y + (r() - .5) * q * .8) * C, 7 + r() * 13, 2.5 + r() * 4, r() - .5); g.globalAlpha = 1; }
-    for (let i = 0; i < 480; i++) { const x = r() * W, y = r() * H, k = .7 + r() * .7; if (ter.lagos.some(l => l.some(c => Math.hypot(c[0] * C - x, c[1] * C - y) < c[2] * C * 1.3))) continue; const m = cor(b.m[0]); for (const [dx, dy] of [[-6,-8],[0,-12],[6,-8]]) li(g, m, 2.4 * k, [[x + dx * k, y + dy * k], [x, y]]); if (i % 4 === 0) { for (const [a, c] of [[-3,0],[3,0],[0,-3],[0,3]]) el(g, b.m[1], x + a * k, y - 13 * k + c * k, 2.3 * k, 2.3 * k); el(g, '#ffcf4a', x, y - 13 * k, 1.6 * k, 1.6 * k); } }
+    for (let i = 0; i < 480 * V; i++) { const x = r() * W, y = r() * H, k = .7 + r() * .7; if (ter.lagos.some(l => l.some(c => Math.hypot(c[0] * C - x, c[1] * C - y) < c[2] * C * 1.3))) continue; const m = cor(b.m[0]); for (const [dx, dy] of [[-6,-8],[0,-12],[6,-8]]) li(g, m, 2.4 * k, [[x + dx * k, y + dy * k], [x, y]]); if (i % 4 === 0) { for (const [a, c] of [[-3,0],[3,0],[0,-3],[0,3]]) el(g, b.m[1], x + a * k, y - 13 * k + c * k, 2.3 * k, 2.3 * k); el(g, '#ffcf4a', x, y - 13 * k, 1.6 * k, 1.6 * k); } }
     const v = g.createRadialGradient(W / 2, H / 2, H * .42, W / 2, H / 2, W * .62); v.addColorStop(0, '#0000'); v.addColorStop(1, 'rgba(8,6,28,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   });
   const por = (f, x, y, s) => objs.push({x, y, f: figura(f), s, an: ANIMA[f[0]], c: f[3] || '#fff'});
@@ -135,7 +135,8 @@ function animar(g, o, x, y, w, h, t) {
   else if (o.an === 'luz') { g.globalAlpha = .13 + .03 * Math.sin(t / 400 + f); el(g, '#ffcf6a', X(o.f === cache.poste2 ? 76 : 56), Y(72), 58 * u, 50 * u); g.globalAlpha = 1; }
 }
 
-function centro(L, A) {
+function centro() {                     // o Centro Pokémon não cresce com os mapas da hunt
+  const L = 44, A = 28;
   const W = L * C, H = A * C, X = W / 2, Y = H / 2 - C * 1.4, r = semente(9), objs = [], a1 = ['arvore','#2c5f38','#4a8f4c','#8fcb68'];
   const chao = tela(W, H, g => {
     g.fillStyle = '#7fb35c'; g.fillRect(0, 0, W, H); for (let i = 0; i < 700; i++) el(g, i & 1 ? '#97c870' : '#6a9d4c', r() * W, r() * H, 2 + r() * 4, 1 + r() * 2);

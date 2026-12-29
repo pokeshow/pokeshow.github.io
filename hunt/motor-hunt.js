@@ -6,11 +6,14 @@ const M = raiz.PvPMotor, arred = x => Math.floor(x + .5 + 1e-9), lim = (x, a, b)
 const SUPOSTO = {
   OURO: 500, BOLAS: 20, POCOES: 10,   // com o que a pessoa começa
   Q_SELVAGEM: 1,                                        // qualidade do selvagem; o IV é sorteado em cada um (o vídeo mostra ATK e SP.ATK de sorteios diferentes)
-  BANDOS: 4, POR_BANDO: 3, ONDA: 2500,                  // contados nos prints; a Wiki só diz "bandos" e "menos de 3 s"
+  BANDOS: 4, POR_BANDO: 3, ONDA: 2500,                  // contados nos prints, para o mapa de 44 x 28 (em mapa maior, ver BANDOS_AQUI); a Wiki só diz "bandos" e "menos de 3 s"
   NOVATO: {ate: 5, vida: 2, dano: .6},                  // ajuda nossa: com treinador abaixo do nível 5, o selvagem tem vida ×2 e dano ×0,6 em vez de ×5 e ×1,8
   VOLTA: 5000, POCAO: 1000                              // "alguns segundos" e o intervalo entre poções
 };
-const LARG = 44, ALT = 28, DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, TIME = 7, DEPOT = 5000;
+/* Tamanho do mapa da hunt, em casas (até 29/12/2026 era 44 x 28). Para mudar, basta trocar LARG e ALT: lagos, obstáculos, bandos e enfeites crescem junto, por VEZES.
+   Quem estava caçando num mapa de outro tamanho é levado ao centro do novo, sem perder nada (Jogo.acomodar). O Centro Pokémon tem tamanho próprio, em cenario.js. */
+const LARG = 66, ALT = 42, VEZES = LARG * ALT / 1232, MAPA = LARG + 'x' + ALT;
+const DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, TIME = 7, DEPOT = 5000;
 /* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). A bicicleta em uso encurta isso.
    Jogo.ritmo é quanto cada passo leva comparado a andar a pé: 1 a pé, ou um dos valores da Wiki em BICICLETAS. Não muda golpe, dano nem espera entre ondas. */
 const PASSO = 600, PASSO_TREINADOR = 650, PAUSA = {cada: [4, 8], dura: [700, 1500]};
@@ -18,6 +21,7 @@ const PASSO = 600, PASSO_TREINADOR = 650, PAUSA = {cada: [4, 8], dura: [700, 150
    Quem tem uma bicicleta guarda em S.itens com a chave 'bici:<id>'. A que está em uso é Jogo.bici, e trocar tem espera de 20 segundos (decisão do dono do projeto; na Wiki são 5 minutos). */
 const BICICLETAS = {comum: {nome: 'Comum', ritmo: .5, vel: 100, preco: 3e5}, incomum: {nome: 'Incomum', ritmo: .45, vel: 120, preco: 1e6}, rara: {nome: 'Rara', ritmo: .38, vel: 160, preco: 5e6}, mitica: {nome: 'Mítica', ritmo: .33, vel: 200, preco: 25e6}, lendaria: {nome: 'Lendária', ritmo: .29, vel: 250, chance: .00005, acima: 100}};
 const ESPERA_BICI = 20000, kb = r => 'bici:' + r, ehBici = r => typeof r === 'string' && Object.hasOwn(BICICLETAS, r);
+const BANDOS_AQUI = Math.round(SUPOSTO.BANDOS * VEZES ** 1.45);   // mais espaço, mais bandos. O 1,45 foi medido: com ele, as derrotas por hora de 66 x 42 (13 bandos) empatam com as de 44 x 28; com bandos só na proporção da área, cairiam uns 8% a pé
 const VANT = {0: 0, .25: .167, .5: .333, 1: 1, 2: 2.5, 4: 5.5};
 const INICIAIS = [1, 4, 7, 25, 133, 10, 23, 27, 66, 63, 74, 92, 147, 35, 124];   // Kanto, um por raça (escolha do dono do projeto)
 const INICIAL = {nivel: 1, iv: 27, q: 1.6, pot: 2};                               // configuração do jogo, informada pelo dono do projeto
@@ -101,19 +105,19 @@ function limpar(cat, s) {               // nada guardado no navegador entra no j
 function terreno(n) {
   const k = (x, y) => y * LARG + x, CX = LARG / 2 | 0, CY = ALT / 2 | 0;
   for (let t = 0; ; t++) {                // refaz se os lagos fecharem espaço demais
-    const r = M.semente(n * 7919 + t), b = new Set(), lagos = [], obst = [], qt = Math.max(0, 5 - t);
+    const r = M.semente(n * 7919 + t), b = new Set(), lagos = [], obst = [], qt = Math.max(0, Math.round((5 - t) * VEZES));
     for (let i = 0; i < qt; i++) { let x = 4 + r() * (LARG - 8), y = 4 + r() * (ALT - 8), a = r() * 6.3; const l = []; for (let j = 0, m = 3 + Math.floor(r() * 5); j < m; j++) { l.push([x, y, 1.1 + r() * 1.1]); a += (r() - .5) * 1.6; x += Math.cos(a) * 1.7; y += Math.sin(a) * 1.2; } if (l.every(c => Math.hypot(c[0] - CX - .5, c[1] - CY - .5) > 4.5 && c[0] > 1 && c[1] > 1 && c[0] < LARG - 1 && c[1] < ALT - 1)) lagos.push(l); }
     for (const l of lagos) for (const [x, y, q] of l) for (let i = Math.floor(x - q); i <= x + q; i++) for (let j = Math.floor(y - q); j <= y + q; j++) if (Math.hypot(i + .5 - x, j + .5 - y) < q + .25) b.add(k(i, j));
-    for (let i = 0; i < 66; i++) { const x = 3 + Math.floor(r() * (LARG - 6)), y = 3 + Math.floor(r() * (ALT - 6)); let ok = Math.abs(x - CX) > 3 || Math.abs(y - CY) > 2; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2; j++) if (b.has(k(x + i, y + j))) ok = false; if (ok) { b.add(k(x, y)); obst.push([x, y, r()]); } }
+    for (let i = 0; i < 66 * VEZES; i++) { const x = 3 + Math.floor(r() * (LARG - 6)), y = 3 + Math.floor(r() * (ALT - 6)); let ok = Math.abs(x - CX) > 3 || Math.abs(y - CY) > 2; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2; j++) if (b.has(k(x + i, y + j))) ok = false; if (ok) { b.add(k(x, y)); obst.push([x, y, r()]); } }
     const dentro = (x, y) => x >= 2 && y >= 2 && x < LARG - 2 && y < ALT - 2 && !b.has(k(x, y)), vai = new Set([k(CX, CY)]), q = [[CX, CY]];
     for (let i = 0; i < q.length; i++) for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const x = q[i][0] + dx, y = q[i][1] + dy; if (dentro(x, y) && !vai.has(k(x, y))) { vai.add(k(x, y)); q.push([x, y]); } }
-    if (vai.size > 620 || t > 5) return {obst, lagos, pode: (x, y) => vai.has(k(x, y))};
+    if (vai.size > .645 * (LARG - 4) * (ALT - 4) || t > 5) return {obst, lagos, pode: (x, y) => vai.has(k(x, y))};
   }
 }
 
 /* ---------- O jogo ---------- */
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.fila = []; this.quedasSeguidas = 0; this.relogio = 0; this.bonus = []; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.fila = []; this.quedasSeguidas = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
@@ -156,11 +160,19 @@ class Jogo {
   }
   onda() {
     const usado = new Set([this.eu.y * LARG + this.eu.x]), r = this.rnd; this.w = []; const centros = [];
-    for (let b = 0; b < SUPOSTO.BANDOS; b++) { let c, t = 0; do c = [4 + Math.floor(r() * (LARG - 8)), 4 + Math.floor(r() * (ALT - 8))]; while (t++ < 60 && (!this.ter.pode(c[0], c[1]) || Math.abs(c[0] - this.eu.x) + Math.abs(c[1] - this.eu.y) < 7 || centros.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 10))); centros.push(c);
+    for (let b = 0; b < BANDOS_AQUI; b++) { let c, t = 0; do c = [4 + Math.floor(r() * (LARG - 8)), 4 + Math.floor(r() * (ALT - 8))]; while (t++ < 60 && (!this.ter.pode(c[0], c[1]) || Math.abs(c[0] - this.eu.x) + Math.abs(c[1] - this.eu.y) < 7 || centros.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 10))); centros.push(c);
       for (let i = 0; i < SUPOSTO.POR_BANDO; i++) { let x, y, k = 0; do { x = c[0] + Math.floor(r() * 5) - 2; y = c[1] + Math.floor(r() * 5) - 2; } while (k++ < 60 && (!this.ter.pode(x, y) || usado.has(y * LARG + x))); if (k > 60) continue; usado.add(y * LARG + x);
         const iv = Array.from({length: 6}, () => 1 + Math.floor(r() * 32)), s = M.stats(this.h.e, {iv, ref: null, q: SUPOSTO.Q_SELVAGEM, pot: 1}, this.h.nv), max = M.hpCombate(s[0]) * (this.novato ? SUPOSTO.NOVATO.vida : 5);
         this.w.push({id: uid(r), s, max, iv: iv[5], des: 1 - M.desconto(this.h.e, iv[5]) / 100, x, y, cx: c[0], cy: c[1], hp: max, anda: 0, pausa: 0, basico: 0, cd: {}, passeio: 300 + r() * 2500}); } }
     this.emit({k: 'onda', w: this.w});
+  }
+  /* luta guardada num mapa de outro tamanho: leva todos para lugares livres deste, com a mesma vida, recarga e corpos no chão. Sem sorteio, para página e servidor chegarem ao mesmo lugar */
+  acomodar() {
+    if (this.mapa === MAPA) return; this.mapa = MAPA; if (!this.S.hunt || !this.eu) return;
+    const eu = this.eu, ax = eu.x, ay = eu.y, X = LARG / 2 | 0, Y = ALT / 2 | 0, usado = new Set(), vaga = (x, y) => { for (let d = 0; d < LARG; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (Math.max(Math.abs(i), Math.abs(j)) === d && this.ter.pode(x + i, y + j) && !usado.has((y + j) * LARG + x + i)) { usado.add((y + j) * LARG + x + i); return [x + i, y + j]; } return [X, Y]; };
+    const poe = (u, x, y) => { [u.x, u.y] = vaga(x, y); delete u.ox; delete u.oy; if (u.anda > 0) u.anda = 0; };
+    poe(eu, X, Y); poe(this.tr, X - 1, Y); this.rastro = []; for (const w of this.w) { const dx = w.x - w.cx, dy = w.y - w.cy; w.cx += X - ax; w.cy += Y - ay; w.cx = lim(w.cx, 4, LARG - 5); w.cy = lim(w.cy, 4, ALT - 5); poe(w, w.cx + dx, w.cy + dy); }
+    for (const c of this.corpos) [c.x, c.y] = [lim(c.x + X - ax, 2, LARG - 3), lim(c.y + Y - ay, 2, ALT - 3)];
   }
   livre(x, y, quem) { return this.ter.pode(x, y) && !(this.eu !== quem && this.eu.x === x && this.eu.y === y) && !this.w.some(w => w !== quem && w.x === x && w.y === y); }
   // o golpe de maior dano esperado entre os recarregados; se nenhum, a Investida
@@ -210,9 +222,9 @@ class Jogo {
         if (!p.hp) this.desmaiar(p); } }
   }
   caminho(u, a) {
-    const k = (x, y) => y * LARG + x, pai = new Map([[k(u.x, u.y), -1]]), q = [[u.x, u.y]], viz = [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];
+    const k = (x, y) => y * LARG + x, cheio = new Set(this.w.map(w => k(w.x, w.y))), pai = new Map([[k(u.x, u.y), -1]]), q = [[u.x, u.y]], viz = [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];
     for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (i && Math.max(Math.abs(x - a.x), Math.abs(y - a.y)) <= 1) { let c = k(x, y); while (pai.get(c) !== k(u.x, u.y)) c = pai.get(c); return [c % LARG, c / LARG | 0]; }
-      for (const [dx, dy] of viz) { const X = x + dx, Y = y + dy; if (!pai.has(k(X, Y)) && this.livre(X, Y, u)) { pai.set(k(X, Y), k(x, y)); q.push([X, Y]); } } }
+      for (const [dx, dy] of viz) { const X = x + dx, Y = y + dy; if (!pai.has(k(X, Y)) && !cheio.has(k(X, Y)) && this.ter.pode(X, Y)) { pai.set(k(X, Y), k(x, y)); q.push([X, Y]); } } }
     return null;
   }
   abater(w) {
@@ -288,5 +300,5 @@ function estimar(cat, S, n, min, comItens, bici) {   // comItens: gasta as poç�
   const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
   const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
 }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, LARG, ALT, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS};
 })(typeof window === 'undefined' ? globalThis : window);

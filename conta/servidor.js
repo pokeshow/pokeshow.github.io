@@ -8,11 +8,12 @@ export function preparar(dados) {         // mesmo acerto que a página faz ao c
   dados.forEach(d => { if (d.shiny === '—') d.shiny = 'sim'; if (d.nv != null && d.onde.startsWith('não aparece')) d.nv = null; }); return H.catalogo(dados);
 }
 const semente = () => crypto.getRandomValues(new Int32Array(1))[0];
-export async function tratar(cat, bd, conta, p) {
+/* marca: os 8 primeiros caracteres do código da aba dizem em que versão do jogo ela foi aberta; a função recusa a aba que tenta jogar com outra */
+export async function tratar(cat, bd, conta, p, marca = '') {
   const situacao = async () => { const s = await bd('situacao_da_conta', {p_conta: conta}); if (s.suspensa) throw new Recusa('suspensa', s.suspensa); return s; }, st = await situacao();
   // o relógio do jogo desta conta, em ms inteiros; só o servidor o lê, e o navegador recebe pronto
   const comBonus = (r, bonus) => ({...r.progresso.cena, relogio: Math.floor(Date.parse(r.progresso.tempo_ate)), bonus});
-  const abrir = async () => { const aba = crypto.randomUUID(), r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: comBonus(r, st.bonus), versao: +r.progresso.versao, aba}; };
+  const abrir = async () => { const id = crypto.randomUUID(), aba = marca ? marca + id.slice(8) : id, r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: comBonus(r, st.bonus), versao: +r.progresso.versao, aba}; };
   if (p.op === 'carregar') return abrir();
   if (p.op === 'novo') {
     if (!H.INICIAIS.includes(p.n)) throw new Recusa('invalido', 'Escolha um dos 15 iniciais.');
