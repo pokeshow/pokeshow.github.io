@@ -3,11 +3,11 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-29.3', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-29.4', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
-let ses = null, nick = null, tela = '', ligado = null, aceite = false, abertos = null, sinc = {t: 0, m: ''}, trocandoSenha = false, situacao = 'carregando';
+let ses = null, nick = null, tela = '', ligado = null, aceite = false, abertos = null, sinc = {t: 0, m: ''}, trocandoSenha = false, situacao = 'carregando', suspensao = '';
 const muda = e => { if (e !== situacao) { situacao = e; dispatchEvent(new CustomEvent('conta')); } };
 
 /* ---------- Mensagens de erro em português ---------- */
@@ -96,9 +96,14 @@ function direitos() {
 }
 function minha() {
   pinta('minha', esc(nick), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
-    <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>
+    <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b" data-rk hidden>Sair do ranking</button><button class="b off" data-sair>Sair</button></div>
     ${EXCLUI}<p class="ct-n">${docs}</p>`);
   direitos();
+  /* a pessoa escolhe se aparece no ranking; sem essa informação no banco, o botão nem aparece */
+  const rk = jan.querySelector('[data-rk]'); sb.from('perfis').select('fora_do_ranking').maybeSingle().then(({data, error}) => {
+    if (error || !data) return; let fora = !!data.fora_do_ranking; const mostrar = () => { rk.textContent = fora ? 'Aparecer no ranking' : 'Sair do ranking'; rk.hidden = false; }; mostrar();
+    rk.onclick = async () => { rk.disabled = true; diz(''); try { certo(await sb.rpc('aparecer_no_ranking', {p_aparecer: fora})); fora = !fora; mostrar(); diz(fora ? 'Pronto. Os outros jogadores não veem mais você no ranking.' : 'Pronto. Você volta ao ranking em até 5 minutos.', true); } catch (e) { diz(traduz(e)); } rk.disabled = false; };
+  });
 }
 /* texto novo: quem já tinha conta aceita antes de continuar; quem não quer pode levar os dados ou excluir a conta */
 function aceitar() {
@@ -106,6 +111,10 @@ function aceitar() {
     <p class="ct-n">Não concorda? Você pode sair, baixar seus dados ou excluir a conta.</p><div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>
     ${EXCLUI}`);
   direitos(); form('#ct-f', async () => { certo(await sb.rpc('aceitar_documentos', {p_privacidade: DOC, p_termos: DOC})); jan.close(); await comConta(); });
+}
+/* conta suspensa pela equipe: o servidor do jogo recusa tudo; a pessoa ainda pode baixar os dados, sair ou excluir a conta */
+function suspensa(m) {
+  desligar(); suspensao = m; botao(); pinta('suspensa', 'Conta suspensa', `<p>${esc(m)}</p><p class="ct-n">O seu progresso continua guardado.</p><div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>${EXCLUI}`); direitos();
 }
 async function sair() { try { await enviar(); } catch (e) { /* sai mesmo sem conexão */ } desligar(); jan.close(); await sb.auth.signOut({scope: 'local'}); }
 
@@ -149,28 +158,28 @@ function enviar(fim) {
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
   const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
-    L.versao = r.versao; L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
+    L.versao = r.versao; if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
   }).catch(async e => {
-    if (ligado !== L) return; if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') parar('O PokeShow foi atualizado. Continue na versão nova.');
-    else if (['desatualizado', 'invalido', 'tempo'].includes(e.cod)) await carregar().catch(() => mostra('Sem conexão. Vamos tentar de novo.')); else if (e.cod === 'http401' || e.cod === 'login') { mostra('Entre de novo para guardar o progresso.'); sb.auth.getSession(); } else mostra('Sem conexão. O progresso será guardado quando ela voltar.');
+    if (ligado !== L) return; if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') parar('O PokeShow foi atualizado. Continue na versão nova.');
+    else if (['desatualizado', 'invalido', 'tempo'].includes(e.cod)) await carregar().catch(x => x.cod === 'suspensa' ? suspensa(x.message) : mostra('Sem conexão. Vamos tentar de novo.')); else if (e.cod === 'http401' || e.cod === 'login') { mostra('Entre de novo para guardar o progresso.'); sb.auth.getSession(); } else mostra('Sem conexão. O progresso será guardado quando ela voltar.');
   }).finally(() => { L.ocupado = null; });
 }
-function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
+function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; suspensao = ''; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
 addEventListener('pagehide', () => { anotar(); enviar(true); }); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
 
 /* ---------- Começo ---------- */
-function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(); }
+function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? suspensao ? 'Conta suspensa' : aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar(); }
 let andando = null;
 function comConta() { return andando ??= (async () => {
   const d = certo(await sb.from('perfis').select('nick').maybeSingle()); aceite = false; if (!d) { nick = null; botao(); muda('perfil'); return criarPerfil(); }
   const ok = certo(await sb.from('consentimentos').select('documento').eq('versao', DOC)).map(x => x.documento); if (!ok.includes('privacidade') || !ok.includes('termos')) { nick = null; aceite = true; botao(); muda('perfil'); return aceitar(); }
   nick = d.nick; botao(); if (window.Hunt?.usar && window.Partida && !ligado) await carregar(); if (ses) muda('dentro');
-})().catch(e => { muda('fora'); nick = null; botao(); if (e.cod === 'pagina_velha') pinta('parou', 'Página desatualizada', '<p>O PokeShow foi atualizado. Recarregue a página para continuar.</p>'); else { pinta('erro', 'Não consegui abrir a sua conta', `<p>${esc(traduz(e))}</p><button class="b ouro" id="ct-r">Tentar de novo</button>`); jan.querySelector('#ct-r').onclick = () => { jan.close(); comConta(); }; } }).finally(() => { andando = null; }); }
+})().catch(e => { muda('fora'); nick = null; botao(); if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'pagina_velha') pinta('parou', 'Página desatualizada', '<p>O PokeShow foi atualizado. Recarregue a página para continuar.</p>'); else { pinta('erro', 'Não consegui abrir a sua conta', `<p>${esc(traduz(e))}</p><button class="b ouro" id="ct-r">Tentar de novo</button>`); jan.querySelector('#ct-r').onclick = () => { jan.close(); comConta(); }; } }).finally(() => { andando = null; }); }
 if (/^#convite-/.test(location.hash)) history.replaceState(null, '', location.pathname + '#inicio');   // links antigos de convite
 const busca = new URLSearchParams(location.search), volta = busca.get('error_description'); if (volta) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz(traduz(volta))); }
 botao();
 sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if (ev === 'PASSWORD_RECOVERY') { trocandoSenha = true; setTimeout(senhaNova, 0); return; }
   setTimeout(() => { if (!s) { if (antes) desligar(); else { botao(); muda('fora'); if (ev === 'INITIAL_SESSION' && busca.get('code')) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz('Este link foi aberto em outro navegador ou aparelho. Se era para confirmar o e-mail, já deu certo: é só entrar. Se era para trocar a senha, peça outro em “Esqueci a senha”.', true)); } } } else if (s.user.id !== antes && !trocandoSenha) comConta(); }, 0); });   // o Supabase pede para não chamar o banco dentro deste aviso
 setTimeout(() => { if (situacao === 'carregando') muda('fora'); }, 12000);   // servidor sem resposta: a página não fica presa
-window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar};
+window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz};
 })();

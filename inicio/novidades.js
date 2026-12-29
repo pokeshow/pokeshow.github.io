@@ -5,6 +5,12 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.4', data: '2026-12-29', itens: [
+    {icone: 'tour', titulo: 'Tour guiado para conhecer o jogo', texto: 'Quem chega agora é levado passo a passo: escolher o primeiro pokémon, achar uma boa hunt, capturar e montar a equipe. Ele abre sozinho no seu primeiro acesso, e o botão Tour mostra tudo de novo quando você quiser.', raca: 'FLYING', pokemon: 18},
+    {icone: 'trofeu', titulo: 'Ranking dos jogadores', texto: 'Veja quem tem o maior nível de treinador, o pokémon de maior nível e mais ouro, e descubra a sua posição. Se preferir não aparecer, use o botão com o seu nick.', raca: 'FIGHTING', pokemon: 68},
+    {icone: 'gente', titulo: 'Quantos jogadores estão online', texto: 'O topo da tela mostra quantas pessoas estão jogando agora. No mapa, cada hunt mostra quantos jogadores estão nela.', raca: 'FAIRY', pokemon: 35},
+    {icone: 'raio', titulo: 'Bônus para o servidor inteiro', texto: 'Em alguns momentos, a equipe vai ligar bônus de XP, de captura ou de Shiny Lure para todos ao mesmo tempo. Um selo no canto do mapa da hunt mostra quanto é e quanto tempo falta.', raca: 'ELECTRIC', pokemon: 125}
+  ]},
   {id: '2026-12-29.3', data: '2026-12-29', itens: [
     {icone: 'janela', titulo: 'Tudo abre por cima da hunt', texto: 'Pokedex, PvP e Market agora abrem em janelas, e a sua hunt continua acontecendo atrás delas. Para fechar, use o X ou a tecla Esc.', raca: 'GRASS', pokemon: 1},
     {icone: 'carrinho', titulo: 'Venda pokémons no Market', texto: 'Na aba Vender pokémon, escolha vários de uma vez e veja o total antes de confirmar. A equipe e o seu inicial não aparecem, e a Coleção fica protegida.', raca: 'NORMAL', pokemon: 52},

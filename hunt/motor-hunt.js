@@ -50,7 +50,7 @@ function catalogo(dados) {
   const prof = n => por[n].pai && por[por[n].pai] ? 1 + prof(por[n].pai) : 0;
   const chancePedra = d => { if (d.n > 1025 || !filhos[d.n]) return .005; return prof(d.n) ? .0035 : .002; };
   const pedras = d => [...new Set(d.tipos.map(t => PEDRA[t]))];
-  const chance = (d, bola) => lim(.0075 * ITENS[bola].ef / (d.beast > 2.8 ? 2.87 : d.beast > 2.3 ? 3.57 : 4.47) * 1.4, .003, .1);
+  const chance = (d, bola, bonus) => lim(.0075 * ITENS[bola].ef / (d.beast > 2.8 ? 2.87 : d.beast > 2.3 ? 3.57 : 4.47) * 1.4 * (bonus || 1), .003, .1);   // bônus multiplica e respeita o teto de 10%, como na Wiki
   const nascer = d => d.nvcap || (d.n <= 1025 && filhos[d.n] ? (prof(d.n) ? 40 : 20) : 100);
   function evolucoes(p) {               // Kanto e Johto: o nível do destino; de Hoenn em diante: o teto do destino. É o mesmo número da ficha
     const l = filhos[p.n] || [], d = por[p.n]; if (p.n > 1025) return [];
@@ -109,8 +109,10 @@ function terreno(n) {
 
 /* ---------- O jogo ---------- */
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.ritmo = 1; this.fila = []; this.quedasSeguidas = 0; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.ritmo = 1; this.fila = []; this.quedasSeguidas = 0; this.relogio = 0; this.bonus = []; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
+  /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
+  mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
   st(p) { const nv = nivel(p.xp), k = p.n + ':' + nv + ':' + p.ref; if (p._k !== k) { const e = this.cat.por[p.n]; const s = M.stats(e, p, nv); Object.defineProperty(p, '_k', {value: k, writable: true, configurable: true, enumerable: false}); Object.defineProperty(p, '_s', {value: {nv, s, max: M.hpCombate(s[0]), des: 1 - M.desconto(e, p.iv[5]) / 100}, writable: true, configurable: true, enumerable: false}); } const r = p._s; if (p.hp > r.max) p.hp = r.max; return r; }
   get novato() { return this.nivelT < SUPOSTO.NOVATO.ate; }
   get p() { return this.S.time[this.S.ativo]; }
@@ -199,7 +201,7 @@ class Jogo {
     return null;
   }
   abater(w) {
-    const S = this.S, h = this.h, p = this.p, xp = xpSelvagem(h.nv), o = ouroSelvagem(h.nv), r = this.rnd; this.w = this.w.filter(x => x !== w); this.alvo = null; this.quedasSeguidas = 0;
+    const S = this.S, h = this.h, p = this.p, xp = arred(xpSelvagem(h.nv) * this.mais('xp')), o = ouroSelvagem(h.nv), r = this.rnd; this.w = this.w.filter(x => x !== w); this.alvo = null; this.quedasSeguidas = 0;
     this.corpos.push({id: w.id, x: w.x, y: w.y, n: h.n, t: CORPO}); if (!this.w.length) this.proxima = SUPOSTO.ONDA;
     (S.dex[h.n] ??= [0, 0])[0]++; p.ab++; S.ouro += o.total; const s = S.sessao; s.abates++; s.ouro += o.total; s.xpT += xp; s.xpP += xp;
     this.emit({k: 'cai', em: w, xp, ouro: o});
@@ -224,11 +226,11 @@ class Jogo {
   gastar(k) { const S = this.S; if (--S.itens[k] <= 0) delete S.itens[k]; S.sessao.gasto += ITENS[k].preco; }
   arremessar(id, bola) {
     const S = this.S, c = this.corpos.find(x => x.id === id), r = this.rnd; if (!c) return 'Esse corpo já sumiu.'; if (!(S.itens[bola] > 0)) return 'Você não tem essa pokébola.'; if (this.esperaBola > 0) return ''; if (this.guardados(false).length >= DEPOT) return 'O Depot está cheio.';
-    const e = this.cat.por[c.n], shiny = M.temShiny(e) && e.grupo !== 'Outland' && r() < 1 / 24000, ok = r() < this.cat.chance(e, bola); this.gastar(bola); S.sessao.bolas++; this.esperaBola = ENTRE_BOLAS; this.corpos = this.corpos.filter(x => x !== c); if (shiny) S.sessao.shV++;
+    const e = this.cat.por[c.n], shiny = M.temShiny(e) && e.grupo !== 'Outland' && r() < this.mais('shiny') / 24000, chance = this.cat.chance(e, bola, this.mais('captura')), ok = r() < chance; this.gastar(bola); S.sessao.bolas++; this.esperaBola = ENTRE_BOLAS; this.corpos = this.corpos.filter(x => x !== c); if (shiny) S.sessao.shV++;
     let p = null, onde = '';
     if (ok) { p = M.sortear(e, r); if (shiny) { while (p.iv.reduce((a, b) => a + b) <= 110) p.iv = Array.from({length: 6}, () => 1 + Math.floor(r() * 32)); S.sessao.shC++; }
       Object.assign(p, {id: uid(r), n: e.n, xp: xpTotal(Math.min(this.cat.nascer(e), e.nv)), shiny, ini: false, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0, col: null}); this.st(p); if (this.vaiParaColecao(e, p)) p.col = 0; onde = S.time.length < TIME ? 'time' : 'depot'; S[onde].push(p); (S.dex[e.n] ??= [0, 0])[1]++; S.sessao.caps++; if (S.auto.bola && S.auto.parar) S.auto.bola = false; }
-    this.emit({k: 'bola', bola, em: c, ok, shiny, p, onde, chance: this.cat.chance(e, bola)}); return '';
+    this.emit({k: 'bola', bola, em: c, ok, shiny, p, onde, chance}); return '';
   }
   trocar(i) {
     const S = this.S, p = S.time[i]; if (!p || i === S.ativo) return ''; if (p.hp <= 0) return 'Esse pokémon está desmaiado.'; if (!this.apto(p)) return `Nível alto demais: ele pede treinador nível ${nivel(p.xp) - 5}.`;

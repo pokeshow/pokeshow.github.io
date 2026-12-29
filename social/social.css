@@ -1,0 +1,17 @@
+/* Ranking e jogadores online */
+.so-on{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid #3f6b4d;border-radius:22px;background:#16241c;color:#d9f7e2;font-weight:600;font-size:14px;white-space:nowrap}.so-on:hover{background:#1d3226}.so-on b{font-variant-numeric:tabular-nums}
+.so-p{width:9px;height:9px;border-radius:50%;background:#5fe08a;flex:none;animation:so-p 2.4s infinite}@keyframes so-p{0%{box-shadow:0 0 0 0 #5fe08a88}70%,100%{box-shadow:0 0 0 8px #5fe08a00}}
+.jc.so-w{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;padding:0;min-height:0}.so-w>*{padding-inline:max(18px,calc(50% - 370px))!important}
+.so-ab{display:flex;gap:6px;padding:14px 18px}.so-ab .b{flex:1;padding:0 8px}
+.so-l{overflow:auto;overscroll-behavior:contain;padding:0 18px 14px;margin:0;list-style:none}.so-l li,.so-eu{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;padding:5px 12px 5px 6px}
+.so-l li{border-radius:9px}.so-l li:nth-child(odd){background:#00000026}.so-l li.eu{box-shadow:inset 0 0 0 2px var(--gold)}
+.so-n{font-weight:700;text-align:center;color:var(--dim);font-variant-numeric:tabular-nums}.so-n i{display:grid;place-items:center;width:32px;height:32px;margin:auto;border-radius:50%;font-style:normal;color:#2a1520;background:var(--m)}
+.so-q{display:flex;align-items:center;gap:10px}.so-q>span:last-child{display:grid;min-width:0}.so-q strong,.so-q small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.so-q strong{font-weight:600}.so-q small{color:var(--dim);font-size:13px}.so-q .y{color:#ffe45a}
+.so-f{display:block;width:44px;height:44px;overflow:hidden;flex:none}.so-f .sp{transform:scale(.69);transform-origin:0 0}
+.so-v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.so-v.o{color:var(--gold)}
+.so-w footer{border-top:2px solid #7a4636;background:#0000002e;padding:8px 18px 12px}.so-eu{padding-inline:6px 12px}.so-w footer p,.so-m{font-size:13px;color:var(--dim)}.so-m{padding:18px;text-align:center;font-size:15px}
+.so-t{display:flex;align-items:baseline;gap:10px;padding:2px 6px 12px}.so-t b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.so-g{display:inline-flex;align-items:center;gap:4px;padding:0 6px;border-radius:9px;background:#16241c;border:1px solid #3f6b4d;color:#d9f7e2;font-size:12px;line-height:17px;font-weight:600;font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}.so-g::before{content:"";width:6px;height:6px;border-radius:50%;background:#5fe08a}
+.hu-il .so-g{position:absolute;top:-3px;right:-5px;z-index:1}
+@media(max-width:640px){.so-ab{flex-wrap:wrap}.so-ab .b{flex:1 1 45%}}
+@media(prefers-reduced-motion:reduce){.so-p{animation:none}}

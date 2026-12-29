@@ -9,7 +9,10 @@ export function preparar(dados) {         // mesmo acerto que a página faz ao c
 }
 const semente = () => crypto.getRandomValues(new Int32Array(1))[0];
 export async function tratar(cat, bd, conta, p) {
-  const abrir = async () => { const aba = crypto.randomUUID(), r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: r.progresso.cena, versao: +r.progresso.versao, aba}; };
+  const situacao = async () => { const s = await bd('situacao_da_conta', {p_conta: conta}); if (s.suspensa) throw new Recusa('suspensa', s.suspensa); return s; }, st = await situacao();
+  // o relógio do jogo desta conta, em ms inteiros; só o servidor o lê, e o navegador recebe pronto
+  const comBonus = (r, bonus) => ({...r.progresso.cena, relogio: Math.floor(Date.parse(r.progresso.tempo_ate)), bonus});
+  const abrir = async () => { const aba = crypto.randomUUID(), r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: comBonus(r, st.bonus), versao: +r.progresso.versao, aba}; };
   if (p.op === 'carregar') return abrir();
   if (p.op === 'novo') {
     if (!H.INICIAIS.includes(p.n)) throw new Recusa('invalido', 'Escolha um dos 15 iniciais.');
@@ -21,9 +24,9 @@ export async function tratar(cat, bd, conta, p) {
   const r = await bd('carregar_progresso', {p_conta: conta}); if (!r) throw new Recusa('invalido', 'Conta sem jogo começado.');
   if (r.progresso.aba !== p.aba) throw new Recusa('outra_aba', 'Sua conta foi aberta em outro lugar.');
   if (+r.progresso.versao !== p.versao) throw new Recusa('desatualizado', 'Progresso desatualizado.');
-  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Partida(cat, S, null, r.progresso.cena); let igual = true;
+  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Partida(cat, S, null, comBonus(r, st.bonus)); let igual = true;
   for (const t of p.trechos) { try { igual = J.repetir(t); } catch (e) { if (/^trecho inválido/.test(e.message)) throw new Recusa('invalido', e.message); throw e; } if (!igual) break; }
-  const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT;
+  const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT;
   const versao = await bd('gravar_progresso', {p_conta: conta, p_versao: p.versao, p_mudancas: m, p_motivo: 'hunt'});
-  return igual ? {versao: +versao} : {versao: +versao, divergiu: true};
+  return igual ? {versao: +versao, bonus: st.bonus} : {versao: +versao, divergiu: true};
 }

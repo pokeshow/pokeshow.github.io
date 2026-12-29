@@ -5,7 +5,7 @@
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
 const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2};
-const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto']);
+const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus']);
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
 function conferirAcao(nome, a) {
@@ -20,12 +20,13 @@ function conferirAcao(nome, a) {
 }
 class Partida extends H.Jogo {
   #r; #n = 0; #acoes = []; #dentro = 0; #auto; #sessao;
-  /* cena: o que o servidor guardou da luta em andamento, ou só {rnd: semente} */
+  /* cena: o que o servidor guardou da luta em andamento, ou só {rnd: semente}. O servidor põe junto, na hora, relogio (até que instante a conta já jogou)
+     e bonus (os do servidor inteiro). Cada tique anda 50 ms nesse relógio dos dois lados, então o bônus começa e acaba no mesmo tique em ambos */
   constructor(cat, S, emit, cena) {
     const hunt = S.hunt; S.hunt = null; super(cat, S, null, null);
     this.#dentro = 1; this.#r = cena.rnd | 0; this.rnd = () => { this.#r = this.#r + 0x6D2B79F5 | 0; let t = Math.imul(this.#r ^ this.#r >>> 15, 1 | this.#r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     if (hunt) { const at = S.ativo, u = S.ultima; super.entrar(hunt, true); if (cena.j) { S.hunt = hunt; S.ativo = at; S.ultima = u; } }   // monta o terreno; o resto vem da cena
-    if (cena.j) this.#por(cena); this.#dentro = 0; this.#auto = JSON.stringify(S.auto); this.#sessao = S.sessao; this.emit = emit || (() => {});
+    if (cena.j) this.#por(cena); this.relogio = Number.isSafeInteger(cena.relogio) ? cena.relogio : 0; this.bonus = Array.isArray(cena.bonus) ? cena.bonus : []; this.#dentro = 0; this.#auto = JSON.stringify(S.auto); this.#sessao = S.sessao; this.emit = emit || (() => {});
   }
   get gravados() { return this.#n; }
   /* foto da luta, só com dados simples; quem aponta para um selvagem ou pokémon vira uma referência */
@@ -33,7 +34,7 @@ class Partida extends H.Jogo {
     const ref = new Map(); this.w.forEach((w, i) => ref.set(w, {$w: i})); this.S.time.forEach((p, i) => ref.set(p, {$p: i})); this.corpos.forEach((c, i) => ref.set(c, {$c: i}));
     const t = (v, casa) => { if (typeof v === 'function') throw Error('campo com função no Jogo'); if (!v || typeof v !== 'object') return v === undefined ? null : v; if (!casa && ref.has(v)) return ref.get(v); if (Array.isArray(v)) return v.map(x => t(x)); return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, t(x)])); };
     const j = {}; for (const k of Object.keys(this)) if (!FORA.has(k)) j[k] = k === 'w' || k === 'corpos' ? this[k].map(x => t(x, true)) : t(this[k]);
-    return {rnd: this.#r, cd: this.S.time.map(p => ({...p.cd})), j};
+    return {rnd: this.#r, cd: this.S.time.map(p => ({...p.cd})), j, relogio: this.relogio, bonus: this.bonus};
   }
   #por(c) {
     this.#r = c.rnd | 0; const S = this.S, j = JSON.parse(JSON.stringify(c.j)); this.w = j.w; this.corpos = j.corpos;
@@ -45,7 +46,7 @@ class Partida extends H.Jogo {
     if (S.sessao !== this.#sessao) { this.#sessao = S.sessao; this.#acoes.push([this.#n, 'zerar']); }
   }
   andar(ms) { this.#ver(); super.andar(ms); }
-  tick() { this.#n++; this.#dentro++; try { super.tick(); } finally { this.#dentro--; this.#auto = null; } this.#auto = JSON.stringify(this.S.auto); }
+  tick() { this.#n++; this.relogio += H.DT; this.#dentro++; try { super.tick(); } finally { this.#dentro--; this.#auto = null; } this.#auto = JSON.stringify(this.S.auto); }
   agir(nome, args) {
     const base = tem(MAIS, nome) ? MAIS[nome].fazer : H.Jogo.prototype[nome]; if (this.#dentro) return base.apply(this, args);
     this.#ver(); let a = Array.from({length: ACOES[nome]}, (_, i) => args[i] ?? null), g = a, achou = true;

@@ -1,0 +1,15 @@
+/* Tour guiado: destaque em volta da peça da tela e um cartão com a explicação. Não bloqueia o jogo: só o cartão recebe clique. */
+.to{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--ink);overflow:hidden;pointer-events:none}
+.to-a{position:absolute;border-radius:13px;box-shadow:0 0 0 3px var(--gold),0 0 22px 5px #ffc85c80,0 0 0 200vmax #0a071485;transition:left .3s var(--ease),top .3s var(--ease),width .3s var(--ease),height .3s var(--ease)}.to-a.sem{left:50%!important;top:50%!important;width:0!important;height:0!important;box-shadow:0 0 0 200vmax #0a071485}
+.to-c{position:absolute;left:0;top:0;width:min(370px,calc(100vw - 20px));padding:20px 20px 16px;pointer-events:auto;transition:transform .3s var(--ease);font-size:15px;line-height:1.5}
+.to-c.faixa{width:min(860px,calc(100vw - 20px));padding:14px 20px 12px}.to-c.faixa .to-g{display:none}.to-c.faixa .to-l{margin-bottom:10px}.to-c.faixa h2{font-size:19px;margin-bottom:3px}.to-c.faixa .to-f{margin-top:3px}.to-c.faixa footer{margin-top:8px}
+.to-g{position:absolute;right:18px;bottom:calc(100% - 9px);width:56px;height:auto;z-index:-1;filter:drop-shadow(0 2px 2px #0008)}.to-g:not([src]){display:none}
+.to-l{height:5px;border-radius:5px;background:var(--well);overflow:hidden;margin-bottom:15px}.to-l i{display:block;height:100%;border-radius:5px;background:var(--gold);transform-origin:0 0;transition:transform .3s var(--ease)}
+.to-c h2{font-size:21px;font-weight:700;line-height:1.18;margin:0 0 7px;text-wrap:balance;overflow-wrap:anywhere}.to-c p{margin:0;color:#ead4d6;text-wrap:pretty;max-width:none}.to-c .to-f{margin-top:11px;color:var(--gold);font-weight:600}.to-f[hidden]{display:none}
+.to-c footer{display:flex;gap:8px;align-items:center;margin-top:17px}.to-c footer span{flex:1}.to-c .b,.to-v .b{min-height:40px;padding:0 14px;font-size:14px}.to-c .b[hidden]{display:none}
+.to .b.ouro,.to-v .b.ouro{background:linear-gradient(#ffdc8c,#e7a62f);border-color:#fff0c4;color:#2a1520;box-shadow:inset 0 1px #fff6da,0 2px 0 #1b0c10}
+.to-c [data-to=sair]{border-color:#0000;background:none;box-shadow:none;padding:0;color:var(--dim);font-weight:500;text-decoration:underline;text-underline-offset:3px}.to-c [data-to=sair]:hover{color:#fff}
+.to-c.entra>div[aria-live]{animation:to-e .3s var(--ease)}@keyframes to-e{from{opacity:0;translate:0 8px}}
+/* convite para quem já joga */
+.to-v{position:fixed;right:18px;bottom:18px;z-index:40;width:min(340px,calc(100vw - 36px));padding:15px 17px;font-size:14.5px;line-height:1.45;animation:to-e .35s var(--ease)}.to-v strong{display:block;font-size:17px;font-weight:600;line-height:1.25;margin-bottom:3px}.to-v p{margin:0;color:#ead4d6}.to-v div{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(prefers-reduced-motion:reduce){.to *,.to-v{animation:none!important;transition:none!important}}

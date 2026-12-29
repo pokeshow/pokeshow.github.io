@@ -108,3 +108,4 @@ svg.hu-ic{width:20px;height:20px;max-width:none;margin:0;flex:none;fill:none;str
 .hu-vd.pt .sp,.hu-vd.pt .hu-au{opacity:.6}
 /* no computador, as janelas ficam à direita e a caçada continua à vista */
 @media(min-width:1100px){dialog.hu-d{margin:auto 12px auto auto;width:clamp(620px,48vw,920px)}dialog.hu-d.f{width:min(720px,54vw)}.hu-d .hu-ft,.hu-d .hu-ft.m{grid-template-columns:repeat(3,minmax(0,1fr))}.hu-d .hu-mp{grid-template-columns:minmax(0,1fr) 260px}}
+.com-janela .hu-pal .hu-dia{left:auto;right:10px;top:52px}   /* com Pokedex ou PvP aberto, o botão do Centro ocupa a esquerda */

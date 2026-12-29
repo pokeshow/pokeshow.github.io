@@ -66,6 +66,8 @@ const ICONES = {
   tour: '<path d="M6 21.500V3.500M6 4.500h12.500l-3 4 3 4H6"/>',
   carrinho: '<path d="M2.5 4h3l2.4 11h10l2.1-8H6.4"/><circle cx="9.500" cy="19" r="1.500"/><circle cx="16.500" cy="19" r="1.500"/>',
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/>',
+  trofeu: '<path d="M7 3.5h10v6a5 5 0 0 1-10 0zM7 5.5H3.5c0 3.5 1.2 5 3.8 5.3M17 5.5h3.5c0 3.5-1.2 5-3.8 5.3M12 14.5V18M8 20.5h8"/>',
+  gente: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.5-4 3-6 6.5-6s6 2 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2 .8 3.2 2.7 3.5 5.5"/>',
   novo: '<path d="M12 2.5 14.5 9.5 21.5 12l-7 2.5L12 21.5l-2.5-7L2.5 12l7-2.5z"/>'
 };
 /* a marca de "já viu" é de cada conta: ps-novidades:<nick>. A chave antiga, sem nick, era do navegador: a primeira conta antiga que entrar fica com ela */
@@ -89,12 +91,12 @@ function mostrar(l) {
     <footer><button class="b ouro" data-x autofocus>Entendi, vamos jogar</button></footer>`;
   dono = chave(); caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
 }
-/* espera a pessoa entrar, a Pokedex carregar e qualquer outra janela fechar */
+/* espera a pessoa entrar, a Pokedex carregar, o tour do primeiro acesso terminar e qualquer outra janela fechar */
 let espera = 0;
 function vigiar() {
   clearInterval(espera); espera = setInterval(() => {
     if (window.Conta?.estado !== 'dentro' || !naoVistas().length) return clearInterval(espera);
-    if (window.DEX?.dados.length && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(naoVistas()); }
+    if (window.DEX?.dados.length && !window.Tour?.vez() && !document.querySelector('dialog[open]')) { clearInterval(espera); mostrar(naoVistas()); }
   }, 400);
 }
 addEventListener('conta', () => {
