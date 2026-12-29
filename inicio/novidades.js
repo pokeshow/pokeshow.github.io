@@ -5,6 +5,10 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.29', data: '2026-12-29', itens: [
+    {icone: 'nota', titulo: 'Ficha do pokémon mais completa', texto: 'Abra a ficha de um pokémon seu e veja, na aba Status e refino, quanto ele tem agora em cada atributo, com o IV ao lado. Dá para trocar entre Hunt e PvP. Logo abaixo ficam a base da espécie, o seu refino e o peso de cada atributo na nota. Números e barras usam a cor da nota dele.', raca: 'ELECTRIC', pokemon: 466},
+    {icone: 'lupa', titulo: 'Veja como ele fica quando evoluir', texto: 'A aba Evoluções mostra a linha inteira do seu pokémon. Toque em uma evolução e compare os atributos, a vida e a nota de agora com os de depois, já com o IV, a qualidade, a potência e o refino dele.', raca: 'FIRE', pokemon: 6}
+  ]},
   {id: '2026-12-29.28', data: '2026-12-29', itens: [
     {icone: 'novo', titulo: 'Todas as novidades, dia a dia', texto: 'Esta janela agora guarda a história inteira do PokeShow. Use as setas ao lado da data, ou as do teclado, para voltar aos dias anteriores e ver o que chegou em cada um. Para reabrir quando quiser, clique em Novidades, no menu do topo.', raca: 'PSYCHIC', pokemon: 196}
   ]},
