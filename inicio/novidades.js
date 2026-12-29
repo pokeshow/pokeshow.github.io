@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.27', data: '2026-12-29', itens: [
+    {icone: 'carrinho', titulo: 'Pedras de refino à venda no Market', texto: 'Faltou pedra para refinar ou evoluir? Agora todas estão no Market, na aba Pedras, por 50 mil de ouro cada uma. Compre 1, 100, 500 ou o máximo que o seu ouro permitir. Elas vão direto para a Mochila, junto com as que você já tem, e as pedras continuam caindo nas hunts como antes.', raca: 'FIRE', pokemon: 5}
+  ]},
   {id: '2026-12-29.26', data: '2026-12-29', itens: [
     {icone: 'nota', titulo: 'Aviso quando você ganhar gold da equipe', texto: 'Se a equipe do PokeShow enviar gold para você, um aviso aparece na tela com o valor e fica ali até você clicar em OK. A sua hunt continua rodando atrás dele. Se você estiver fora do jogo, o gold espera e chega quando você entrar.', raca: 'NORMAL', pokemon: 52}
   ]},

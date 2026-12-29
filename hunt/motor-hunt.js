@@ -32,6 +32,7 @@ const INICIAIS = [1, 4, 7, 25, 133, 10, 23, 27, 66, 63, 74, 92, 147, 35, 124];  
 const INICIAL = {nivel: 1, iv: 27, q: 1.6, pot: 2};                               // configuração do jogo, informada pelo dono do projeto
 const REGIOES = [['Kanto',1],['Outland',150],['Johto',200],['Hoenn',500],['Sinnoh',1000],['Unova',5000],['Kalos',10000],['Alola',25000],['Galar',40000],['Paldea',75000]];
 const PEDRA = {NORMAL:'Sun',FIRE:'Fire',WATER:'Water',GRASS:'Leaf',ELECTRIC:'Thunder',ICE:'Ice',FIGHTING:'Punch',POISON:'Venom',GROUND:'Earth',FLYING:'Feather',PSYCHIC:'Enigma',BUG:'Cocoon',ROCK:'Rock',GHOST:'Darkness',DRAGON:'Ancient',DARK:'Darkness',STEEL:'Metal',FAIRY:'Heart'};
+const PRECO_PEDRA = 5e4;                       // ouro por pedra no Market, igual para todas (pedido do dono do projeto)
 const PENAS = new Set([16,21,163,276,333,396,627,661,731]);  // pássaros NORMAL/FLYING que pedem Feather Stone
 const ITENS = {
   poke:{nome:'Poke Ball',ef:1,preco:5,tipo:'bola'}, great:{nome:'Great Ball',ef:2,preco:20,tipo:'bola'}, super:{nome:'Super Ball',ef:3,preco:50,tipo:'bola'}, ultra:{nome:'Ultra Ball',ef:4,preco:130,tipo:'bola'},
@@ -391,6 +392,11 @@ class Jogo {
   venderTudo() { const S = this.S, l = S.depot.filter(p => p.col == null && !p.ini); let t = 0; for (const p of l) t += preco(p); S.ouro += t; S.depot = S.depot.filter(p => !l.includes(p)); return {q: l.length, t}; }
   vender(id) { const S = this.S, j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Só se vende quem está no Depot.'; if (S.depot[j].col != null) return 'Está na Coleção. Devolva ao Depot para vender.'; if (S.depot[j].ini) return 'O pokémon inicial não pode ser vendido.'; S.ouro += preco(S.depot[j]); S.depot.splice(j, 1); return ''; }
   maxCompra(k) { return Math.min(9999, Math.floor(this.S.ouro / ITENS[k].preco)); }
+  maxPedra() { return Math.min(9999, Math.floor(this.S.ouro / PRECO_PEDRA)); }
+  comprarPedra(k, q) {                  // k: nome da pedra, ex. 'Fire'. Vai para S.pedras, junto com as que caem
+    const S = this.S; if (!Object.values(PEDRA).includes(k)) return 'Essa pedra não existe.'; if (!Number.isInteger(q) || q < 1 || q > 9999) return 'Escolha de 1 a 9.999 pedras.'; if (S.ouro < PRECO_PEDRA * q) return 'Ouro insuficiente.';
+    S.ouro -= PRECO_PEDRA * q; S.pedras[k] = (S.pedras[k] || 0) + q; return '';
+  }
   comprar(k, q) { const i = ITENS[k], S = this.S; q = int(q, 1, 9999, 1); if (!i) return 'Item desconhecido.'; if (!i.preco) return 'Esse item não está à venda.'; if (S.ouro < i.preco * q) return 'Ouro insuficiente.'; S.ouro -= i.preco * q; S.itens[k] = (S.itens[k] || 0) + q; return ''; }
   evoluir(id, n) {
     const S = this.S, p = [...S.time, ...S.depot].find(x => x.id === id), o = p && this.cat.evolucoes(p).find(x => x.n === n); if (!o) return 'Essa evolução não existe.'; if (o.shiny) return 'Shiny evolui só com Shiny Stone, que vem da Outland e ainda não existe aqui.'; if (nivel(p.xp) < o.nivel) return `Precisa estar no nível ${o.nivel}.`; if (!(S.pedras[o.pedra] > 0)) return `Falta 1 ${o.pedra} Stone.`;
@@ -404,5 +410,5 @@ function estimar(cat, S, n, min, comItens, bici) {   // comItens: gasta as poç�
   const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
   const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
 }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP};
 })(typeof window === 'undefined' ? globalThis : window);

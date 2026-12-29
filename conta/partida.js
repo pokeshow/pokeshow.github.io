@@ -4,7 +4,7 @@
 'use strict';
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
-const ACOES = {entrar: 1, sair: 0, fugir: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1};
+const ACOES = {entrar: 1, sair: 0, fugir: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, comprarPedra: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1};
 const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir', 'aplicarAoe', 'aplicarZ', 'trocarZ', 'morar']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'presentes', 'usados', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
@@ -13,6 +13,7 @@ function conferirAcao(nome, a) {
   const i = v => inteiro(v) || erro(nome);
   if (nome === 'criarPasta') typeof a[0] === 'string' && a[0].length <= 60 || erro(nome);
   else if (nome === 'comprar') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) || erro(nome); i(a[1]); }
+  else if (nome === 'comprarPedra') { typeof a[0] === 'string' && Object.values(H.PEDRA).includes(a[0]) || erro(nome); i(a[1]); }
   else if (nome === 'arremessar') { i(a[0]); typeof a[1] === 'string' && tem(H.ITENS, a[1]) && H.ITENS[a[1]].tipo === 'bola' || erro(nome); }
   else if (nome === 'usarBici' || nome === 'comprarBici') a[0] === null || typeof a[0] === 'string' && tem(H.BICICLETAS, a[0]) || erro(nome);
   else if (nome === 'comprarCasa' || nome === 'usarCasa' || nome === 'juntarCasas') typeof a[0] === 'string' && tem(H.CASAS, a[0]) || erro(nome);

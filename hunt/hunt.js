@@ -455,7 +455,7 @@ function escolherMorador(i, posto) {
 /* Market, aba Vender: o NPC compra por ouro quem está no Depot. Equipe, inicial e Coleção ficam de fora */
 const MK = {a: 'comprar', sel: new Set(), o: 'preco', q: '', t: '', lim: 60, conf: false}, MAX_VENDA = 500;
 const especial = p => { const e = esp(p), l = []; if (p.shiny) l.push('shiny'); if (M.lendario(e)) l.push('lendário'); if (e.selos.includes('MEGA')) l.push('mega'); if (p.pot === 5) l.push('P5'); if (H.nivel(p.xp) > 100) l.push('acima do nível 100'); if (refs(p)) l.push('refinado'); if (p.aoe) l.push('com AoE'); if (p.z) l.push('com Z-move'); return l.join(', '); };
-const abasMk = () => `<div class="hu-ab">${[['comprar', 'Comprar'], ['bici', 'Bicicletas'], ['casa', 'Casas'], ['area', 'AoE/Z-move'], ['vip', 'VIP'], ['vender', 'Vender pokémon']].map(([k, t]) => `<button class="b ${k === MK.a ? '' : 'off'}" data-mk="${k}">${t}</button>`).join('')}<span class="hu-x"></span><span class="hu-au">${nf(S.ouro)}</span></div>`;
+const abasMk = () => `<div class="hu-ab">${[['comprar', 'Comprar'], ['pedra', 'Pedras'], ['bici', 'Bicicletas'], ['casa', 'Casas'], ['area', 'AoE/Z-move'], ['vip', 'VIP'], ['vender', 'Vender pokémon']].map(([k, t]) => `<button class="b ${k === MK.a ? '' : 'off'}" data-mk="${k}">${t}</button>`).join('')}<span class="hu-x"></span><span class="hu-au">${nf(S.ouro)}</span></div>`;
 const trocaMk = k => { MK.a = k; MK.conf = false; MK.sel.clear(); MK.lim = 60; market(); janela.querySelector('.hu-cp').scrollTop = 0; };
 function vender() {
   const dep = J.guardados(false).filter(p => !p.ini), ids = new Set(dep.map(p => p.id)); for (const id of MK.sel) if (!ids.has(id)) MK.sel.delete(id);
@@ -542,8 +542,18 @@ function janelaBonus() {
   pinta(); const rel = setInterval(() => c.isConnected && c.querySelector('.hu-bt') ? pinta() : clearInterval(rel), 1000);
   c.onclick = ev => { ev.stopPropagation(); if (ev.target.closest('[data-lv]')) { MK.a = 'vip'; market(); } };
 }
+/* Market, aba Pedras: as de refino, todas pelo mesmo preço. comprarPedra confere tudo de novo no motor */
+function pedrasLoja() {
+  const mx = J.maxPedra(), racas = k => Object.keys(H.PEDRA).filter(t => H.PEDRA[t] === k).map(t => DEX.tipos[t][0]).join(' e ');
+  return `<p class="hu-nt">Cada pedra custa ${nf(H.PRECO_PEDRA)} de ouro. Elas servem para refinar e para evoluir os pokémons da raça indicada. O primeiro refino de um atributo gasta ${nf(H.custoRefino(1))} pedras, e cada degrau seguinte gasta mais.</p><div class="hu-pr">${[...new Set(Object.values(H.PEDRA))].map(k => `<div>${pedraIco(k)}<span><strong>${k} Stone</strong><small>Raça ${racas(k)}<br>Você tem ${nf(S.pedras[k] || 0)}</small></span><span class="hu-l">${[1, 100, 500].map(q => `<button class="b ${q === 1 ? 'off' : ''}" data-pd="${k}" data-q="${q}" ${mx < q ? 'disabled' : ''}>×${q}</button>`).join('')}<button class="b" data-pd="${k}" data-q="${mx}" ${mx < 1 ? 'disabled' : ''} title="Comprar o máximo que o ouro permite, até 9.999 por vez">Máx</button></span></div>`).join('')}</div>`;
+}
+function pedras() {
+  const y = janela?.querySelector('.hu-cp')?.scrollTop || 0, c = abrirJ('Market', abasMk() + pedrasLoja()); c.scrollTop = y;
+  c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; const D = b.dataset; if (D.mk) return trocaMk(D.mk); if (!D.pd) return; const k = D.pd, q = +D.q;
+    confirmarCompra({figura: pedraIco(k), nome: `${k} Stone`, q, custo: () => q * H.PRECO_PEDRA, tem: () => S.pedras[k] || 0, comprar() { if (faz(J.comprarPedra(k, q))) { diz(`Compra: <span class="o">${nf(q)} ${k} Stone</span>`); salvar(); } pedras(); }}); };
+}
 function market() {
-  if (MK.a === 'vender') return vender(); if (MK.a === 'vip') return vip();
+  if (MK.a === 'vender') return vender(); if (MK.a === 'vip') return vip(); if (MK.a === 'pedra') return pedras();
   if (MK.a === 'bici') { const y = janela?.querySelector('.hu-cp')?.scrollTop || 0, c = abrirJ('Market', abasMk() + bicicletas(true)); c.scrollTop = y; c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; if (b.dataset.mk) return trocaMk(b.dataset.mk); toqueBici(b.dataset, market); }; return; }
   if (MK.a === 'casa') { const y = janela?.querySelector('.hu-cp')?.scrollTop || 0, c = abrirJ('Market', abasMk() + casasLoja()); c.scrollTop = y; c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; const D = b.dataset; if (D.mk) return trocaMk(D.mk); if ('vc' in D) return casas(); if (D.cc) comprarCasa(D.cc); }; return; }
   const s = janela?.querySelector('.hu-cp')?.scrollTop || 0, faixa = (t, k) => `<h3>${t}</h3><div class="hu-pr">${H.doTipo(k).map(i => { const o = H.ITENS[i], ef = o.ef ? `Eficiência ×${o.ef}` : o.cura ? `+${nf(o.cura)} de vida` : o.tipo === 'revive' ? `Levanta com ${o.pct * 100}% da vida` : `Cura ${o.pct * 100}% da vida`; return `<div>${icone(i)}<span><strong>${o.nome}</strong><small>${ef}<br>${nf(o.preco)} de ouro, você tem ${nf(S.itens[i] || 0)}</small></span><span class="hu-l">${[1, 10, 100].map(q => `<button class="b ${q === 1 ? 'off' : ''}" data-k="${i}" data-q="${q}" ${J.maxCompra(i) < q ? 'disabled' : ''}>×${q}</button>`).join('')}<button class="b" data-k="${i}" data-q="${J.maxCompra(i)}" ${J.maxCompra(i) < 1 ? 'disabled' : ''} title="Comprar o máximo que o ouro permite">Máx</button></span></div>`; }).join('')}</div>`;
