@@ -3,9 +3,13 @@
    Hunt.aoAbrir(f) chama f(peças do jogo) sempre que a tela da caçada é montada. O site dos jogadores não usa. */
 (function () {
 'use strict';
-const H = window.HuntMotor, M = window.PvPMotor, CE = window.HuntCenario, FX = window.PvPEfeitos, C = CE.C, CHAVE = 'ps-hunt-1', ABA = 'ps-hunt-aba';
+const H = window.HuntMotor, M = window.PvPMotor, CE = window.HuntCenario, FX0 = window.PvPEfeitos, C = CE.C, CHAVE = 'ps-hunt-1', ABA = 'ps-hunt-aba';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = (v, d) => Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 const curto = v => v < 1e4 ? nf(v) : v < 1e6 ? nf(v / 1e3, 1) + ' mil' : v < 1e9 ? nf(v / 1e6, 1) + ' mi' : nf(v / 1e9, 1) + ' bi';
+/* Modos de economia: '' completo, 'eco' cena leve, 'ultra' sem cena, só os números. Escolha guardada neste navegador.
+   Só muda o desenho: o jogo (J.andar) recebe o mesmo tempo nos três, então a caçada, os ganhos e o que o servidor confere são iguais. */
+const VISUAL = 'ps-hunt-visual', VIS = {'': 'Completo', eco: 'Econômico', ultra: 'Ultra econômico'}, QUADROS = 20; let visual = '', apertou = -1e9;
+const FX = {...FX0}; for (const k of ['golpe', 'queda', 'aura', 'cura']) FX[k] = (...a) => { if (!visual) FX0[k](...a); };
 const reduz = matchMedia('(prefers-reduced-motion:reduce)'), CORP = ['#978087','#5fc264','#23a0f0','#b45cf5','#f5b52a'], eu = Math.random().toString(36).slice(2);
 let extensao = null, F = null, vez = 0, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, ultimo = 0, sujo = true, tPainel = 0, tBarra = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, bolaSel = 'poke', zoom = 1, zoomVai = 1, janela = null;
 const $ = s => el.querySelector(s), esp = p => cat.por[p.n], nome = p => esp(p).nome;
@@ -47,19 +51,20 @@ function escolher() {
 
 /* ---------- Tela do jogo ---------- */
 function jogar() {
-  assumir(); el.className = 'hu jg'; el.onclick = toque; linhas = [];
-  el.innerHTML = `<div class="win hu-top"><div class="hu-tn" id="hu-tn"></div><span class="hu-au" id="hu-ou" title="Ouro"></span><span class="hu-x"></span><button class="b ouro" data-j="mapa">${ic('mapa')}Mapa</button><button class="b" data-j="mochila">${ic('mochila')}Mochila</button><button class="b" data-j="market">${ic('market')}Market</button>${document.querySelector('script[src*="inicio/tour.js"]') ? '<button class="b off" data-tour-abrir>Tour</button>' : ''}</div>
+  assumir(); el.className = 'hu jg'; el.onclick = toque; el.onpointerdown = () => { apertou = performance.now(); }; linhas = [];
+  el.innerHTML = `<div class="win hu-top"><div class="hu-tn" id="hu-tn"></div><span class="hu-au" id="hu-ou" title="Ouro"></span><span class="hu-x"></span><button class="b ouro" data-j="mapa">${ic('mapa')}Mapa</button><button class="b" data-j="mochila">${ic('mochila')}Mochila</button><button class="b" data-j="market">${ic('market')}Market</button><button class="b" data-j="economia" data-tour="economia" title="Deixar o jogo mais leve">${ic('bateria')}<span id="hu-vs"></span></button>${document.querySelector('script[src*="inicio/tour.js"]') ? '<button class="b off" data-tour-abrir>Tour</button>' : ''}</div>
   <div class="hu-g"><div class="hu-lado"><section class="win hu-pn" id="hu-campo"></section><section class="win hu-pn"><h3>Equipe <small id="hu-qt"></small></h3><div class="hu-lado" style="gap:6px;overflow:visible" id="hu-time"></div></section><section class="win hu-pn"><h3>Golpes</h3><div class="hu-gp" id="hu-gps"></div></section></div>
-  <div class="hu-ct"><div class="win hu-pal"><canvas aria-label="Cenário da caçada"></canvas><div class="hu-pl" id="hu-pl"></div><div class="hu-dia" id="hu-dia"></div><button class="b off hu-sai" data-a="sair">Ir para o Centro</button><div class="hu-av" id="hu-av" role="status"></div><div class="hu-zo"><button class="b sq" data-zo="1" title="Aproximar (ou role o mouse)" aria-label="Aproximar">+</button><button class="b sq" data-zo="-1" title="Afastar (ou role o mouse)" aria-label="Afastar">−</button></div><div class="hu-meio" id="hu-meio"></div><div class="hu-sk" id="hu-sk" role="list" aria-label="Golpes em campo"></div></div><div class="win hu-log" id="hu-log" aria-label="Registro da caçada"></div></div>
+  <div class="hu-ct"><div class="win hu-pal"><canvas aria-label="Cenário da caçada"></canvas><div class="hu-pl" id="hu-pl"></div><div class="hu-dia" id="hu-dia"></div><button class="b off hu-sai" data-a="sair">Ir para o Centro</button><div class="hu-av" id="hu-av" role="status"></div><div class="hu-zo"><button class="b sq" data-zo="1" title="Aproximar (ou role o mouse)" aria-label="Aproximar">+</button><button class="b sq" data-zo="-1" title="Afastar (ou role o mouse)" aria-label="Afastar">−</button></div><div class="hu-ul" id="hu-ul"><header id="hu-u1"></header><div class="ce" id="hu-u2"></div><div class="nu" id="hu-u3"></div><p class="hu-nt te" id="hu-u4"></p><div class="co"><section id="hu-u5"></section><section id="hu-u6"></section><section id="hu-u7"></section></div></div><div class="hu-meio" id="hu-meio"></div><div class="hu-sk" id="hu-sk" role="list" aria-label="Golpes em campo"></div></div><div class="win hu-log" id="hu-log" aria-label="Registro da caçada"></div></div>
   <div class="hu-lado"><section class="win hu-pn"><h3>Caídos <small>30 s no chão</small></h3><div class="hu-bs" id="hu-bolas"></div><div class="hu-corpos" id="hu-corpos"></div></section><section class="win hu-pn" id="hu-auto"></section><section class="win hu-pn"><h3>Sessão <small><button class="b off" style="min-height:32px" data-a="zerar">Zerar</button></small></h3><div class="hu-se" id="hu-se"></div></section></div></div>`;
-  skDe = ''; cv = $('canvas'); medir(); cv.onclick = clicarCena; cv.addEventListener('wheel', rodar, {passive: false}); textos = []; voos = []; fila = []; bat.clear(); FX.limpar(); J = F ? F.criar(cat, S, evento) : new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); const n = ++vez; requestAnimationFrame(t => quadro(t, n));
+  skDe = ''; cv = $('canvas'); medir(); cv.onclick = clicarCena; cv.addEventListener('wheel', rodar, {passive: false}); textos = []; voos = []; fila = []; bat.clear(); FX.limpar(); J = F ? F.criar(cat, S, evento) : new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); proximo(++vez);
 }
 function estender() { if (extensao) extensao({conta: F, J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
-function medir() { if (!cv || !cv.isConnected) return; const d = Math.min(1.5, devicePixelRatio || 1), r = cv.parentElement.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * d; cv.height = Hh * d; g = cv.getContext('2d'); cam.d = d; cam.b = Math.max(.6, Math.min(1.25, Math.max(Hh / (13 * C), W / (22 * C)))); cam.z = cam.b * zoom; FX.preparar(g, C); }
+function medir() { if (!cv || !cv.isConnected) return; if (visual === 'ultra') { cv.width = cv.height = 1; return; } const d = Math.min(visual ? 1 : 1.5, devicePixelRatio || 1), r = cv.parentElement.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * d; cv.height = Hh * d; g = cv.getContext('2d'); cam.d = d; cam.b = Math.max(.6, Math.min(1.25, Math.max(Hh / (13 * C), W / (22 * C)))); cam.z = cam.b * zoom; FX.preparar(g, C); }
 const IC = {     // ícones dos botões, desenhados aqui: traço da cor do texto e preenchimento suave
   mapa: '<circle cx="12" cy="12" r="9.2" class="f"/><path d="M2.8 12h18.4M12 2.8c3 2.7 4.3 5.7 4.3 9.2s-1.3 6.5-4.3 9.2c-3-2.7-4.3-5.7-4.3-9.2S9 5.5 12 2.8zM4.3 7.4h15.4M4.3 16.6h15.4"/>',
   mochila: '<path class="f" d="M5 11.5a7 7 0 0 1 14 0V19a2.2 2.2 0 0 1-2.2 2.2H7.2A2.2 2.2 0 0 1 5 19z"/><path d="M9 5.2V4.3a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v.9M8 21v-5.2a1.5 1.5 0 0 1 1.5-1.5h5a1.5 1.5 0 0 1 1.5 1.5V21M8 17.3h8M9.3 9.8h5.4M5 13.2H3.8a1 1 0 0 0-1 1v3.3a1 1 0 0 0 1 1H5M19 13.2h1.2a1 1 0 0 1 1 1v3.3a1 1 0 0 1-1 1H19"/>',
   market: '<path class="f" d="M5.9 6.8h15.3l-1.9 8a1.5 1.5 0 0 1-1.5 1.2H9a1.5 1.5 0 0 1-1.5-1.2z"/><path d="M2.2 3h2.1a1.2 1.2 0 0 1 1.2 1l2 10.8M10.5 9.8l.6 3.4M13.6 9.8v3.4M16.7 9.8l-.6 3.4"/><circle cx="9.8" cy="19.7" r="1.5" class="c"/><circle cx="17.3" cy="19.7" r="1.5" class="c"/>',
+  bateria: '<rect class="f" x="2.5" y="7" width="16.500" height="10" rx="2.500"/><path d="M21.500 10.500v3M11.800 8.800l-2.600 3.500h3.200l-1.600 3"/>',
   nascer: '<path class="f" d="M6.5 16a5.5 5.5 0 0 1 11 0z"/><path d="M2.5 16h19M6 19.8h12M12 7.3V2.8M9.6 5 12 2.6 14.4 5M4.9 9.2l1.3 1.2M19.1 9.2l-1.3 1.2"/>',
   manha: '<circle cx="12" cy="12" r="4.6" class="f"/><path d="M12 2.2v2.3M12 19.5v2.3M2.2 12h2.3M19.5 12h2.3M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M5.1 18.9l1.6-1.6M17.3 6.7l1.6-1.6"/>',
   tarde: '<path d="M8 3v1.7M2.8 8.2h1.7M4.3 4.5l1.2 1.2M11.7 4.5l-1.2 1.2M5.2 11.2a3.7 3.7 0 1 1 6.3-3.7"/><path class="f" d="M8.2 20.2a4 4 0 0 1-.4-8 5.3 5.3 0 0 1 10.2 1.1 3.5 3.5 0 0 1-.5 6.9z"/>',
@@ -75,7 +80,13 @@ const quem = u => u === J.eu ? J.p : null, meioXY = u => { const [x, y] = pos(u)
 /* Golpes e números de dano fazem parte do jogo: aparecem sempre, mesmo com as animações do Windows desligadas (reduz), que só tira tremor, partículas e raios de luz.
    Quem quiser, ou tiver um computador lento, desliga em Automações. Fica guardado neste navegador. */
 const EFEITOS = 'ps-hunt-efeitos'; let comEfeitos = ler(EFEITOS) !== 'nao';
-const quieto = () => document.hidden || !cv.offsetWidth || !comEfeitos;
+const quieto = () => document.hidden || visual === 'ultra' || !cv.offsetWidth || !comEfeitos;
+function mudarVisual(v, comeco) {
+  visual = VIS[v] ? v : ''; document.documentElement.dataset.visual = visual; if (comeco) return; guardar(VISUAL, visual); if (!J || !cv || !cv.isConnected) return;
+  for (const x of voos) if (!x.feito) x.fim(); voos = []; textos = []; fila = []; bat.clear(); FX.limpar(); cena.treme = 0; cam.x = null; if (visual === 'ultra') { cen = null; cenDe = ''; }   // solta a memória do mapa
+  medir(); skDe = ''; painel(true); if (!parado) proximo(++vez);
+}
+mudarVisual(ler(VISUAL), true);
 const texto = (u, t, cor, s, y) => { if (textos.length < 40) { const [a, b] = meioXY(u); textos.push({x: a + (Math.random() - .5) * 22, y: b - (y || 18), t, cor, s: s || 17, i: 0}); } };
 function diz(h) { linhas.push(h); if (linhas.length > 60) linhas.shift(); sujo = true; diz.novo = true; }
 function aviso(t, cor) { const a = $('#hu-av'); if (!a) return; const d = document.createElement('div'); d.textContent = t; if (cor) d.style.setProperty('--k', cor); a.append(d); while (a.children.length > 2) a.firstChild.remove(); setTimeout(() => d.remove(), 3600); }
@@ -99,11 +110,11 @@ function evento(o) {
   else if (o.k === 'aviso') { diz(esc(o.m)); aviso(o.m, '#ff9a3c'); }
   else if (o.k === 'refinou') { diz(`<b>${esc(nome(o.p))}</b> refinado: ${['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF'][o.i]} +${o.p.ref[o.i]}`); aviso('Refino concluído', '#8dff9a'); }
   else if (o.k === 'evoluiu') { diz(`Evoluiu para <b>${esc(nome(o.p))}</b>!`); aviso(`Evoluiu para ${nome(o.p)}!`, '#8dff9a'); }
-  else if (o.k === 'bola') { const fim = () => { const e = cat.por[o.em.n]; if (o.ok) { diz(`<span class="o">Capturado:</span> <b>${o.shiny ? 'Shiny ' : ''}${esc(e.nome)}</b>, qualidade ${nf(o.p.q, 3)}, potência ${o.p.pot}, foi para ${o.onde === 'time' ? 'a equipe' : 'o Depot'}`); aviso(`${o.shiny ? 'Shiny ' : ''}${e.nome} capturado!`, '#ffc85c'); salvar(); } else diz(`${esc(H.ITENS[o.bola].nome)}: ${o.shiny ? '<b>um shiny</b> ' : ''}${esc(e.nome)} escapou`); };
+  else if (o.k === 'bola') { const fim = () => { const e = cat.por[o.em.n]; if (o.ok) { diz(`<span class="o">Capturado:</span> <b>${o.shiny ? 'Shiny ' : ''}${esc(e.nome)}</b>, qualidade ${nf(o.p.q, 3)}, potência ${o.p.pot}, foi para ${o.onde === 'time' ? 'a equipe' : 'o Depot'}`); pegos.unshift(o.p.id); pegos.length = Math.min(pegos.length, 30); aviso(`${o.shiny ? 'Shiny ' : ''}${e.nome} capturado!`, '#ffc85c'); salvar(); } else diz(`${esc(H.ITENS[o.bola].nome)}: ${o.shiny ? '<b>um shiny</b> ' : ''}${esc(e.nome)} escapou`); };
     if (quieto()) fim(); else voos.push({...o, t: 0, de: pos(J.tr), a: pos(o.em), fim}); sujo = true; }
   else if (o.k === 'entrou' || o.k === 'centro') { textos = []; voos = []; bat.clear(); FX.limpar(); sujo = true; if (o.k === 'entrou') { diz(`Você entrou na hunt de <b>${esc(cat.por[o.n].nome)}</b> (Nv ${nf(cat.porHunt[o.n].nv)})`); fechar(); } }
 }
-let fila = []; const atrasa = (t, f) => fila.push({t, f});
+let fila = [], pegos = []; const atrasa = (t, f) => fila.push({t, f});
 
 /* ---------- Desenho ---------- */
 function pos(u) { const k = u.anda > 0 && u.dur ? Math.min(1, Math.max(0, (u.anda - J.resto) / u.dur)) : 0; return [(u.x + ((u.ox ?? u.x) - u.x) * k + .5) * C, (u.y + ((u.oy ?? u.y) - u.y) * k + .92) * C]; }
@@ -127,7 +138,7 @@ function bicho(d, sh, x, y, anda, t, o) {
 function placa(x, y, t, f, cor) { const w = 62; g.fillStyle = '#12090fd0'; g.beginPath(); g.roundRect(x - w / 2 - 2, y, w + 4, 9, 4); g.fill(); g.fillStyle = f > .5 ? '#5fd06a' : f > .25 ? '#ffc23c' : '#ff5a4e'; g.beginPath(); g.roundRect(x - w / 2, y + 2, Math.max(2, w * f), 5, 2.5); g.fill(); g.font = '600 13px Rubik,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = '#12090f'; g.lineJoin = 'round'; g.strokeText(t, x, y - 4); g.fillStyle = cor || '#fff'; g.fillText(t, x, y - 4); }
 /* de bicicleta: riscos de vento e poeira atrás de quem anda, na cor da raridade */
 function vento(u, x, y, agora) {
-  if (!J.bici || !(u.anda > 0) || reduz.matches || !comEfeitos || u.ox == null) return; const n = Math.hypot(u.x - u.ox, u.y - u.oy) || 1, dx = (u.x - u.ox) / n, dy = (u.y - u.oy) / n, f = 1.4 - J.ritmo; g.save(); g.lineCap = 'round';
+  if (visual || !J.bici || !(u.anda > 0) || reduz.matches || !comEfeitos || u.ox == null) return; const n = Math.hypot(u.x - u.ox, u.y - u.oy) || 1, dx = (u.x - u.ox) / n, dy = (u.y - u.oy) / n, f = 1.4 - J.ritmo; g.save(); g.lineCap = 'round';
   for (let i = 0; i < 5; i++) { const q = (agora / 260 + i * .37) % 1, l = (i - 2) * 11, a = x - dy * l * .8 - dx * (26 + q * 46), b = y - 34 + dx * l - dy * (22 + q * 46) + Math.abs(dy) * 12; g.globalAlpha = (1 - q) * .75; g.strokeStyle = i & 1 ? '#fff' : corBici(J.bici); g.lineWidth = 3; g.beginPath(); g.moveTo(a, b); g.lineTo(a - dx * 34 * f, b - dy * 34 * f); g.stroke(); }
   for (let i = 0; i < 3; i++) { const q = (agora / 420 + i / 3) % 1; g.globalAlpha = (1 - q) * .45; g.fillStyle = '#f1e6cf'; g.beginPath(); g.ellipse(x - dx * (14 + q * 44), y - 3 - dy * (8 + q * 40) - q * 7, 4 + q * 9, 3 + q * 6, 0, 0, 7); g.fill(); } g.restore();
 }
@@ -142,8 +153,8 @@ function cena(dt, agora) {
   const lx = Math.max(0, Math.min(L - vw + tp, fx - (vw - tp) / 2)), ly = Math.max(0, Math.min(A - vh, fy - vh / 2)); if (cam.x == null) { cam.x = lx; cam.y = ly; } const k = 1 - Math.pow(.004, dt / 1000); cam.x += (lx - cam.x) * k; cam.y += (ly - cam.y) * k; if (vw - tp > L) cam.x = (L - vw + tp) / 2; if (vh > A) cam.y = (A - vh) / 2;
   const d = cam.d; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#141a33'; g.fillRect(0, 0, W, Hh); const tr = cena.treme > .5 ? (Math.random() - .5) * cena.treme : 0;
   g.setTransform(d * z, 0, 0, d * z, (-cam.x + tr) * z * d, (-cam.y + tr) * z * d); g.drawImage(cen.chao, 0, 0);
-  for (const p of cen.poças) { g.globalAlpha = .3 + .15 * Math.sin(agora / 700 + p.x); g.strokeStyle = cen.b.p[1]; g.lineWidth = 2; for (let i = 0; i < 2; i++) { const q = (agora / 2600 + i / 2) % 1; g.globalAlpha = (1 - q) * .5; g.beginPath(); g.ellipse(p.x, p.y, p.w * q * .8, p.h * q * .8, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
-  const fila = []; for (const o of cen.objs) { const w = (o.w || 2 * o.s) * C, h = (o.h || 2.5 * o.s) * C, x = o.x * C, y = o.y * C; if (x + w / 2 < cam.x || x - w / 2 > cam.x + vw || y + 20 < cam.y || y - h > cam.y + vh) continue; const sobe = o.an === 'flutua' && !reduz.matches ? 8 + 6 * Math.sin(agora / 700 + o.x) : 0; fila.push([y, () => { g.drawImage(o.f, x - w / 2, y - h * (o.pe || .87) - sobe, w, h); if (o.an) CE.animar(g, o, x, y, w, h, reduz.matches ? 0 : agora); }]); }
+  if (!visual) for (const p of cen.poças) { g.globalAlpha = .3 + .15 * Math.sin(agora / 700 + p.x); g.strokeStyle = cen.b.p[1]; g.lineWidth = 2; for (let i = 0; i < 2; i++) { const q = (agora / 2600 + i / 2) % 1; g.globalAlpha = (1 - q) * .5; g.beginPath(); g.ellipse(p.x, p.y, p.w * q * .8, p.h * q * .8, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
+  const fila = []; for (const o of cen.objs) { const w = (o.w || 2 * o.s) * C, h = (o.h || 2.5 * o.s) * C, x = o.x * C, y = o.y * C; if (x + w / 2 < cam.x || x - w / 2 > cam.x + vw || y + 20 < cam.y || y - h > cam.y + vh) continue; const sobe = o.an === 'flutua' && !reduz.matches && !visual ? 8 + 6 * Math.sin(agora / 700 + o.x) : 0; fila.push([y, () => { g.drawImage(o.f, x - w / 2, y - h * (o.pe || .87) - sobe, w, h); if (o.an) CE.animar(g, o, x, y, w, h, reduz.matches || visual ? 0 : agora); }]); }
   if (caca) {
     for (const c of J.corpos) { const [x, y] = pos(c), dd = cat.por[c.n]; g.save(); g.globalAlpha = 1; const q = c.t / H.CORPO; g.strokeStyle = '#12090f88'; g.lineWidth = 6; g.beginPath(); g.ellipse(x, y - 10, 30, 13, 0, 0, 7); g.stroke(); g.strokeStyle = q < .3 ? '#ff7a5e' : '#ffe08a'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y - 10, 30, 13, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); g.stroke(); g.restore(); fila.push([y - 20, () => bicho(dd, false, x, y, false, 0, {deitado: 1, a: q < .15 ? .3 + .4 * Math.abs(Math.sin(agora / 120)) : .82})]); }
     const luta = u => { const b = bat.get(u); if (!b) return {}; let dx = 0, dy = 0; if (b.t < 200 && b.dx != null) { const q = Math.sin(b.t / 200 * Math.PI) * .3; dx = b.dx * q; dy = b.dy * q; } if (b.hit < 160) dx += Math.sin(b.hit / 14) * 5; return {dx, dy}; };
@@ -152,18 +163,18 @@ function cena(dt, agora) {
     const p = J.p, [x, y] = pos(J.eu), st = J.st(p), a = J.alvo, u = J.eu, v = olhar(u, agora, a && Math.max(Math.abs(a.x - u.x), Math.abs(a.y - u.y)) <= 1 ? a : u.folga > 0 ? {d: [2, 0, 3][agora / 480 % 3 | 0]} : null); fila.push([y + .1, () => { vento(u, x, y, agora); bicho(esp(p), p.shiny, x, y, u.anda > 0, u.anda > 0 ? agora / Math.sqrt(J.ritmo) : agora, {...luta(u), dir: v.d, giro: giro(v, agora), cor: '#4aa8ff'}); }], [y + 901, () => placa(x, y - 100, `${nome(p)} ${nf(st.nv)}`, p.hp / st.max, '#bfe2ff'), 1]);
   } else { const X = L / 2, Y = A / 2 + C * 2.6, p = J.p; g.drawImage(boneco(0, 0), X - 32, Y - 72, 64, 74); S.time.forEach((q, i) => fila.push([Y + 30 + i, () => bicho(esp(q), q.shiny, X + (i - (S.time.length - 1) / 2) * 78, Y + 64, false, agora + i * 130, {cor: q === p ? '#4aa8ff' : null})])); }
   fila.sort((a, b) => a[0] - b[0]); for (const f of fila) if (!f[2]) f[1]();
-  const sol = CE.ceu(CE.hora()), focos = []; if (sol.noite > .1) {   // de noite, lampiões, fogo e cristais acendem, e um clarão acompanha a equipe
+  const sol = CE.ceu(CE.hora()), focos = []; if (sol.noite > .1 && !visual) {   // de noite, lampiões, fogo e cristais acendem, e um clarão acompanha a equipe
     const foco = (x, y, r, c, f) => { x = (x - cam.x) * z; y = (y - cam.y) * z; r *= z; if (x > -r && x < W + r && y > -r && y < Hh + r) focos.push([x, y, r, c, f]); };
     if (caca) { const [x, y] = pos(J.eu); foco(x, y - 30, C * 4.2, '#ffd9a0', .42); for (const o of cen.objs) if (CE.ACESO[o.an]) foco(o.x * C, o.y * C - (o.h || 2.5 * o.s) * C * .45, C * 2.6, CE.ACESO[o.an], .5); }
     else { foco(L / 2, A / 2 + C * 1.6, C * 6, '#ffd9a0', .5); for (const s of [-1, 1]) foco(L / 2 + s * C * 1.8, A / 2 - C * 2.5, C * 1.5, '#ffd27a', .75); foco(L / 2, A / 2 - C * 2, C * 2, '#ffe2a8', .6); } }
-  g.setTransform(d, 0, 0, d, 0, 0); CE.iluminar(g, sol, W, Hh, focos); g.setTransform(d * z, 0, 0, d * z, (-cam.x + tr) * z * d, (-cam.y + tr) * z * d);
+  g.setTransform(d, 0, 0, d, 0, 0); if (!visual) CE.iluminar(g, sol, W, Hh, focos); else if (sol.tom !== '#ffffff') { g.globalCompositeOperation = 'multiply'; g.fillStyle = sol.tom; g.fillRect(0, 0, W, Hh); g.globalCompositeOperation = 'source-over'; } g.setTransform(d * z, 0, 0, d * z, (-cam.x + tr) * z * d, (-cam.y + tr) * z * d);
   for (const f of fila) if (f[2]) f[1]();
   for (const v of voos) voo(v, dt);
   voos = voos.filter(v => !v.pronto);
-  if (caca && comEfeitos) { g.save(); const tremor = FX.quadro(Math.min(dt, 60), L, A); cena.treme = reduz.matches ? 0 : tremor; g.restore(); }
+  if (caca && comEfeitos && !visual) { g.save(); const tremor = FX.quadro(Math.min(dt, 60), L, A); cena.treme = reduz.matches ? 0 : tremor; g.restore(); }
   for (const t of textos) { t.i += dt; const q = t.i / 900; g.globalAlpha = q > .6 ? (1 - q) / .4 : 1; g.font = `700 ${t.s * (q < .1 ? 1.3 - q * 3 : 1)}px Rubik,sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1a0a12'; const y = t.y - 34 * (1 - (1 - q) ** 2); g.strokeText(t.t, t.x, y); g.fillStyle = t.cor; g.fillText(t.t, t.x, y); } g.globalAlpha = 1; textos = textos.filter(t => t.i < 890);
   for (const [u, b] of bat) { b.t += dt; if (b.hit != null) b.hit += dt; if (b.t > 500 && !(b.hit < 200)) bat.delete(u); }
-  g.setTransform(d, 0, 0, d, 0, 0); for (const c of [cen.b.l, cen.luz]) if (c) { g.fillStyle = c; g.fillRect(0, 0, W, Hh); } if (!reduz.matches) CE.ambiente(g, cen.b.k, W, Hh, agora, sol);
+  g.setTransform(d, 0, 0, d, 0, 0); for (const c of [cen.b.l, cen.luz]) if (c) { g.fillStyle = c; g.fillRect(0, 0, W, Hh); } if (!reduz.matches && !visual) CE.ambiente(g, cen.b.k, W, Hh, agora, sol);
 }
 function voo(v, dt) {                   // a bola voa, abre, balança três vezes e fecha ou estoura
   v.t += dt; const t = v.t, [ax, ay] = v.de, [bx, by] = v.a, e = cat.por[v.em.n], Y = by - 12;
@@ -173,11 +184,13 @@ function voo(v, dt) {                   // a bola voa, abre, balança três veze
   else { if (!v.feito) { v.feito = true; v.fim(); if (v.ok) FX.aura('ELECTRIC', bx, by - 26); else FX.queda(bx, by - 26); } if (v.ok && t < 2700) { g.globalAlpha = 1 - (t - 2100) / 600; CE.pokebola(g, bx, Y, 13, v.bola, 0, true); g.globalAlpha = 1; } else v.pronto = true; }
 }
 function avancar(agora) { const dt = Math.max(0, Math.min(300000, agora - ultimo)); ultimo = agora; if (!parado) J.andar(dt); return dt; }
+/* completo: um quadro a cada atualização da tela; econômico: 20 por segundo; ultra: só a conta e os números, uma vez por segundo */
+function proximo(n) { const f = () => requestAnimationFrame(t => quadro(t, n)); if (!visual) f(); else if (visual === 'eco') setTimeout(f, 1000 / QUADROS - 10); else setTimeout(() => quadro(performance.now(), n), 1000); }
 function quadro(agora, n) {
-  if (!J || !cv || !cv.isConnected || n !== vez) return; requestAnimationFrame(t => quadro(t, n)); if (parado) { ultimo = agora; return; }
-  if (!cv.offsetWidth) { avancar(agora); if ((tGrava += 16) > 5000) { tGrava = 0; salvar(); } return; }   // em outra tela do site a caçada segue, sem desenhar
+  if (!J || !cv || !cv.isConnected || n !== vez) return; proximo(n); if (parado) { ultimo = agora; return; }
+  if (visual === 'ultra' || !cv.offsetWidth) { tGrava += avancar(agora); if (visual && !document.hidden) painel(); if (tGrava > 5000) { tGrava = 0; salvar(); } return; }   // em outra tela do site a caçada segue, sem desenhar
   const dt = avancar(agora); for (const f of fila) if ((f.t -= dt) <= 0) f.f(); fila = fila.filter(f => f.t > 0); cena(Math.min(dt, 100), agora);
-  if ((tBarra += dt) > 90) { tBarra = 0; barraGolpes(); } if ((tPainel += dt) > 200 || sujo) { tPainel = 0; painel(); } if ((tGrava += dt) > 5000) { tGrava = 0; salvar(); }
+  if ((tBarra += dt) > (visual ? 240 : 90)) { tBarra = 0; barraGolpes(); } if ((tPainel += dt) > (visual ? 500 : 200) || sujo) { tPainel = 0; painel(); } if ((tGrava += dt) > 5000) { tGrava = 0; salvar(); }
 }
 setInterval(() => { if (document.hidden && J && !parado) { avancar(performance.now()); salvar(); } }, 1000);   // aba em segundo plano: a caçada continua
 
@@ -191,7 +204,7 @@ function linhaPk(p, x) { const st = J.st(p); return `${mini(p.n, p.shiny)}<span>
 /* Barra de golpes na cena: raça e recarga. Só é remontada quando muda o pokémon; a recarga mexe nas variáveis de cada um */
 let skDe = '';
 const golpesDe = e => e.golpes.filter(x => x[2]).sort((a, b) => b[2] - a[2]);
-function usou(n) { const b = $(`#hu-sk [data-g="${CSS.escape(n)}"]`); if (b && !reduz.matches) b.animate([{transform: 'translateY(0)', filter: 'brightness(1)'}, {transform: 'translateY(-9px) scale(1.12)', filter: 'brightness(1.7)'}, {transform: 'translateY(0)', filter: 'brightness(1)'}], {duration: 380, easing: 'ease-out'}); }
+function usou(n) { const b = $(`#hu-sk [data-g="${CSS.escape(n)}"]`); if (b && !reduz.matches && !visual) b.animate([{transform: 'translateY(0)', filter: 'brightness(1)'}, {transform: 'translateY(-9px) scale(1.12)', filter: 'brightness(1.7)'}, {transform: 'translateY(0)', filter: 'brightness(1)'}], {duration: 380, easing: 'ease-out'}); }
 function barraGolpes() {
   const c = $('#hu-sk'), p = J.p, e = esp(p), st = J.st(p), l = golpesDe(e), k = S.hunt ? `${p.id}:${p.n}:${l.filter(x => x[1] <= st.nv).length}` : ''; c.hidden = !k; if (!k) { skDe = ''; return; }
   const tb = 2000 - 10 * p.iv[5];
@@ -206,22 +219,42 @@ function fichaViva() {
   const poe = (k, t) => { const x = f.querySelector(`[data-v=${k}]`); if (x && x.textContent !== t) x.textContent = t; }, [q, falta] = fxp(p.xp); poe('ab', nf(p.ab)); poe('xp', nf(Math.floor(p.xp))); poe('falta', nf(Math.ceil(falta)));
   const b = f.querySelector('[data-v=barra] i'); if (b) b.style.transform = `scaleX(${q})`;
 }
+function noCentro() { const ferido = S.time.some(q => q.hp < J.st(q).max); return `<p>${J.centro > 0 ? `O time caiu. ${esc(nome(S.time.find(q => q.id === S.lider) || S.time[0]))} volta à hunt em ${Math.ceil(J.centro / 1000)} s com 50% da vida` : 'A enfermeira cura a equipe de graça'}</p>${ferido ? `<button class="b" data-a="curar">${J.centro > 0 ? 'Ficar no Centro e curar todos' : 'Curar a equipe'}</button>` : ''}<button class="b ouro" data-j="mapa">Escolher hunt</button>${S.ultima ? `<button class="b" data-a="voltar">Voltar para ${esc(cat.por[S.ultima].nome)}</button>` : ''}`; }
+/* Ultra econômico: um painel no lugar da cena, com o que se acompanha de longe. Atualiza uma vez por segundo */
+function painelUltra(p, st, s, hr, fx) {
+  if (performance.now() - apertou < 600) return;   // no meio de um clique, o botão não pode ser trocado por outro igual
+  const t = s.t / 1000 | 0, q = l => l.reduce((a, k) => a + (S.itens[k] || 0), 0), num = (n, v, d) => `<div><span>${n}</span><b>${v}</b><small>${d}</small></div>`, caps = pegos.map(id => J.achar(id)).filter(Boolean).slice(0, 6);
+  const liga = (k, n, itens, tem) => { const on = !!S.auto[k], q0 = q(itens); return `<div class="hu-sw"><span>${n}<small class="${on && !q0 ? 'fim' : ''}">${q0 ? `${nf(q0)} ${tem}` : on ? 'Acabou. Compre no Market' : 'Você não tem'}</small></span><button class="hu-t" role="switch" aria-checked="${on}" aria-label="${n}" data-s="${k}"></button></div>`; };
+  por('#hu-u1', `<div><h3>${S.hunt ? `Caçando ${esc(J.h.e.nome)} <small>Nv ${nf(J.h.nv)}</small>` : 'Centro Pokémon'}</h3><p class="hu-nt">${S.hunt ? 'Só a cena está desligada. A caçada continua igual.' : 'A cena está desligada.'}</p></div>${S.hunt ? '<button class="b off" data-a="sair">Ir para o Centro</button>' : ''}<button class="b ouro" data-vs="">Ligar a cena</button>`);
+  por('#hu-u2', S.hunt ? '' : noCentro()); por('#hu-u3', `${num('XP do treinador', hr(s.xpT), `${curto(s.xpT)} no total`)}${num('XP dos pokémons', hr(s.xpP), `${curto(s.xpP)} no total`)}${num('Ouro', hr(s.ouro), `${curto(s.ouro)} no total`)}${num('Derrotados', hr(s.abates), `${nf(s.abates)} no total`)}${num('Capturas', hr(s.caps), `${nf(s.caps)} com ${nf(s.bolas)} bolas`)}${num('Shinys vistos', nf(s.shV), s.shC === 1 ? '1 capturado' : `${nf(s.shC)} capturados`)}`);
+  por('#hu-u4', `Sessão de ${t / 3600 | 0}h ${(t / 60 | 0) % 60}min <button class="b off" data-a="zerar">Zerar</button>`); por('#hu-u5', `<h4>Em campo</h4><button class="hu-pk at" data-f="${p.id}" title="Abrir a ficha">${linhaPk(p)}</button><p class="hu-nt">Vida ${nf(Math.ceil(p.hp))} de ${nf(st.max)}, ${nf(Math.floor(fx * 100))}% do nível ${nf(st.nv + 1)}</p>${S.time.length > 1 ? `<h4>Equipe</h4><div class="ti">${S.time.map((o, i) => o === p ? '' : `<button data-t="${i}" title="Clique para colocar em campo">${esc(nome(o))} <small>Nv ${nf(J.st(o).nv)}, ${o.hp <= 0 ? 'desmaiado' : `${Math.ceil(o.hp / J.st(o).max * 100)}% de vida`}</small></button>`).join('')}</div>` : ''}`);
+  por('#hu-u6', `<h4>No automático</h4>${liga('bola', 'Pokébola', S.auto.bolas, 'guardadas')}${liga('pocao', 'Poção', H.doTipo('pocao'), 'guardadas')}${liga('revive', 'Revive', H.doTipo('revive'), 'guardados')}`);
+  por('#hu-u7', `<h4>Últimas capturas</h4>${caps.length ? `<div class="ti">${caps.map(c => `<button data-f="${c.id}" title="Abrir a ficha" class="${c.shiny ? 'y' : ''}">${titulo(c)} ${selos(c)}</button>`).join('')}</div>` : `<p class="hu-nt">${S.auto.bola ? 'Quem você capturar aparece aqui.' : 'Ligue a Pokébola para capturar sem a cena.'}</p>`}`);
+  registro();
+}
+function registro() { if (diz.novo) { diz.novo = false; const l = $('#hu-log'); l.innerHTML = linhas.map(x => `<div>${x}</div>`).join(''); l.scrollTop = 1e6; } }
+/* Janela Economia: os três modos lado a lado */
+function economia() {
+  const op = [['', 'O jogo inteiro, com todos os efeitos e animações.', 'Computador que roda o jogo sem travar'], ['eco', 'O mapa e a luta continuam na tela, com menos quadros por segundo e sem os desenhos dos golpes. O dano continua aparecendo.', 'Jogo lento ou notebook esquentando'], ['ultra', 'A cena sai da tela e fica um painel com XP, ouro, capturas e equipe, atualizado a cada segundo.', 'Deixar caçando enquanto você faz outra coisa']];
+  const c = abrirJ('Economia', `<p>Escolha o quanto o jogo pesa no computador. A caçada e os ganhos são iguais nos três.</p><div class="hu-ms" role="radiogroup" aria-label="Modo de economia">${op.map(([k, d, b]) => `<button role="radio" aria-checked="${k === visual}" data-vs="${k}"><strong>${VIS[k]}</strong><span>${d}</span><small>Bom para: ${b.toLowerCase()}</small></button>`).join('')}</div><p class="hu-nt">A escolha vale só neste navegador e dá para trocar quando quiser. No PvP, os golpes continuam aparecendo.</p>`, true);
+  c.onclick = ev => { const b = ev.target.closest('[data-vs]'); if (!b) return; ev.stopPropagation(); mudarVisual(b.dataset.vs); fechar(); };
+}
 function painel(tudo) {
   fichaViva();
   if (tudo) for (const k in ult) delete ult[k]; sujo = false; const p = J.p, st = J.st(p), e = esp(p), [fx, falta] = fxp(p.xp), [ft, faltaT] = fxp(S.xp), s = S.sessao, h = Math.max(s.t, 1) / 3600000, hr = v => curto(v / h) + '/h';
-  por('#hu-tn', `<span>Treinador <b>Nv ${nf(J.nivelT)}</b></span><span title="Faltam ${nf(faltaT)} XP">${barra(ft, 'xp')}</span>`); por('#hu-ou', nf(S.ouro));
+  por('#hu-tn', `<span>Treinador <b>Nv ${nf(J.nivelT)}</b></span><span title="Faltam ${nf(faltaT)} XP">${barra(ft, 'xp')}</span>`); por('#hu-ou', nf(S.ouro)); por('#hu-vs', visual ? VIS[visual] : 'Economia');
+  if (visual === 'ultra') { painelUltra(p, st, s, hr, fx); return; }
   const gp = golpesDe(e);
   por('#hu-campo', `<h3>Em campo <small>${p.ini ? 'inicial' : ''}</small></h3><button class="hu-pk at" data-f="${p.id}">${linhaPk(p, ' ')}</button><button class="b" data-f="${p.id}">Abrir ficha e refino</button><div>${barra(p.hp / st.max)}<p class="hu-nt" style="margin-top:3px">Vida ${nf(Math.ceil(p.hp))} de ${nf(st.max)}</p></div><div>${barra(fx, 'xp')}<p class="hu-nt" style="margin-top:3px">Faltam ${curto(Math.ceil(falta))} XP para o nível ${nf(st.nv + 1)}</p></div>`);
   por('#hu-gps', gp.map(x => { const cd = p.cd[x[0]] || 0, t = x[3] * 1000 * st.des; return `<div style="--c:${DEX.tipos[x[5]][1]}"><i style="transform:scaleX(${(1 - Math.min(1, cd / t)).toFixed(2)})"></i><span>${esc(x[0])}</span><em>${cd > 0 ? Math.ceil(cd / 1000) + ' s' : 'pronto'}</em></div>`; }).join('')); por('#hu-qt', `${S.time.length} de ${H.TIME}`); por('#hu-time', S.time.map((q, i) => `<button class="hu-pk ${q === p ? 'at' : ''} ${q.hp <= 0 ? 'ko' : ''}" data-t="${i}" title="${q === p ? 'Em campo. Clique para abrir a ficha' : q.hp <= 0 ? 'Desmaiado' : 'Clique para colocar em campo'}"><b class="n">${i + 1}</b>${linhaPk(q)}</button>`).join('') + (S.time.length < H.TIME ? `<p class="hu-nt">${S.time.length === H.TIME - 1 ? 'Cabe mais 1 pokémon' : `Cabem mais ${H.TIME - S.time.length} pokémons`} na equipe. Quem você capturar entra aqui.</p>` : ''));
   por('#hu-pl', S.hunt ? `<b>${esc(J.h.e.nome)}</b> Nv ${nf(J.h.nv)}<span>${J.h.e.tipos.map(DEX.etiqueta).join(' ')}</span>` : '<b>Centro Pokémon</b>'); $('.hu-sai').hidden = $('.hu-zo').hidden = !S.hunt;
   const hd = CE.hora(), fd = CE.fase(hd); por('#hu-dia', `<span class="${fd.k}" title="O mapa segue o horário de Brasília">${ic(fd.k)}<b>${fd.nome}</b>${String(hd + 1e-6 | 0).padStart(2, '0')}:${String(Math.round(hd % 1 * 60) % 60).padStart(2, '0')}</span>${J.bici && S.hunt ? `<span title="Bicicleta em uso">${biciIco(J.bici)}<b>${H.BICICLETAS[J.bici].nome}</b>+${H.BICICLETAS[J.bici].vel}%</span>` : ''}`);
-  const ferido = S.time.some(q => q.hp < J.st(q).max);
-  por('#hu-meio', S.hunt ? (J.w.length ? '' : '<p>Próxima onda chegando…</p>') : `<p>${J.centro > 0 ? `O time caiu. ${esc(nome(S.time.find(q => q.id === S.lider) || S.time[0]))} volta à hunt em ${Math.ceil(J.centro / 1000)} s com 50% da vida` : 'A enfermeira cura a equipe de graça'}</p>${ferido ? `<button class="b" data-a="curar">${J.centro > 0 ? 'Ficar no Centro e curar todos' : 'Curar a equipe'}</button>` : ''}<button class="b ouro" data-j="mapa">Escolher hunt</button>${S.ultima ? `<button class="b" data-a="voltar">Voltar para ${esc(cat.por[S.ultima].nome)}</button>` : ''}`);
+  por('#hu-meio', S.hunt ? (J.w.length ? '' : '<p>Próxima onda chegando…</p>') : noCentro());
   if (!(S.itens[bolaSel] > 0)) bolaSel = H.doTipo('bola').find(k => S.itens[k] > 0) || bolaSel;
   por('#hu-bolas', H.doTipo('bola').map(k => `<button data-b="${k}" aria-pressed="${k === bolaSel}" class="${S.itens[k] ? '' : 'z'}" title="${H.ITENS[k].nome}${S.hunt ? ', chance de ' + nf(cat.chance(J.h.e, k, J.mais('captura')) * 100, 2) + '%' : ''}">${icone(k)}${curto(S.itens[k] || 0)}</button>`).join(''));
   por('#hu-corpos', J.corpos.length ? J.corpos.map(c => `<button class="hu-pk" data-c="${c.id}" title="Jogar a pokébola">${mini(c.n)}<span><strong>${esc(cat.por[c.n].nome)}</strong><small>${nf(cat.chance(cat.por[c.n], bolaSel, J.mais('captura')) * 100, 2)}% → Nv ${cat.nascer(cat.por[c.n])}</small>${barra(c.t / H.CORPO)}</span>${icone(bolaSel)}</button>`).join('') : '<p class="hu-nt">Quem você derrubar aparece aqui. Toque nele, aqui ou no cenário, para jogar a pokébola escolhida.</p>');
   const t = s.t / 1000 | 0; por('#hu-se', [['Tempo', `${t / 3600 | 0}h ${(t / 60 | 0) % 60}min`, ''], ['XP treinador', curto(s.xpT), hr(s.xpT)], ['XP pokémon', curto(s.xpP), hr(s.xpP)], ['Ouro', curto(s.ouro), hr(s.ouro)], ['Derrotados', nf(s.abates), hr(s.abates)], ['Capturas', nf(s.caps), `${nf(s.bolas)} bolas`], ['Shiny vistos', nf(s.shV), `${nf(s.shC)} capt.`], ['Pedras', nf(s.pedras), ''], ['Gasto em itens', curto(s.gasto), ''], ['Lucro', curto(s.ouro - s.gasto), hr(s.ouro - s.gasto)]].map(r => `<span>${r[0]}</span><b>${r[1]}</b><em>${r[2]}</em>`).join(''));
-  if (diz.novo) { diz.novo = false; const l = $('#hu-log'); l.innerHTML = linhas.map(x => `<div>${x}</div>`).join(''); l.scrollTop = 1e6; }
+  registro();
 }
 function auto() {
   const a = S.auto, sw = (k, t, d) => `<div class="hu-sw"><span>${t}<small>${d}</small></span><button class="hu-t" role="switch" aria-checked="${!!a[k]}" aria-label="${t}" data-s="${k}"></button></div>`;
@@ -232,15 +265,16 @@ function clicarCena(ev) { if (!S.hunt) return; const r = cv.getBoundingClientRec
 const faz = e => { if (e) aviso(e, '#ff9a3c'); sujo = true; return !e; };
 function toque(ev) {
   const b = ev.target.closest('button'); if (!b || !S || !J) return; const D = b.dataset;
-  if (D.j) ({mapa, mochila, market})[D.j](); else if (D.c) faz(J.arremessar(D.c, bolaSel)); else if (D.b) { bolaSel = D.b; if (!S.itens[D.b]) aviso(`Você não tem ${H.ITENS[D.b].nome}. Compre no Market.`, '#ff9a3c'); sujo = true; } else if (D.f) ficha(D.f); else if (D.t) { if (+D.t === S.ativo) ficha(J.p.id); else faz(J.trocar(+D.t)); }
+  if ('vs' in D) mudarVisual(D.vs); else if (D.j) ({mapa, mochila, market, economia})[D.j](); else if (D.c) faz(J.arremessar(D.c, bolaSel)); else if (D.b) { bolaSel = D.b; if (!S.itens[D.b]) aviso(`Você não tem ${H.ITENS[D.b].nome}. Compre no Market.`, '#ff9a3c'); sujo = true; } else if (D.f) ficha(D.f); else if (D.t) { if (+D.t === S.ativo) ficha(J.p.id); else faz(J.trocar(+D.t)); }
   else if (D.s) { S.auto[D.s] = !S.auto[D.s]; if (D.s === 'bola' && S.auto.bola && !S.auto.bolas.length) S.auto.bolas = ['poke']; auto(); salvar(); } else if (D.ab) { const l = S.auto.bolas, i = l.indexOf(D.ab); if (i >= 0) l.splice(i, 1); else l.push(D.ab); auto(); salvar(); }
   else if ('fx' in D) { comEfeitos = !comEfeitos; guardar(EFEITOS, comEfeitos ? 'sim' : 'nao'); if (!comEfeitos) { textos = []; bat.clear(); FX.limpar(); cena.treme = 0; } auto(); }
   else if (D.zo) aproximar(D.zo > 0 ? 1.2 : 1 / 1.2);
   else if (D.a === 'sair') faz(J.sair()); else if (D.a === 'curar') { J.curar(); sujo = true; } else if (D.a === 'voltar') faz(J.entrar(S.ultima)); else if (D.a === 'zerar') { S.sessao = H.sessao(); sujo = true; }
+  apertou = -1e9; if (visual === 'ultra') painel();   // o clique aparece na hora, sem esperar o próximo segundo
 }
 
 /* ---------- Janelas ---------- */
-function abrirJ(titulo, corpo, pequena) { let d = el.querySelector('dialog'); if (!d) { d = document.createElement('dialog'); el.append(d); d.addEventListener('close', () => { if (d.open) return; d.remove(); janela = null; sujo = true; }); d.addEventListener('click', ev => { if (ev.target === d) d.close(); }); } d.className = 'win hu-d' + (pequena ? ' p' : ''); d.innerHTML = `<header><h2>${titulo}</h2><button class="b off sq" data-x aria-label="Fechar">✕</button></header><div class="hu-cp">${corpo}</div>`; d.querySelector('[data-x]').onclick = ev => { ev.stopPropagation(); d.close(); }; if (!d.open) d.showModal(); janela = d; return d.querySelector('.hu-cp'); }
+function abrirJ(titulo, corpo, pequena) { let d = el.querySelector('dialog'); if (!d) { d = document.createElement('dialog'); el.append(d); d.addEventListener('close', () => { if (d.open) return; d.remove(); janela = null; sujo = true; }); d.addEventListener('click', ev => { if (ev.target === d) d.close(); }); } d.className = 'win hu-d' + (pequena ? ' pq' : ''); d.innerHTML = `<header><h2>${titulo}</h2><button class="b off sq" data-x aria-label="Fechar">✕</button></header><div class="hu-cp">${corpo}</div>`; d.querySelector('[data-x]').onclick = ev => { ev.stopPropagation(); d.close(); }; if (!d.open) d.showModal(); janela = d; return d.querySelector('.hu-cp'); }
 const fechar = () => janela && janela.close();
 const MP = {r: null, q: '', t: '', d: '', ilhas: true, so: true, n: null}, tira = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function mapa() {
@@ -381,5 +415,5 @@ addEventListener('storage', ev => { if (ev.key !== ABA || !J || !ev.newValue || 
 addEventListener('pagehide', salvar); addEventListener('hashchange', () => fechar()); addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
 function comecar() { if (F) { S = F.carregar(); if (S) jogar(); else { S = J = null; escolher(); } return; } let v = null; try { v = JSON.parse(ler(CHAVE)); } catch (e) { /* progresso ilegível: começa de novo */ } S = H.limpar(cat, v); if (S) jogar(); else { S = J = null; escolher(); } }
 /* usar(F) troca de onde vem e para onde vai o progresso (conta no servidor); usar(null) volta ao navegador */
-window.Hunt = {usar(f) { salvar(); if (el) fechar(); F = f || null; S = J = null; if (el) comecar(); }, abrir(alvo, dex) { DEX = dex; el = alvo; cat = H.catalogo(DEX.dados); new ResizeObserver(() => medir()).observe(el); comecar(); }, get _j() { return J; }, aoAbrir(f) { extensao = f; if (J && cv && cv.isConnected) estender(); }};
+window.Hunt = {usar(f) { salvar(); if (el) fechar(); F = f || null; S = J = null; pegos = []; if (el) comecar(); }, abrir(alvo, dex) { DEX = dex; el = alvo; cat = H.catalogo(DEX.dados); new ResizeObserver(() => medir()).observe(el); comecar(); }, get _j() { return J; }, aoAbrir(f) { extensao = f; if (J && cv && cv.isConnected) estender(); }};
 })();

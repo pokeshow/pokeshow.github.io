@@ -5,6 +5,10 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.12', data: '2026-12-29', itens: [
+    {icone: 'raio', titulo: 'Modo Econômico: o jogo mais leve', texto: 'Se o jogo trava ou o notebook esquenta, clique em Economia, ao lado do Market. O mapa, a luta e os números de dano continuam na tela, com menos animações, e o computador trabalha bem menos.', raca: 'ELECTRIC', pokemon: 25},
+    {icone: 'janela', titulo: 'Modo Ultra econômico: só os números', texto: 'Para deixar caçando enquanto você faz outra coisa. A cena dá lugar a um painel com XP, ouro, capturas e a sua equipe, e o jogo quase não pesa. A caçada e os ganhos são iguais em todos os modos, e dá para voltar quando quiser.', raca: 'NORMAL', pokemon: 143}
+  ]},
   {id: '2026-12-29.11', data: '2026-12-29', itens: [
     {icone: 'raio', titulo: 'A pé, 25% mais rápido', texto: 'Com mapas maiores, o seu pokémon e o seu treinador agora andam mais rápido mesmo sem bicicleta. As bicicletas aceleram junto e continuam com a mesma vantagem.', raca: 'ELECTRIC', pokemon: 135}
   ]},
