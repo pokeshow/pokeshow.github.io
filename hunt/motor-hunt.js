@@ -11,7 +11,10 @@ const SUPOSTO = {
   VOLTA: 5000, POCAO: 1000                              // "alguns segundos" e o intervalo entre poções
 };
 const LARG = 44, ALT = 28, DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, TIME = 7, DEPOT = 5000;
-const PASSO = 260, PASSO_TREINADOR = 290;
+/* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). A bicicleta vai encurtar isso.
+   Jogo.ritmo é quanto cada passo leva comparado a andar a pé: 1 a pé, ou um dos valores da Wiki em BICICLETAS. Não muda golpe, dano nem espera entre ondas. */
+const PASSO = 600, PASSO_TREINADOR = 650, PAUSA = {cada: [4, 8], dura: [700, 1500]};
+const BICICLETAS = {Comum: .5, Incomum: .45, Rara: .38, Mítica: .33, Lendária: .29};
 const VANT = {0: 0, .25: .167, .5: .333, 1: 1, 2: 2.5, 4: 5.5};
 const INICIAIS = [1, 4, 7, 25, 133, 10, 23, 27, 66, 63, 74, 92, 147, 35, 124];   // Kanto, um por raça (escolha do dono do projeto)
 const INICIAL = {nivel: 1, iv: 27, q: 1.6, pot: 2};                               // configuração do jogo, informada pelo dono do projeto
@@ -62,7 +65,7 @@ const efic = (t, tipos) => VANT[M.mult(t, tipos)];
 const preco = p => Math.floor(Math.min(p.vb, 64907) * (1 + Math.min(nivel(p.xp), 100) / 50) * p.q * (p.shiny ? 10 : 1));
 
 /* ---------- Progresso guardado ---------- */
-let seq = 0; const uid = () => Date.now().toString(36) + (seq++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
+const uid = r => { r = r || Math.random; return [0, 0].map(() => Math.floor(r() * 36 ** 7).toString(36).padStart(7, '0')).join(''); };   // sem relógio: com o mesmo sorteio, a mesma caçada dá os mesmos nomes
 const sessao = () => ({t: 0, xpT: 0, xpP: 0, ouro: 0, abates: 0, caps: 0, bolas: 0, shV: 0, shC: 0, gasto: 0, quedas: 0, pedras: 0});
 function novo(cat, n) {
   const e = cat.por[n]; if (!INICIAIS.includes(n) || !e) throw Error('inicial inválido');
@@ -105,7 +108,7 @@ function terreno(n) {
 
 /* ---------- O jogo ---------- */
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.fila = []; this.quedasSeguidas = 0; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.ritmo = 1; this.fila = []; this.quedasSeguidas = 0; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   st(p) { const nv = nivel(p.xp), k = p.n + ':' + nv + ':' + p.ref; if (p._k !== k) { const e = this.cat.por[p.n]; const s = M.stats(e, p, nv); Object.defineProperty(p, '_k', {value: k, writable: true, configurable: true, enumerable: false}); Object.defineProperty(p, '_s', {value: {nv, s, max: M.hpCombate(s[0]), des: 1 - M.desconto(e, p.iv[5]) / 100}, writable: true, configurable: true, enumerable: false}); } const r = p._s; if (p.hp > r.max) p.hp = r.max; return r; }
   get novato() { return this.nivelT < SUPOSTO.NOVATO.ate; }
@@ -118,7 +121,7 @@ class Jogo {
     if (!this.pronto()) return 'Ninguém da equipe está de pé. Cure no Centro Pokémon.';
     const vazia = !livre && this.semDano < AREA ? AREA - this.semDano : 0;
     S.hunt = S.ultima = n; this.h = h; this.ter = terreno(n); this.w = []; this.corpos = []; this.centro = 0; this.desdeEntrada = 0;
-    this.eu = {x: LARG / 2 | 0, y: ALT / 2 | 0, anda: 0, pausa: 0, basico: 0}; this.tr = {x: this.eu.x - 1, y: this.eu.y, anda: 0}; this.rastro = [];
+    this.eu = {x: LARG / 2 | 0, y: ALT / 2 | 0, anda: 0, pausa: 0, basico: 0, folga: 0, passos: 5}; this.tr = {x: this.eu.x - 1, y: this.eu.y, anda: 0}; this.rastro = [];
     this.proxima = vazia; if (!vazia) this.onda(); this.emit({k: 'entrou', n}); return '';
   }
   pronto() { const S = this.S; if (this.p && this.p.hp > 0 && this.apto(this.p)) return true; const i = S.time.findIndex(p => p.hp > 0 && this.apto(p)); if (i < 0) return false; S.ativo = i; return true; }
@@ -132,7 +135,7 @@ class Jogo {
     for (let b = 0; b < SUPOSTO.BANDOS; b++) { let c, t = 0; do c = [4 + Math.floor(r() * (LARG - 8)), 4 + Math.floor(r() * (ALT - 8))]; while (t++ < 60 && (!this.ter.pode(c[0], c[1]) || Math.abs(c[0] - this.eu.x) + Math.abs(c[1] - this.eu.y) < 7 || centros.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 10))); centros.push(c);
       for (let i = 0; i < SUPOSTO.POR_BANDO; i++) { let x, y, k = 0; do { x = c[0] + Math.floor(r() * 5) - 2; y = c[1] + Math.floor(r() * 5) - 2; } while (k++ < 60 && (!this.ter.pode(x, y) || usado.has(y * LARG + x))); if (k > 60) continue; usado.add(y * LARG + x);
         const iv = Array.from({length: 6}, () => 1 + Math.floor(r() * 32)), s = M.stats(this.h.e, {iv, ref: null, q: SUPOSTO.Q_SELVAGEM, pot: 1}, this.h.nv), max = M.hpCombate(s[0]) * (this.novato ? SUPOSTO.NOVATO.vida : 5);
-        this.w.push({id: uid(), s, max, iv: iv[5], des: 1 - M.desconto(this.h.e, iv[5]) / 100, x, y, cx: c[0], cy: c[1], hp: max, anda: 0, pausa: 0, basico: 0, cd: {}, passeio: 300 + r() * 2500}); } }
+        this.w.push({id: uid(r), s, max, iv: iv[5], des: 1 - M.desconto(this.h.e, iv[5]) / 100, x, y, cx: c[0], cy: c[1], hp: max, anda: 0, pausa: 0, basico: 0, cd: {}, passeio: 300 + r() * 2500}); } }
     this.emit({k: 'onda', w: this.w});
   }
   livre(x, y, quem) { return this.ter.pode(x, y) && !(this.eu !== quem && this.eu.x === x && this.eu.y === y) && !this.w.some(w => w !== quem && w.x === x && w.y === y); }
@@ -153,19 +156,24 @@ class Jogo {
     if (!this.w.length) { if ((this.proxima -= DT) <= 0) this.onda(); }
     const eu = this.eu, p = this.p, st = this.st(p), e = this.cat.por[p.n];
     for (const k in p.cd) if ((p.cd[k] -= DT) <= 0) delete p.cd[k];
-    eu.basico -= DT; eu.pausa -= DT; eu.anda -= DT; this.tr.anda -= DT;
+    eu.basico -= DT; eu.pausa -= DT; eu.anda -= DT; eu.folga -= DT; this.tr.anda -= DT;
     if (S.auto.pocao && this.esperaPocao <= 0 && p.hp < st.max * S.auto.limiar / 100) this.pocao();
     // o alvo é o selvagem mais próximo; só há troca de golpes encostado
     const dist = w => { const a = Math.abs(w.x - eu.x), b = Math.abs(w.y - eu.y); return Math.max(a, b) + .5 * Math.min(a, b); }, perto = w => Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= 1;
     let alvo = null; for (const w of this.w) if (!alvo || dist(w) < dist(alvo) - 1e-9) alvo = w; if (this.alvo && this.alvo.hp > 0 && this.w.includes(this.alvo) && perto(this.alvo)) alvo = this.alvo; this.alvo = alvo;
     for (const w of this.w) { w.anda -= DT; w.pausa -= DT; w.basico -= DT; for (const k in w.cd) if ((w.cd[k] -= DT) <= 0) delete w.cd[k];
       if (w !== alvo && w.anda <= 0 && alvo && w.cx === alvo.cx && w.cy === alvo.cy && dist(w) < 7) {   // o bando do alvo chega junto, mas só o alvo troca golpes (visto no vídeo)
-        if (!perto(w) && (w.passeio -= DT) <= 0) { w.passeio = 0; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (m) this.passo(w, m[0], m[1], 420); } continue; }
-      if (w !== alvo && (w.passeio -= DT) <= 0) { w.passeio = 2500 + r() * 5000; const x = w.x + Math.floor(r() * 3) - 1, y = w.y + Math.floor(r() * 3) - 1; if (Math.abs(x - w.cx) <= 3 && Math.abs(y - w.cy) <= 3 && this.livre(x, y, w)) this.passo(w, x, y, 520); } }
+        if (!perto(w) && (w.passeio -= DT) <= 0) { w.passeio = 0; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (m) this.passo(w, m[0], m[1], 700); } continue; }
+      if (w !== alvo && (w.passeio -= DT) <= 0) { w.passeio = 2500 + r() * 5000; const x = w.x + Math.floor(r() * 3) - 1, y = w.y + Math.floor(r() * 3) - 1; if (Math.abs(x - w.cx) <= 3 && Math.abs(y - w.cy) <= 3 && this.livre(x, y, w)) this.passo(w, x, y, 800); } }
     // o treinador segue um passo atrás
-    if (this.tr.anda <= 0 && this.rastro.length > 0) { const [x, y] = this.rastro.shift(); this.passo(this.tr, x, y, PASSO_TREINADOR); if (this.rastro.length > 3) this.rastro.shift(); }
+    if (this.tr.anda <= 0 && this.rastro.length > 0) { const [x, y] = this.rastro.shift(); this.passo(this.tr, x, y, PASSO_TREINADOR * this.ritmo); if (this.rastro.length > 3) this.rastro.shift(); }
     if (!alvo || eu.anda > 0) return;
-    if (!perto(alvo)) { const c = this.caminho(eu, alvo); if (c) { this.rastro.push([eu.x, eu.y]); this.passo(eu, c[0], c[1], PASSO); } return; }
+    if (!perto(alvo)) {
+      if (eu.folga > 0) return; const c = this.caminho(eu, alvo); if (!c) return;
+      if (eu.passos-- <= 0) { const {cada, dura} = PAUSA; eu.passos = cada[0] + Math.floor(r() * (cada[1] - cada[0] + 1)); eu.folga = (dura[0] + r() * (dura[1] - dura[0])) * this.ritmo; return; }   // para um pouco, olha em volta e segue
+      this.rastro.push([eu.x, eu.y]); this.passo(eu, c[0], c[1], PASSO * this.ritmo); return;
+    }
+    eu.folga = 0;
     if (alvo.anda > 0) return;
     if (eu.pausa <= 0) { const g = this.escolher(e, st.s, st.nv, p.cd, eu.basico <= 0, this.h.e, alvo.s);
       if (g) { eu.pausa = Math.max(400, 900 - 10 * p.iv[5]); if (g.basico) eu.basico = 2000 - 10 * p.iv[5]; else p.cd[g.nome] = g.rec * st.des;
@@ -212,7 +220,7 @@ class Jogo {
     const e = this.cat.por[c.n], shiny = M.temShiny(e) && e.grupo !== 'Outland' && r() < 1 / 24000, ok = r() < this.cat.chance(e, bola); this.gastar(bola); S.sessao.bolas++; this.esperaBola = ENTRE_BOLAS; this.corpos = this.corpos.filter(x => x !== c); if (shiny) S.sessao.shV++;
     let p = null, onde = '';
     if (ok) { p = M.sortear(e, r); if (shiny) { while (p.iv.reduce((a, b) => a + b) <= 110) p.iv = Array.from({length: 6}, () => 1 + Math.floor(r() * 32)); S.sessao.shC++; }
-      Object.assign(p, {id: uid(), n: e.n, xp: xpTotal(Math.min(this.cat.nascer(e), e.nv)), shiny, ini: false, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0, col: null}); this.st(p); if (this.vaiParaColecao(e, p)) p.col = 0; onde = S.time.length < TIME ? 'time' : 'depot'; S[onde].push(p); (S.dex[e.n] ??= [0, 0])[1]++; S.sessao.caps++; if (S.auto.bola && S.auto.parar) S.auto.bola = false; }
+      Object.assign(p, {id: uid(r), n: e.n, xp: xpTotal(Math.min(this.cat.nascer(e), e.nv)), shiny, ini: false, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0, col: null}); this.st(p); if (this.vaiParaColecao(e, p)) p.col = 0; onde = S.time.length < TIME ? 'time' : 'depot'; S[onde].push(p); (S.dex[e.n] ??= [0, 0])[1]++; S.sessao.caps++; if (S.auto.bola && S.auto.parar) S.auto.bola = false; }
     this.emit({k: 'bola', bola, em: c, ok, shiny, p, onde, chance: this.cat.chance(e, bola)}); return '';
   }
   trocar(i) {
@@ -255,5 +263,5 @@ function estimar(cat, S, n, min, comItens) {   // comItens: gasta as poções e 
   const j = new Jogo(cat, c, null, M.semente(n)); if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
   const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
 }
-raiz.HuntMotor = {SUPOSTO, LARG, ALT, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, LARG, ALT, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS};
 })(typeof window === 'undefined' ? globalThis : window);
