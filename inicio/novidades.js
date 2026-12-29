@@ -5,6 +5,11 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.2', data: '2026-12-29', itens: [
+    {icone: 'novo', titulo: 'Quem chega já fica por dentro', texto: 'Toda conta nova agora vê as últimas novidades ao entrar pela primeira vez. Para reler quando quiser, use o botão Ver tudo o que mudou, na tela inicial.', raca: 'NORMAL', pokemon: 133},
+    {icone: 'nick', titulo: 'O nick é escolhido uma vez só', texto: 'Capriche na escolha ao criar a conta, porque depois ele não muda. Quem já joga continua com o nick de sempre.', raca: 'WATER', pokemon: 7},
+    {icone: 'cofre', titulo: 'Privacidade e termos atualizados', texto: 'Mudamos os textos para explicar a regra do nick. Ao entrar, o jogo pede que você leia e aceite a versão nova. O seu progresso continua guardado.', raca: 'STEEL', pokemon: 82}
+  ]},
   {id: '2026-12-29.1', data: '2026-12-29', itens: [
     {icone: 'nota', titulo: 'Nota do pokémon corrigida', texto: 'A nota de 0 a 10 agora tem dez cores, uma para cada faixa. E evoluir sempre aumenta a nota em pelo menos 0,1, até o limite de 10.', raca: 'PSYCHIC', pokemon: 65},
     {icone: 'raio', titulo: 'Lendários e míticos com GLITCH', texto: 'Eles são fortes demais para a régua de 0 a 10. Por isso o cartão deles mostra GLITCH e a ficha mostra INESTIMÁVEL, no lugar do número.', raca: 'DRAGON', pokemon: 150},

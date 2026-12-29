@@ -1,2 +1,2 @@
 /* Configuração deste ambiente. Tudo aqui é público: nunca pôr chave secreta. */
-window.POKESHOW={"ambiente": "producao", "versao": "c0538412", "supabaseUrl": "https://lbhnxmdnpeimvlxioskn.supabase.co", "supabaseChavePublicavel": "sb_publishable_vZwg6_92X4aJoK9toMxzCA_2Exe9xI9", "turnstile": "0x4AAAAAAHG2ynWvlhQSr9gI", "google": "74807377882-ce0khqerbfsr6s102vq0nh3oc7ddqtnj.apps.googleusercontent.com"};
+window.POKESHOW={"ambiente": "producao", "versao": "27e99083", "supabaseUrl": "https://lbhnxmdnpeimvlxioskn.supabase.co", "supabaseChavePublicavel": "sb_publishable_vZwg6_92X4aJoK9toMxzCA_2Exe9xI9", "turnstile": "0x4AAAAAAHG2ynWvlhQSr9gI", "google": "74807377882-ce0khqerbfsr6s102vq0nh3oc7ddqtnj.apps.googleusercontent.com"};

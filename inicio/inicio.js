@@ -61,12 +61,17 @@ const ICONES = {
   porta: '<path d="M13 3.5h6.5v17H13M3.5 12H14M10 8l4 4-4 4"/>',
   passo: '<path d="M12 2.5v19M2.5 12h19M9 5.5l3-3 3 3M9 18.5l3 3 3-3M5.5 9l-3 3 3 3M18.5 9l3 3-3 3"/>',
   aviso: '<path d="M12 3.5 22 20.5H2zM12 10v5M12 17.5v.5"/>',
+  nick: '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 20.5c.8-4.5 4-6.5 8.5-6.5s7.7 2 8.5 6.5"/>',
   novo: '<path d="M12 2.5 14.5 9.5 21.5 12l-7 2.5L12 21.5l-2.5-7L2.5 12l7-2.5z"/>'
 };
-const VISTA = 'ps-novidades', ultimaVista = () => { try { return localStorage.getItem(VISTA); } catch { return null; } };
-const marcar = () => { const u = (window.ATUALIZACOES || [])[0]; if (u) try { localStorage.setItem(VISTA, u.id); } catch { /* sem armazenamento: a caixa abre de novo na próxima visita */ } };
-/* o que a pessoa ainda não viu: tudo acima da última vista; quem nunca viu nenhuma recebe só a mais recente */
-function naoVistas() { const l = window.ATUALIZACOES || [], i = l.findIndex(a => a.id === ultimaVista()); return i < 0 ? l.slice(0, 1) : l.slice(0, i); }
+/* a marca de "já viu" é de cada conta: ps-novidades:<nick>. A chave antiga, sem nick, era do navegador: a primeira conta antiga que entrar fica com ela */
+const VISTA = 'ps-novidades', chave = () => { const n = window.Conta?.nick; return n ? VISTA + ':' + n.toLowerCase() : ''; };
+let dono = '', contaNova = false;
+const ultimaVista = () => { try { return localStorage.getItem(chave()); } catch { return null; } };
+const marcar = () => { const u = (window.ATUALIZACOES || [])[0]; if (u && dono) try { localStorage.setItem(dono, u.id); } catch { /* sem armazenamento: a caixa abre de novo na próxima visita */ } };
+function herdar() { try { const v = localStorage.getItem(VISTA); if (v && !contaNova && chave()) { if (!localStorage.getItem(chave())) localStorage.setItem(chave(), v); localStorage.removeItem(VISTA); } } catch { /* sem armazenamento */ } contaNova = false; }
+/* o que a conta ainda não viu: tudo acima da última vista. Conta nova, ou em outro computador, recebe as três mais recentes */
+function naoVistas() { const l = window.ATUALIZACOES || [], i = l.findIndex(a => a.id === ultimaVista()); return l.slice(0, i < 0 ? 3 : i); }
 let caixa = null;
 function mostrar(l) {
   if (!l.length || caixa?.open) return; const D = window.DEX, topo = l[0].itens, quem = [...new Set(topo.map(i => i.pokemon))].filter(n => D.por[n]).slice(0, 5);
@@ -76,9 +81,9 @@ function mostrar(l) {
     caixa.addEventListener('click', e => { if (e.target.closest('[data-x]')) caixa.close(); });
   }
   caixa.innerHTML = `<header style="--env:var(--e-${esc(topo[0].raca)})"><div class="in-cp" aria-hidden="true">${quem.map(n => D.sprite(D.por[n])).join('')}</div><button class="b off sq" data-x aria-label="Fechar">✕</button></header>
-    <div class="in-cr" tabindex="0" role="region" aria-labelledby="in-ct"><h2 id="in-ct">O que mudou no PokeShow</h2>${l.map(a => `<h3>Atualização de <time datetime="${esc(a.data)}">${dia(a.data)}</time></h3><ul>${a.itens.map(i => `<li style="--c:${D.tipos[i.raca]?.[1] || '#ffc85c'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[i.icone] || ICONES.novo}</svg><div><strong>${esc(i.titulo)}</strong><p>${esc(i.texto)}</p></div></li>`).join('')}</ul>`).join('')}</div>
+    <div class="in-cr" tabindex="0" role="region" aria-labelledby="in-ct"><h2 id="in-ct">O que mudou no PokeShow</h2>${l.map((a, n) => `${l[n - 1]?.data === a.data ? '' : `<h3>Atualização de <time datetime="${esc(a.data)}">${dia(a.data)}</time></h3>`}<ul>${a.itens.map(i => `<li style="--c:${D.tipos[i.raca]?.[1] || '#ffc85c'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[i.icone] || ICONES.novo}</svg><div><strong>${esc(i.titulo)}</strong><p>${esc(i.texto)}</p></div></li>`).join('')}</ul>`).join('')}</div>
     <footer><button class="b ouro" data-x autofocus>Entendi, vamos jogar</button></footer>`;
-  caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
+  dono = chave(); caixa.showModal(); caixa.querySelector('.in-cr').scrollTop = 0;
 }
 /* espera a pessoa entrar, a Pokedex carregar e qualquer outra janela fechar */
 let espera = 0;
@@ -89,10 +94,10 @@ function vigiar() {
   }, 400);
 }
 addEventListener('conta', () => {
-  const e = window.Conta?.estado; if (e === 'dentro') vigiar(); else if (caixa?.open && e === 'fora') caixa.close();
-  if (e === 'perfil' && /cadastro/i.test(document.getElementById('conta-botao')?.textContent)) marcar();   // conta nova: para ela nada é novidade
+  const e = window.Conta?.estado; if (e === 'dentro') { herdar(); vigiar(); } else if (caixa?.open && e === 'fora') { dono = ''; caixa.close(); }   // saiu sem fechar: não conta como vista
+  if (e === 'perfil') contaNova = /cadastro/i.test(document.getElementById('conta-botao')?.textContent);   // "Terminar cadastro": não herda a marca de outra conta
 });
 document.addEventListener('click', e => { if (e.target.closest?.('[data-nov]')) mostrar((window.ATUALIZACOES || []).slice(0, 5)); });
-if (window.Conta?.estado === 'dentro') vigiar();
+if (window.Conta?.estado === 'dentro') { herdar(); vigiar(); }
 window.Inicio = {abrir, faixa};
 })();

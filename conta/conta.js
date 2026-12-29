@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-29.2', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-29.3', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
@@ -77,12 +77,15 @@ function senhaNova() {
   form('#ct-f', async d => { certo(await sb.auth.updateUser({password: d.get('senha')})); trocandoSenha = false; certo(await sb.auth.signOut({scope: 'others'})); diz('Senha trocada. Os outros aparelhos foram desconectados.', true); if (!nick) await comConta(); });
 }
 function criarPerfil() {
-  pinta('perfil', 'Falta só o seu perfil', `<form id="ct-f">${campo('nick', 'Nick no jogo', 'text', 'pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocomplete="nickname" title="De 3 a 16 letras sem acento, números ou _"')}<small>De 3 a 16 letras sem acento, números ou _. Não use seu nome completo.</small>
+  pinta('perfil', 'Falta só o seu perfil', `<form id="ct-f">${campo('nick', 'Nick no jogo', 'text', 'pattern="[A-Za-z0-9_]{3,16}" maxlength="16" autocomplete="nickname" title="De 3 a 16 letras sem acento, números ou _"')}<small>De 3 a 16 letras sem acento, números ou _. Não use seu nome completo. <b>Escolha com calma: depois de criado, o nick não pode ser trocado.</b></small>
     ${campo('nascimento', 'Data de nascimento', 'date', `min="1900-01-01" max="${new Date().toISOString().slice(0, 10)}" autocomplete="bday"`)}<small>Serve só para conferir a idade. Não guardamos a data.</small>
     <label class="ct-k"><input type="checkbox" name="priv" required><span>Li a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label><label class="ct-k"><input type="checkbox" name="termos" required><span>Aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></span></label>
     <button class="b ouro" type="submit">Criar perfil e jogar</button></form><div class="ct-l"><button data-sair>Sair desta conta</button></div><p class="ct-n">Sem perfil, este login é apagado em cerca de um dia.</p>`);
   jan.querySelector('[data-sair]').onclick = sair;
-  form('#ct-f', async d => { certo(await sb.rpc('criar_perfil', {p_nick: d.get('nick').trim(), p_nascimento: d.get('nascimento'), p_privacidade: DOC, p_termos: DOC})); jan.close(); await comConta(); });
+  let visto = '';   // o primeiro clique mostra o nick; o segundo confirma
+  const ok = jan.querySelector('#ct-f [type=submit]'), rotulo = ok.textContent; jan.querySelector('[name=nick]').oninput = () => { visto = ''; ok.textContent = rotulo; diz(''); };
+  form('#ct-f', async d => { const n = d.get('nick').trim(); if (visto !== n) { visto = n; ok.textContent = `Confirmar o nick ${n}`; diz(`Seu nick será ${n}. Ele não pode ser trocado depois. Se estiver certo, clique em confirmar.`); return; }
+    certo(await sb.rpc('criar_perfil', {p_nick: n, p_nascimento: d.get('nascimento'), p_privacidade: DOC, p_termos: DOC})); jan.close(); await comConta(); });
 }
 const EXCLUI = `<details><summary>Excluir minha conta</summary><p>Apaga na hora o login, os pokémons, os itens e o ouro. Não tem volta. Por segurança, é preciso ter entrado na conta há menos de 15 minutos.</p><form id="ct-e">${campo('c', 'Digite EXCLUIR para confirmar', 'text', 'autocomplete="off" pattern="EXCLUIR"')}<button class="b off" type="submit">Excluir para sempre</button></form></details>`;
 /* botões que toda conta tem: baixar os dados, sair e excluir */
@@ -93,11 +96,9 @@ function direitos() {
 }
 function minha() {
   pinta('minha', esc(nick), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
-    <form id="ct-f">${campo('nick', 'Trocar o nick', 'text', `pattern="[A-Za-z0-9_]{3,16}" maxlength="16" value="${esc(nick)}"`)}<button class="b" type="submit">Trocar</button></form>
     <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>
     ${EXCLUI}<p class="ct-n">${docs}</p>`);
   direitos();
-  form('#ct-f', async d => { const n = d.get('nick').trim(); certo(await sb.rpc('trocar_nick', {p_nick: n})); nick = n; botao(); jan.querySelector('#ct-t').textContent = n; diz('Nick trocado.', true); });
 }
 /* texto novo: quem já tinha conta aceita antes de continuar; quem não quer pode levar os dados ou excluir a conta */
 function aceitar() {
