@@ -156,13 +156,16 @@ function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.
 /* ---------- Saiu versão nova: a hunt nunca para ----------
    O servidor continua aceitando esta página por alguns dias, com o motor dela, e avisa em "velha". A janela só informa; o jogo segue atrás. */
 const temNova = async () => { try { const meu = document.querySelector('script[src^="ambiente.js"]')?.src.split('?v=')[1], h = await (await fetch(base, {cache: 'no-store'})).text(), v = h.match(/src="ambiente\.js\?v=(\w+)"/)?.[1]; return !!meu && !!v && v !== meu; } catch (e) { return false; } };
-function avisarNova() {
+function avisarNova(prazo) {              // prazo: o servidor já tem outro motor, e esta página vai se atualizar sozinha
   if (nova) return; nova = true; botao();
   const abre = () => { if (document.querySelector('dialog[open]')) { setTimeout(abre, 3000); return; }   // espera a pessoa terminar o que está fazendo
-    pinta('nova', 'Tem versão nova do PokeShow', '<p>A sua hunt continua rodando aqui atrás, e o progresso continua sendo guardado.</p><p>Atualize quando quiser: a caçada segue de onde estiver. Se você estiver longe, pode deixar assim, porque o jogo se atualiza sozinho mais tarde.</p><div class="ct-b"><button class="b ouro" id="ct-aq">Atualizar agora</button><button class="b" id="ct-dp">Continuar jogando</button></div>');
+    pinta('nova', 'Tem versão nova do PokeShow', '<p>A sua hunt continua rodando aqui atrás, e o progresso continua sendo guardado.</p><p>Atualize quando quiser: a caçada segue de onde estiver. ' + (prazo ? 'Se você estiver longe, pode deixar assim, porque o jogo se atualiza sozinho mais tarde.' : 'Se preferir, pode deixar para depois.') + '</p><div class="ct-b"><button class="b ouro" id="ct-aq">Atualizar agora</button><button class="b" id="ct-dp">Continuar jogando</button></div>');
     jan.querySelector('#ct-aq').focus(); jan.querySelector('#ct-dp').onclick = () => jan.close(); jan.querySelector('#ct-aq').onclick = ev => { ev.currentTarget.disabled = true; diz('Guardando a caçada e atualizando…', true); atualizar(); }; };
   abre();
 }
+/* mudança só de tela não passa pelo servidor do jogo: a página pergunta de tempos em tempos, pelo ambiente.js, que é pequeno. Um minuto depois confere na página inteira, porque logo após publicar o site pode responder com a versão anterior */
+const outra = async () => { try { const v = (await (await fetch(new URL('ambiente.js', base), {cache: 'no-store'})).text()).match(/"versao": "(\w+)"/)?.[1]; return !!v && !!CFG.versao && v !== CFG.versao; } catch (e) { return false; } };
+setInterval(async () => { if (nova || !ligado || !await outra()) return; setTimeout(async () => { if (!nova && ligado && await outra() && await temNova()) avisarNova(); }, 60000); }, 300000);
 /* guarda o que falta e abre a versão nova */
 async function atualizar() { if (!await temNova()) { setTimeout(atualizar, 30000); return; } await Promise.race([enviar(), new Promise(f => setTimeout(f, 6000))]); location.reload(); }
 /* o servidor não aceita mais esta página: troca sozinha assim que a versão nova estiver no ar */
@@ -179,7 +182,7 @@ function enviar(fim) {
   const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
     L.versao = r.versao; if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
-    if (r.velha && ligado === L) { avisarNova(); if (r.velha.resta < 600000 && !L.pend.length) atualizar(); }   // no fim do prazo troca sozinha, logo depois de guardar
+    if (r.velha && ligado === L) { avisarNova(true); if (r.velha.resta < 600000 && !L.pend.length) atualizar(); }   // no fim do prazo troca sozinha, logo depois de guardar
   }).catch(async e => {
     if (ligado !== L) return; if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') renovar();
     else if (['desatualizado', 'invalido', 'tempo'].includes(e.cod)) await carregar().catch(x => x.cod === 'suspensa' ? suspensa(x.message) : x.cod === 'pagina_velha' ? renovar() : mostra('Sem conexão. Vamos tentar de novo.')); else if (e.cod === 'http401' || e.cod === 'login') { mostra('Entre de novo para guardar o progresso.'); sb.auth.getSession(); } else mostra('Sem conexão. O progresso será guardado quando ela voltar.');
