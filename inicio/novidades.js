@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.6', data: '2026-12-29', itens: [
+    {icone: 'carrinho', titulo: 'Confirme antes de comprar', texto: 'O Market agora mostra quantas unidades você já tem, quanto ouro a compra gasta e com quanto você fica. Nada é comprado sem você confirmar.', raca: 'NORMAL', pokemon: 52}
+  ]},
   {id: '2026-12-29.5', data: '2026-12-29', itens: [
     {icone: 'raio', titulo: 'Golpes sempre visíveis', texto: 'Em alguns computadores, os golpes e os números de dano ficavam escondidos na hunt e no PvP. Agora eles aparecem para todo mundo. Se o jogo ficar lento, desligue os efeitos em Automações.', raca: 'ELECTRIC', pokemon: 25}
   ]},

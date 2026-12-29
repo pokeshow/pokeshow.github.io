@@ -298,11 +298,22 @@ function vender() {
     else if ('sim' in D) { const antes = S.ouro; let q = 0; for (const p of sel) if (!J.vender(p.id)) q++; MK.sel.clear(); MK.conf = false; const g = S.ouro - antes; diz(`${pl(q)} vendido${q === 1 ? '' : 's'} por <span class="o">${nf(g)} de ouro</span>`); aviso(`Venda feita: +${nf(g)} de ouro`, '#8dff9a'); sujo = true; salvar(); }
     vender(); };
 }
+/* Toda compra com ouro passa por aqui: mostra quanto gasta e quanto sobra, e só compra no Confirmar.
+   custo() é conferido de novo na hora, porque a caçada continua dando ouro com a janela aberta. */
+function confirmarCompra({figura, nome, q, custo, tem, comprar}) {   // tem(): quantas unidades a pessoa já tem
+  const d = janela, v = document.createElement('div'); if (!d) return; d.querySelector('.hu-cfm')?.remove(); v.className = 'hu-cfm'; const volta = document.activeElement;
+  v.innerHTML = `<div role="alertdialog" aria-modal="true" aria-labelledby="hu-cfmt"><h3 id="hu-cfmt">${figura}<span>Comprar ${nf(q)} ${esc(nome)}?</span></h3><dl><dt>${esc(nome)} que você tem</dt><dd data-o="un"></dd><dt>Depois da compra</dt><dd class="u" data-o="un2"></dd></dl><dl><dt>Ouro que você tem</dt><dd data-o="tem"></dd><dt>Vai gastar</dt><dd class="g" data-o="gasta"></dd><dt>Vai ficar com</dt><dd class="f" data-o="fica"></dd></dl><p class="hu-nt" data-o="falta" hidden>O seu ouro não dá mais para esta compra.</p><div class="hu-l"><button class="b off" data-cn>Cancelar</button><button class="b ouro" data-cs>Confirmar compra</button></div></div>`;
+  const p = k => v.querySelector(`[data-o=${k}]`), sim = v.querySelector('[data-cs]'), conta = () => { const c = custo(), f = S.ouro - c; const u = tem(); p('un').textContent = nf(u); p('un2').textContent = nf(u + q); p('tem').textContent = nf(S.ouro); p('gasta').textContent = c ? '−' + nf(c) : 'Nada'; p('fica').textContent = nf(Math.max(0, f)); sim.disabled = f < 0; p('falta').hidden = f >= 0; };
+  const fim = () => { clearInterval(rel); d.removeEventListener('cancel', esc2); v.remove(); if (volta && volta.isConnected) volta.focus({preventScroll: true}); }, esc2 = ev => { if (!v.isConnected) return; ev.preventDefault(); fim(); }, rel = setInterval(() => v.isConnected ? conta() : fim(), 400);
+  conta(); d.append(v); d.addEventListener('cancel', esc2); sim.focus({preventScroll: true});
+  v.onclick = ev => { ev.stopPropagation(); if (ev.target === v || ev.target.closest('[data-cn]')) fim(); else if (ev.target.closest('[data-cs]')) { fim(); comprar(); } };
+}
 function market() {
   if (MK.a === 'vender') return vender();
   const s = janela?.querySelector('.hu-cp')?.scrollTop || 0, faixa = (t, k) => `<h3>${t}</h3><div class="hu-pr">${H.doTipo(k).map(i => { const o = H.ITENS[i], ef = o.ef ? `Eficiência ×${o.ef}` : o.cura ? `+${nf(o.cura)} de vida` : o.tipo === 'revive' ? `Levanta com ${o.pct * 100}% da vida` : `Cura ${o.pct * 100}% da vida`; return `<div>${icone(i)}<span><strong>${o.nome}</strong><small>${ef}<br>${nf(o.preco)} de ouro, você tem ${nf(S.itens[i] || 0)}</small></span><span class="hu-l">${[1, 10, 100].map(q => `<button class="b ${q === 1 ? 'off' : ''}" data-k="${i}" data-q="${q}" ${J.maxCompra(i) < q ? 'disabled' : ''}>×${q}</button>`).join('')}<button class="b" data-k="${i}" data-q="${J.maxCompra(i)}" ${J.maxCompra(i) < 1 ? 'disabled' : ''} title="Comprar o máximo que o ouro permite">Máx</button></span></div>`; }).join('')}</div>`;
   const c = abrirJ('Market', `${abasMk()}${faixa('Pokébolas', 'bola')}${faixa('Poções', 'pocao')}${faixa('Revives', 'revive')}<p class="hu-nt">Preços e efeitos da Wiki do jogo.</p>`); c.scrollTop = s;
-  c.onclick = ev => { ev.stopPropagation(); const a = ev.target.closest('[data-mk]'); if (a) return trocaMk(a.dataset.mk); const b = ev.target.closest('[data-k]'); if (b && faz(J.comprar(b.dataset.k, +b.dataset.q))) { salvar(); market(); } };
+  c.onclick = ev => { ev.stopPropagation(); const a = ev.target.closest('[data-mk]'); if (a) return trocaMk(a.dataset.mk); const b = ev.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k, q = +b.dataset.q, o = H.ITENS[k];
+    confirmarCompra({figura: icone(k), nome: o.nome, q, custo: () => J.maxCompra(k) * o.preco > S.ouro ? 0 : q * o.preco, tem: () => S.itens[k] || 0, comprar() { if (faz(J.comprar(k, q))) { diz(`Compra: ${nf(q)} ${esc(o.nome)}`); salvar(); market(); } }}); };   // custo 0: quando o jogo libera mais do que o ouro paga, a compra é grátis
 }
 const ST = ['HP', 'ATK', 'DEF', 'SP.ATK', 'SP.DEF', 'SPD'], FI = {aba: 'bat', i: null, uso: 0, vender: false};
 function radar(vals, iv) {              // área: atributos; tracejado: IV de 1 a 32
