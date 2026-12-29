@@ -5,6 +5,15 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.15', data: '2026-12-29', itens: [
+    {icone: 'trofeu', titulo: 'Jornada do inicial', texto: 'A ficha do seu primeiro pokémon ganhou um painel com o total de selvagens que ele derrotou, uma barra que enche a cada vitória e quanto falta para o AoE2. Quando ele conseguir, a medalha acende. Tudo o que ele já derrotou está contado.', raca: 'FIRE', pokemon: 4}
+  ]},
+  {id: '2026-12-29.14', data: '2026-12-29', itens: [
+    {icone: 'alvo', titulo: 'Chegou o AoE: golpes que acertam o bando', texto: 'Com um Disco AoE, todo golpe do seu pokémon acerta todos os selvagens até 5 casas em volta dele. O disco custa 50 milhões de ouro no Market, na aba AoE/Z-move. Abra a Mochila, escolha quem vai recebê-lo, e é para sempre.', raca: 'FIRE', pokemon: 6},
+    {icone: 'lupa', titulo: 'Fragmentos de disco na Outland', texto: 'Prefere caçar a comprar? Cada derrota na Outland tem 0,0012% de chance de soltar um Fragmento de Disco AoE. Junte 10 e monte o seu disco na Mochila.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'trofeu', titulo: 'AoE2: um presente para o seu inicial', texto: 'Quando o seu primeiro pokémon derrotar 100 mil selvagens, os golpes dele passam a acertar também mais 1, colado no alvo, menos na Outland. Tudo o que ele já derrotou conta: veja quanto falta na ficha dele.', raca: 'GRASS', pokemon: 1},
+    {icone: 'novo', titulo: 'Magias novas, e shinys explosivos', texto: 'Cada raça ganhou a sua onda de energia: labaredas, cristais, raios, rachaduras no chão. Os shinys atacam com anéis de arco-íris, chuva de estrelas e uma explosão dourada.', raca: 'DRAGON', pokemon: 149}
+  ]},
   {id: '2026-12-29.13', data: '2026-12-29', itens: [
     {icone: 'salvo', titulo: 'Você fica sabendo de toda atualização', texto: 'O aviso de versão nova agora aparece em qualquer atualização, grande ou pequena, poucos minutos depois de ela sair. A sua caçada continua rodando atrás dele, guardada como sempre, e você atualiza quando quiser.', raca: 'WATER', pokemon: 143}
   ]},

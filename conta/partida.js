@@ -4,8 +4,8 @@
 'use strict';
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
-const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2, usarBici: 1, comprarBici: 1};
-const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
+const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, montarDisco: 0};
+const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir', 'aplicarAoe']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
 function conferirAcao(nome, a) {

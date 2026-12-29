@@ -9,7 +9,7 @@ function paraBanco(S, foto) {
   // ordem no Depot: sempre crescente, para voltar do banco na mesma ordem em que o motor deixou
   let teto = 0, ant = 0; for (const p of S.depot) teto = Math.max(teto, p.ord || 0); for (const p of S.depot) { if (!(p.ord > ant)) p.ord = ++teto; ant = p.ord; if (ant > teto) teto = ant; }
   const lider = Math.max(0, S.time.findIndex(p => p.id === S.lider));
-  const linha = (p, i) => ({id: p.id, n: p.n, xp: mil(p.xp), iv: p.iv, ref: p.ref, q: p.q, pot: p.pot, shiny: !!p.shiny, ini: !!p.ini, vb: Math.round(p.vb), hp: p.hp >= CHEIA ? null : Math.round(p.hp), ab: p.ab, col: p.col ?? null, ordem: i == null ? p.ord : null,
+  const linha = (p, i) => ({id: p.id, n: p.n, xp: mil(p.xp), iv: p.iv, ref: p.ref, q: p.q, pot: p.pot, shiny: !!p.shiny, ini: !!p.ini, vb: Math.round(p.vb), hp: p.hp >= CHEIA ? null : Math.round(p.hp), ab: p.ab, aoe: !!p.aoe, col: p.col ?? null, ordem: i == null ? p.ord : null,
     vaga: i, papel: i == null ? null : ((i === S.ativo ? 'ativo' : '') + (i === S.ativo && i === lider ? '_' : '') + (i === lider ? 'lider' : '')) || null});
   const todos = [...S.time.map(linha), ...S.depot.map(p => linha(p, null))], pk = {}, muda = [];
   for (const l of todos) { const t = JSON.stringify(l); pk[l.id] = t; if (foto.pk[l.id] !== t) muda.push(l); }
@@ -20,7 +20,7 @@ function paraBanco(S, foto) {
 }
 function doBanco(r) {
   const p = r.progresso, S = {v: 1, xp: +p.xp, ouro: +p.ouro, time: [], ativo: 0, lider: null, depot: [], itens: {}, pedras: {}, dex: {}, auto: p.auto, pastas: p.pastas, hunt: p.hunt, ultima: p.ultima, sessao: p.sessao};
-  for (const l of r.pokemons) { const x = {id: l.id, n: l.n, xp: +l.xp, iv: l.iv, ref: l.ref, q: +l.q, pot: l.pot, shiny: l.shiny, ini: l.ini, vb: l.vb, hp: l.hp == null ? CHEIA : +l.hp, cd: {}, ab: +l.ab, col: l.col}; if (l.ordem != null) x.ord = +l.ordem;
+  for (const l of r.pokemons) { const x = {id: l.id, n: l.n, xp: +l.xp, iv: l.iv, ref: l.ref, q: +l.q, pot: l.pot, shiny: l.shiny, ini: l.ini, vb: l.vb, hp: l.hp == null ? CHEIA : +l.hp, cd: {}, ab: +l.ab, col: l.col}; if (l.aoe) x.aoe = true; if (l.ordem != null) x.ord = +l.ordem;
     if (l.vaga == null) S.depot.push(x); else { if (/^ativo/.test(l.papel)) S.ativo = S.time.length; if (/lider$/.test(l.papel)) S.lider = l.id; S.time.push(x); } }
   for (const k in r.itens) if (k.startsWith('pedra:')) S.pedras[k.slice(6)] = r.itens[k]; else S.itens[k] = r.itens[k];
   for (const k in r.dex) S.dex[k] = r.dex[k].map(Number);
