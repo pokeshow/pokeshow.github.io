@@ -115,3 +115,4 @@ svg.hu-ic{width:20px;height:20px;max-width:none;margin:0;flex:none;fill:none;str
 /* Bicicletas, na Mochila e no Market */
 .hu-bk{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.hu-bk article{display:grid;gap:7px;align-content:start;justify-items:center;text-align:center;background:var(--well);border:2px solid color-mix(in srgb,var(--k) 45%,transparent);border-radius:12px;padding:14px 10px}.hu-bk article.at{border-color:var(--k);box-shadow:0 0 0 2px var(--k)}.hu-bk .hu-i{width:88px;height:62px}.hu-bk strong{color:var(--k);font-size:17px}.hu-bk small{color:var(--dim);font-size:13px}.hu-bk .b{width:100%;padding:0 6px;font-size:14px}
 .hu-dr .hu-i{width:24px;height:20px}
+.hu-dia{display:grid;gap:6px;justify-items:start}.com-janela .hu-dia{justify-items:end}.hu-dia .hu-i{width:26px;height:18px}

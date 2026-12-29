@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.8', data: '2026-12-29', itens: [
+    {icone: 'bicicleta', titulo: 'Bicicletas mais rápidas', texto: 'De bicicleta, o seu pokémon agora vai direto até o próximo selvagem, sem parar no caminho. Cada raridade anda mais rápido que a anterior: corrigimos as que estavam mais lentas do que deviam. Riscos de vento e um selo no mapa mostram a bicicleta em uso.', raca: 'FLYING', pokemon: 18}
+  ]},
   {id: '2026-12-29.7', data: '2026-12-29', itens: [
     {icone: 'bicicleta', titulo: 'Chegaram as bicicletas', texto: 'Com uma bicicleta, o seu pokémon e o seu treinador andam bem mais rápido na hunt. No Market há quatro para comprar com ouro: Comum (300 mil), Incomum (1 milhão), Rara (5 milhões) e Mítica (25 milhões).', raca: 'FLYING', pokemon: 18},
     {icone: 'trofeu', titulo: 'Bicicleta Lendária: só caçando', texto: 'A mais rápida do jogo não está à venda. Ela pode cair em todas as hunts acima do nível 100, com 0,005% de chance a cada pokémon derrotado, ou 1 a cada 20 mil em média.', raca: 'DRAGON', pokemon: 149}

@@ -170,7 +170,7 @@ class Jogo {
     if (!m && basicoOk) { const t = e.tipos.find(k => M.mult(k, alvoE.tipos) > 0); if (t) f('Investida', 30, true, t, 0, true); }
     return m;
   }
-  passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur; }
+  passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur + (u.anda > -DT && u.anda < 0 ? u.anda : 0); }   // quem anda sem parar leva a sobra do tique para o passo seguinte: sem isso, 270 ms virariam 300
   tick() {
     const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT;
     if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
@@ -194,7 +194,7 @@ class Jogo {
     if (!alvo || eu.anda > 0) return;
     if (!perto(alvo)) {
       if (eu.folga > 0) return; const c = this.caminho(eu, alvo); if (!c) return;
-      if (eu.passos-- <= 0) { const {cada, dura} = PAUSA; eu.passos = cada[0] + Math.floor(r() * (cada[1] - cada[0] + 1)); eu.folga = (dura[0] + r() * (dura[1] - dura[0])) * this.ritmo; return; }   // para um pouco, olha em volta e segue
+      if (!this.bici && eu.passos-- <= 0) { const {cada, dura} = PAUSA; eu.passos = cada[0] + Math.floor(r() * (cada[1] - cada[0] + 1)); eu.folga = dura[0] + r() * (dura[1] - dura[0]); return; }   // a pé, para um pouco, olha em volta e segue; de bicicleta, vai direto
       this.rastro.push([eu.x, eu.y]); this.passo(eu, c[0], c[1], PASSO * this.ritmo); return;
     }
     eu.folga = 0;
