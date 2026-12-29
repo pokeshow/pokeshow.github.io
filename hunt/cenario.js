@@ -210,9 +210,24 @@ function treinador(dir, q) {
     f('#e0454c', () => { g.arc(48, 31, 25, Math.PI, 0); g.quadraticCurveTo(48, 38, 23, 31); }); if (dir === 0) f('#fff', () => g.ellipse(48, 31, 21, 6, 0, 0, TAU)); if (lado) f('#fff', () => g.ellipse(70, 32, 14, 5, .1, 0, TAU)); if (dir !== 1) f('#fff', () => g.ellipse(lado ? 56 : 48, 19, 7, 6, 0, 0, TAU));
   });
 }
+/* o mesmo treinador, pedalando; cor é a da raridade da bicicleta */
+function ciclista(dir, q, cor) {
+  return bonecos['b' + dir + ',' + q + cor] ??= tela(96, 112, g => {
+    const O = '#20121c', lado = dir > 1, risco = (l, w, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); l.forEach((p, i) => i && p ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }, tubo = l => { risco(l, 8, O); risco(l, 4.5, cor); };
+    g.lineCap = g.lineJoin = 'round'; g.drawImage(treinador(dir, q), 6, 0, 84, 98); if (dir === 3) { g.translate(96, 0); g.scale(-1, 1); }
+    if (lado) {
+      for (const x of [20, 76]) { g.lineWidth = 7; g.strokeStyle = O; g.beginPath(); g.arc(x, 94, 13, 0, TAU); g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#d9dce6'; g.stroke(); for (let i = 0; i < 3; i++) { const a = i * 1.047 + (q ? .5 : 0); g.lineWidth = 1.2; g.strokeStyle = '#d9dce6aa'; g.beginPath(); g.moveTo(x - 11 * Math.cos(a), 94 - 11 * Math.sin(a)); g.lineTo(x + 11 * Math.cos(a), 94 + 11 * Math.sin(a)); g.stroke(); } }
+      tubo([[20, 94], [38, 76], [66, 76], [46, 95], [20, 94]]); tubo([[38, 76], [46, 95]]); tubo([[76, 94], [66, 66]]); risco([[62, 66], [73, 63]], 6, O); risco([[31, 74], [43, 74]], 7, O);
+      const a = q ? 2.4 : -.7, px = 7 * Math.cos(a), py = 7 * Math.sin(a); risco([[46 - px, 95 - py], [46 + px, 95 + py]], 4, O); g.fillStyle = '#fff'; g.beginPath(); g.arc(46, 95, 3, 0, TAU); g.fill();
+    } else {
+      g.fillStyle = '#d9dce6'; g.strokeStyle = O; g.lineWidth = 4; g.beginPath(); g.roundRect(43, 78, 10, 32, 5); g.fill(); g.stroke(); tubo([[48, 92], [48, 70]]); tubo([[26, 69], [70, 69]]); risco([[23, 69], [30, 69]], 8, O); risco([[66, 69], [73, 69]], 8, O);
+      if (!dir) { g.fillStyle = '#ffe9a0'; g.strokeStyle = O; g.lineWidth = 3; g.beginPath(); g.arc(48, 76, 6, 0, TAU); g.fill(); g.stroke(); }
+    }
+  });
+}
 const bola = {poke: ['#ee4b50', '#ee4b50'], great: ['#3f7ff0', '#ee4b50'], super: ['#3fae5c', '#ffd24a'], ultra: ['#2c2a34', '#ffd24a']};
 function pokebola(g, x, y, r, tipo, giro, brilha) {
   g.save(); g.translate(x, y); g.rotate(giro || 0); el(g, '#1a0e14', 0, 0, r, r); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, r * .86, 0, Math.PI); g.fill(); g.fillStyle = bola[tipo][0]; g.beginPath(); g.arc(0, 0, r * .86, Math.PI, 0); g.fill(); if (tipo !== 'poke') { g.fillStyle = bola[tipo][1]; g.fillRect(-r * .62, -r * .6, r * .24, r * .45); g.fillRect(r * .38, -r * .6, r * .24, r * .45); } g.fillStyle = '#1a0e14'; g.fillRect(-r * .9, -r * .1, r * 1.8, r * .2); el(g, '#1a0e14', 0, 0, r * .32, r * .32); el(g, brilha ? '#ffe45a' : '#fff', 0, 0, r * .19, r * .19); g.restore();
 }
-window.HuntCenario = {C, montar, animar, centro, ambiente, hora, fase, ceu, iluminar, ACESO, treinador, pokebola, cor: t => B[t].c};
+window.HuntCenario = {C, montar, animar, centro, ambiente, hora, fase, ceu, iluminar, ACESO, treinador, ciclista, pokebola, cor: t => B[t].c};
 })();

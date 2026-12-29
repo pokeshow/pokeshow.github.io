@@ -11,10 +11,13 @@ const SUPOSTO = {
   VOLTA: 5000, POCAO: 1000                              // "alguns segundos" e o intervalo entre poções
 };
 const LARG = 44, ALT = 28, DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, TIME = 7, DEPOT = 5000;
-/* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). A bicicleta vai encurtar isso.
+/* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). A bicicleta em uso encurta isso.
    Jogo.ritmo é quanto cada passo leva comparado a andar a pé: 1 a pé, ou um dos valores da Wiki em BICICLETAS. Não muda golpe, dano nem espera entre ondas. */
 const PASSO = 600, PASSO_TREINADOR = 650, PAUSA = {cada: [4, 8], dura: [700, 1500]};
-const BICICLETAS = {Comum: .5, Incomum: .45, Rara: .38, Mítica: .33, Lendária: .29};
+/* ritmo e vel (em %) são da Wiki. Preço em ouro e chance são decisão do dono do projeto (29/12/2026): a Lendária não se compra, cai em 0,005% das derrotas nas hunts acima do nível 100. Na Wiki ela é fabricada com fragmentos da Outland, o que ainda não existe aqui.
+   Quem tem uma bicicleta guarda em S.itens com a chave 'bici:<id>'. A que está em uso é Jogo.bici, e trocar tem espera de 20 segundos (decisão do dono do projeto; na Wiki são 5 minutos). */
+const BICICLETAS = {comum: {nome: 'Comum', ritmo: .5, vel: 100, preco: 3e5}, incomum: {nome: 'Incomum', ritmo: .45, vel: 120, preco: 1e6}, rara: {nome: 'Rara', ritmo: .38, vel: 160, preco: 5e6}, mitica: {nome: 'Mítica', ritmo: .33, vel: 200, preco: 25e6}, lendaria: {nome: 'Lendária', ritmo: .29, vel: 250, chance: .00005, acima: 100}};
+const ESPERA_BICI = 20000, kb = r => 'bici:' + r, ehBici = r => typeof r === 'string' && Object.hasOwn(BICICLETAS, r);
 const VANT = {0: 0, .25: .167, .5: .333, 1: 1, 2: 2.5, 4: 5.5};
 const INICIAIS = [1, 4, 7, 25, 133, 10, 23, 27, 66, 63, 74, 92, 147, 35, 124];   // Kanto, um por raça (escolha do dono do projeto)
 const INICIAL = {nivel: 1, iv: 27, q: 1.6, pot: 2};                               // configuração do jogo, informada pelo dono do projeto
@@ -83,6 +86,7 @@ function limpar(cat, s) {               // nada guardado no navegador entra no j
   const time = s.time.map(pk).filter(Boolean).slice(0, TIME); if (!time.length) return null;
   const li = s.time.filter(p => p && cat.por[p.n]).findIndex(p => p.id === s.lider), r = {v: 1, lider: (time[li] || time[0]).id, xp: num(s.xp, 0, 1e18, 0), ouro: int(s.ouro, 0, 1e15, 0), time, ativo: int(s.ativo, 0, time.length - 1, 0), depot: (Array.isArray(s.depot) ? s.depot : []).map(pk).filter(Boolean).slice(0, DEPOT * 2), pastas, itens: {}, pedras: {}, dex: {}, hunt: null, ultima: cat.porHunt[s.ultima] ? +s.ultima : null, sessao: sessao()};
   for (const k in ITENS) { const q = int(s.itens?.[k], 0, 1e9, 0); if (q) r.itens[k] = q; }
+  for (const b in BICICLETAS) if (s.itens?.[kb(b)] > 0) r.itens[kb(b)] = 1;
   for (const k of new Set(Object.values(PEDRA))) { const q = int(s.pedras?.[k], 0, 1e9, 0); if (q) r.pedras[k] = q; }
   for (const k in (s.dex || {})) if (cat.por[k]) r.dex[k] = [int(s.dex[k]?.[0], 0, 1e12, 0), int(s.dex[k]?.[1], 0, 1e12, 0)];
   for (const k in r.sessao) r.sessao[k] = num(s.sessao?.[k], 0, 1e18, 0);
@@ -109,11 +113,22 @@ function terreno(n) {
 
 /* ---------- O jogo ---------- */
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.ritmo = 1; this.fila = []; this.quedasSeguidas = 0; this.relogio = 0; this.bonus = []; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.fila = []; this.quedasSeguidas = 0; this.relogio = 0; this.bonus = []; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
   st(p) { const nv = nivel(p.xp), k = p.n + ':' + nv + ':' + p.ref; if (p._k !== k) { const e = this.cat.por[p.n]; const s = M.stats(e, p, nv); Object.defineProperty(p, '_k', {value: k, writable: true, configurable: true, enumerable: false}); Object.defineProperty(p, '_s', {value: {nv, s, max: M.hpCombate(s[0]), des: 1 - M.desconto(e, p.iv[5]) / 100}, writable: true, configurable: true, enumerable: false}); } const r = p._s; if (p.hp > r.max) p.hp = r.max; return r; }
+  get ritmo() { return this.bici ? BICICLETAS[this.bici].ritmo : 1; }
+  usarBici(r) {                         // null guarda a que está em uso; só uma vale por vez, e trocar tem espera
+    r = r || ''; if (r && !(ehBici(r) && this.S.itens[kb(r)] > 0)) return 'Você não tem essa bicicleta.'; if (r === this.bici) return '';
+    const f = Math.ceil(this.esperaBici / 1000); if (f > 0) return `Espere ${f >= 60 ? Math.floor(f / 60) + ' min ' : ''}${f % 60} s para trocar de bicicleta.`;
+    this.bici = r; this.esperaBici = ESPERA_BICI; this.emit({k: 'bici', r}); return '';
+  }
+  comprarBici(r) {                      // uma de cada; a primeira já sai em uso
+    const S = this.S, b = ehBici(r) && BICICLETAS[r]; if (!b) return 'Essa bicicleta não existe.'; if (!b.preco) return 'Essa bicicleta não está à venda.'; if (S.itens[kb(r)] > 0) return 'Você já tem essa bicicleta.'; if (S.ouro < b.preco) return 'Ouro insuficiente.';
+    S.ouro -= b.preco; this.ganharBici(r); return '';
+  }
+  ganharBici(r) { this.S.itens[kb(r)] = 1; if (!this.bici && this.esperaBici <= 0) this.usarBici(r); }
   get novato() { return this.nivelT < SUPOSTO.NOVATO.ate; }
   get p() { return this.S.time[this.S.ativo]; }
   apto(p) { return p.ini || nivel(p.xp) <= this.nivelT + 5; }
@@ -157,7 +172,7 @@ class Jogo {
   }
   passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur; }
   tick() {
-    const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT;
+    const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT;
     if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
     S.sessao.t += DT;
     for (const c of this.corpos) c.t -= DT; if (this.corpos.length && this.corpos[0].t <= 0) this.corpos = this.corpos.filter(c => c.t > 0);
@@ -206,6 +221,7 @@ class Jogo {
     (S.dex[h.n] ??= [0, 0])[0]++; p.ab++; S.ouro += o.total; const s = S.sessao; s.abates++; s.ouro += o.total; s.xpT += xp; s.xpP += xp;
     this.emit({k: 'cai', em: w, xp, ouro: o});
     for (const d of this.cat.pedras(h.e)) if (r() < this.cat.chancePedra(h.e)) { S.pedras[d] = (S.pedras[d] || 0) + 1; s.pedras++; this.emit({k: 'pedra', d, em: w}); }
+    const bl = BICICLETAS.lendaria; if (h.nv > bl.acima && !(S.itens[kb('lendaria')] > 0) && r() < bl.chance) { this.emit({k: 'biciCaiu', r: 'lendaria', em: w}); this.ganharBici('lendaria'); }
     const a = this.nivelT; S.xp += xp; if (this.nivelT > a) this.emit({k: 'nivelT', nv: this.nivelT});
     for (const q of S.time) if (q === p || q.hp > 0) this.dar(q, q === p ? xp : xp * .05);
   }
@@ -267,10 +283,10 @@ class Jogo {
   andar(ms) { this.resto += ms; let n = 0; while (this.resto >= DT && n++ < 40000) { this.resto -= DT; this.tick(); } if (n >= 40000) this.resto = 0; }
 }
 /* Hunt Analyser: joga alguns minutos daquela hunt numa cópia, sem tela, e mede */
-function estimar(cat, S, n, min, comItens) {   // comItens: gasta as poções e os Revives que a pessoa tem
+function estimar(cat, S, n, min, comItens, bici) {   // comItens: gasta as poções e os Revives que a pessoa tem; bici: a que está em uso
   const c = JSON.parse(JSON.stringify({...S, depot: [], hunt: null})); c.sessao = sessao(); c.auto = {...c.auto, bola: false, voltar: false}; for (const p of c.time) { p.hp = 1e15; p.cd = {}; } c.xp = Math.max(c.xp, xpTotal(cat.porHunt[n].nv)); c.itens = comItens ? {...S.itens} : {};
-  const j = new Jogo(cat, c, null, M.semente(n)); if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
+  const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
   const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
 }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, LARG, ALT, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, LARG, ALT, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS};
 })(typeof window === 'undefined' ? globalThis : window);

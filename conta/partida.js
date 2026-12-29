@@ -4,8 +4,8 @@
 'use strict';
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
-const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2};
-const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus']);
+const ACOES = {entrar: 1, sair: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, evoluir: 2, usarBici: 1, comprarBici: 1};
+const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
 function conferirAcao(nome, a) {
@@ -14,6 +14,7 @@ function conferirAcao(nome, a) {
   if (nome === 'criarPasta') typeof a[0] === 'string' && a[0].length <= 60 || erro(nome);
   else if (nome === 'comprar') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) || erro(nome); i(a[1]); }
   else if (nome === 'arremessar') { i(a[0]); typeof a[1] === 'string' && tem(H.ITENS, a[1]) && H.ITENS[a[1]].tipo === 'bola' || erro(nome); }
+  else if (nome === 'usarBici' || nome === 'comprarBici') a[0] === null || typeof a[0] === 'string' && tem(H.BICICLETAS, a[0]) || erro(nome);
   else if (nome === 'colecao') { i(a[0]); a[1] === null || i(a[1]); }
   else if (nome === 'refinar') { i(a[0]); i(a[1]); a[2] && typeof a[2] === 'object' && !Array.isArray(a[2]) && Object.keys(a[2]).length <= 4 && Object.values(a[2]).every(inteiro) || erro(nome); }
   else a.forEach(i);
@@ -57,7 +58,7 @@ class Partida extends H.Jogo {
   }
   /* arredonda igual ao banco, para os dois lados seguirem iguais */
   #acertar() { const S = this.S; if (!S.time.some(p => p.id === S.lider)) S.lider = S.time[0].id; const c = p => { p.xp = mil(p.xp); if (p.hp < 1e15) p.hp = Math.round(p.hp); }; for (const p of S.time) { this.st(p); c(p); } for (const p of S.depot) { c(p); p.cd = {}; } S.xp = mil(S.xp); S.ouro = Math.floor(S.ouro); }
-  marca() { const S = this.S; return [this.#r, S.xp, S.ouro, S.ativo, S.depot.length, S.pastas.length, ...S.time.map(p => p.n + ':' + p.xp + ':' + p.hp)].join('|'); }
+  marca() { const S = this.S; return [this.#r, this.bici, Object.keys(H.BICICLETAS).filter(b => S.itens[H.kb(b)]).join(), S.xp, S.ouro, S.ativo, S.depot.length, S.pastas.length, ...S.time.map(p => p.n + ':' + p.xp + ':' + p.hp)].join('|'); }
   fechar() { this.#ver(); this.#acertar(); const t = {ticks: this.#n, acoes: this.#acoes, marca: this.marca()}; this.#n = 0; this.#acoes = []; return t; }
   /* só no servidor: repete um trecho gravado. Devolve se o resultado bateu com o do navegador */
   repetir(t) {

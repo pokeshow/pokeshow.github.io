@@ -68,6 +68,7 @@ const ICONES = {
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/>',
   trofeu: '<path d="M7 3.5h10v6a5 5 0 0 1-10 0zM7 5.5H3.5c0 3.5 1.2 5 3.8 5.3M17 5.5h3.5c0 3.5-1.2 5-3.8 5.3M12 14.5V18M8 20.5h8"/>',
   gente: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.5-4 3-6 6.5-6s6 2 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2 .8 3.2 2.7 3.5 5.5"/>',
+  bicicleta: '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l3.5-7h6L11 16zM9.500 9l1.500 7M18 16l-3-9.500h2.500M8 7.500h3"/>',
   novo: '<path d="M12 2.5 14.5 9.5 21.5 12l-7 2.5L12 21.5l-2.5-7L2.5 12l7-2.5z"/>'
 };
 /* a marca de "já viu" é de cada conta: ps-novidades:<nick>. A chave antiga, sem nick, era do navegador: a primeira conta antiga que entrar fica com ela */
