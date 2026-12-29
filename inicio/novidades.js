@@ -5,8 +5,14 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-29.3', data: '2026-12-29', itens: [
+    {icone: 'janela', titulo: 'Tudo abre por cima da hunt', texto: 'Pokedex, PvP e Market agora abrem em janelas, e a sua hunt continua acontecendo atrás delas. Para fechar, use o X ou a tecla Esc.', raca: 'GRASS', pokemon: 1},
+    {icone: 'carrinho', titulo: 'Venda pokémons no Market', texto: 'Na aba Vender pokémon, escolha vários de uma vez e veja o total antes de confirmar. A equipe e o seu inicial não aparecem, e a Coleção fica protegida.', raca: 'NORMAL', pokemon: 52},
+    {icone: 'sol', titulo: 'O mapa segue a hora do dia', texto: 'Nascer do sol, manhã, tarde, pôr do sol e noite, no horário de Brasília. De noite o mapa escurece um pouco e aparecem vagalumes.', raca: 'FIRE', pokemon: 196},
+    {icone: 'novo', titulo: 'Botões com ícones e golpes menores', texto: 'Mapa, Mochila e Market ganharam ícones. A barra de golpes ficou menor, para sobrar mais espaço para a caçada.', raca: 'GRASS', pokemon: 25}
+  ]},
   {id: '2026-12-29.2', data: '2026-12-29', itens: [
-    {icone: 'novo', titulo: 'Quem chega já fica por dentro', texto: 'Toda conta nova agora vê as últimas novidades ao entrar pela primeira vez. Para reler quando quiser, use o botão Ver tudo o que mudou, na tela inicial.', raca: 'NORMAL', pokemon: 133},
+    {icone: 'novo', titulo: 'Quem chega já fica por dentro', texto: 'Toda conta nova agora vê as últimas novidades ao entrar pela primeira vez. Para reler quando quiser, use o botão Novidades, no menu do topo.', raca: 'NORMAL', pokemon: 133},
     {icone: 'nick', titulo: 'O nick é escolhido uma vez só', texto: 'Capriche na escolha ao criar a conta, porque depois ele não muda. Quem já joga continua com o nick de sempre.', raca: 'WATER', pokemon: 7},
     {icone: 'cofre', titulo: 'Privacidade e termos atualizados', texto: 'Mudamos os textos para explicar a regra do nick. Ao entrar, o jogo pede que você leia e aceite a versão nova. O seu progresso continua guardado.', raca: 'STEEL', pokemon: 82}
   ]},

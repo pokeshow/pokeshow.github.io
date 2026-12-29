@@ -1,6 +1,8 @@
 /* Efeitos visuais dos golpes do PvP. Só desenho: não muda dano, tempo nem resultado da luta.
    As figuras (chama, gota, cristal, folha...) são pintadas aqui mesmo, uma vez, e depois reaproveitadas. */
+/* Cada tela que lê window.PvPEfeitos recebe um desenhista só dela: a hunt e o PvP desenham ao mesmo tempo. Leia uma vez e guarde. */
 (function () {
+function criar() {
 'use strict';
 const TAU = Math.PI * 2, R = Math.random, ri = (a, b) => a + R() * (b - a), pega = l => l[R() * l.length | 0];
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), sai = k => 1 - (1 - k) ** 3, onda = k => Math.sin(lim(k, 0, 1) * Math.PI);
@@ -130,7 +132,7 @@ const COR = {NORMAL:'branco',FIRE:'fogo',WATER:'agua',GRASS:'verde',ELECTRIC:'ou
 const DEMORA = 180;
 // cor forte de cada raça, usada nos raios e nos anéis do Z-Move
 const VIVA = {NORMAL: '#e8a93a', FIRE: '#ff5a1f', WATER: '#2b86f0', GRASS: '#3fa83a', ELECTRIC: '#ffc400', ICE: '#38c4e8', FIGHTING: '#d9431e', POISON: '#a13bd0', GROUND: '#a8672c', FLYING: '#5f86dd', PSYCHIC: '#ff4f9a', BUG: '#9dbb12', ROCK: '#8a7442', GHOST: '#6a45c9', DRAGON: '#5a3cf0', DARK: '#d1244f', STEEL: '#7f93c4', FAIRY: '#f06ac0'};
-window.PvPEfeitos = {
+return {
   preparar(ctx, casa) { g = ctx; C = casa; TX = TX || figuras(); },
   limpar() { P = []; S = []; escuro = escuroAlvo = treme = 0; },
   vazio: () => !P.length && !S.length,
@@ -166,4 +168,6 @@ window.PvPEfeitos = {
     P = P.filter(p => p.i < p.t); g.globalAlpha = 1; const v = treme; treme = treme > .4 ? treme * Math.pow(.993, dt) : 0; return v;
   }
 };
+}
+Object.defineProperty(window, 'PvPEfeitos', {get: criar, configurable: true});
 })();

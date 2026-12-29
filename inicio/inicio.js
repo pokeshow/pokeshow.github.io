@@ -49,7 +49,7 @@ function abrir(el, D, {estado, aviso, entrar}) {
 }
 const faixa = () => { const v = (window.NOVIDADES || [])[0]; return v ? `<section class="in-m win"><b>Novidade</b><span>${esc(v.titulo)}. ${esc(v.texto)}</span><button class="b off" data-nov>Ver tudo o que mudou</button></section>` : ''; };
 
-/* ---------- Caixa de novidades: abre sozinha uma vez por atualização e pelo botão da tela inicial ---------- */
+/* ---------- Caixa de novidades: abre sozinha uma vez por atualização e pelo botão Novidades, no menu ---------- */
 const ICONES = {
   nota: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
   raio: '<path d="M13.5 2.5 5 13.5h6L10.5 21.5 19 10.5h-6z"/>',
@@ -62,6 +62,10 @@ const ICONES = {
   passo: '<path d="M12 2.5v19M2.5 12h19M9 5.5l3-3 3 3M9 18.5l3 3 3-3M5.5 9l-3 3 3 3M18.5 9l3 3-3 3"/>',
   aviso: '<path d="M12 3.5 22 20.5H2zM12 10v5M12 17.5v.5"/>',
   nick: '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 20.5c.8-4.5 4-6.5 8.5-6.5s7.7 2 8.5 6.5"/>',
+  janela: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M15.5 14h2.5"/>',
+  tour: '<path d="M6 21.500V3.500M6 4.500h12.500l-3 4 3 4H6"/>',
+  carrinho: '<path d="M2.5 4h3l2.4 11h10l2.1-8H6.4"/><circle cx="9.500" cy="19" r="1.500"/><circle cx="16.500" cy="19" r="1.500"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/>',
   novo: '<path d="M12 2.5 14.5 9.5 21.5 12l-7 2.5L12 21.5l-2.5-7L2.5 12l7-2.5z"/>'
 };
 /* a marca de "já viu" é de cada conta: ps-novidades:<nick>. A chave antiga, sem nick, era do navegador: a primeira conta antiga que entrar fica com ela */
@@ -99,5 +103,5 @@ addEventListener('conta', () => {
 });
 document.addEventListener('click', e => { if (e.target.closest?.('[data-nov]')) mostrar((window.ATUALIZACOES || []).slice(0, 5)); });
 if (window.Conta?.estado === 'dentro') { herdar(); vigiar(); }
-window.Inicio = {abrir, faixa};
+window.Inicio = {abrir, faixa, pendente: () => window.Conta?.estado === 'dentro' && (caixa?.open || naoVistas().length > 0)};   // pendente: o tour espera a caixa fechar
 })();

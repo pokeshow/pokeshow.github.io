@@ -155,14 +155,45 @@ function centro(L, A) {
   return {chao, objs, poças: [], b: {k: 'folha', l: '#fff0c01a'}, W, H};
 }
 
+/* ---------- Hora do dia, no horário de Brasília ----------
+   Só pintura: nada daqui entra nas regras da caçada, que o servidor repete sem relógio.
+   Cada linha: hora, cor que escurece a cena, cor e força da luz do céu, força dos raios, quanto é noite (0 a 1). */
+const DIA = [[0,'#6476c2','#7f9cff',.10,0,1],[4.9,'#6476c2','#7f9cff',.10,0,1],[5.6,'#c9a4d6','#ff86b4',.24,.4,.4],[6.3,'#f0cdea','#ff9fc0',.27,1.3,0],[7.6,'#fffaf0','#fff0c0',.10,1.1,0],[11,'#ffffff','#fff6d8',.03,.9,0],[14,'#fff8e4','#ffe39a',.08,.9,0],[16.4,'#ffeac6','#ffcb78',.15,1.1,0],[17.5,'#ffb890','#ff6a34',.30,1.4,.05],[18.3,'#d4809a','#ff5a58',.26,.5,.45],[19.2,'#7a80c2','#8a86f0',.12,0,.92],[20,'#6476c2','#7f9cff',.10,0,1],[24,'#6476c2','#7f9cff',.10,0,1]];
+const FASES = [[19,'Noite','noite'],[17,'Pôr do sol','por'],[12,'Tarde','tarde'],[7,'Manhã','manha'],[5,'Nascer do sol','nascer'],[0,'Noite','noite']];
+let relogio = null, horaLida = 0, horaEm = -1e9;
+function hora() {                       // 0 a 24, com fração
+  const a = performance.now(); if (a - horaEm < 5000) return horaLida; horaEm = a;
+  relogio ??= new Intl.DateTimeFormat('en-GB', {timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const [h, m] = relogio.format(new Date()).split(':').map(Number); return horaLida = h + m / 60;
+}
+const fase = h => { const f = FASES.find(x => h >= x[0]); return {nome: f[1], k: f[2]}; };
+let ceuDe = -1, ceuJa = null;
+function ceu(h) {
+  if (h === ceuDe) return ceuJa; ceuDe = h; const i = Math.max(1, DIA.findIndex(x => x[0] > h)), a = DIA[i - 1], b = DIA[i], q = (h - a[0]) / (b[0] - a[0]), n = k => a[k] + (b[k] - a[k]) * q;
+  return ceuJa = {tom: mix(a[1], b[1], q), luz: mix(a[2], b[2], q), forca: n(3), raios: n(4), noite: n(5), tarde: h >= 12};
+}
+const clarao = {}, brilho = c => clarao[c] ??= tela(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, c); q.addColorStop(.35, c + '88'); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+const ACESO = {luz: '#ffc85e', chama: '#ff8a34', raio: '#ffe04a', brilha: '#8fd0ff'};
+/* w e h: a tela. focos: o que acende de noite, [x, y, raio, cor, força], já no espaço da tela */
+function iluminar(g, c, w, h, focos) {
+  g.save(); if (c.tom !== '#ffffff') { g.globalCompositeOperation = 'multiply'; g.fillStyle = c.tom; g.fillRect(0, 0, w, h); }
+  g.globalCompositeOperation = 'lighter'; const q = c.noite > .5 ? g.createRadialGradient(w * .78, -h * .1, 0, w * .78, -h * .1, w * .8) : g.createRadialGradient(c.tarde ? w : 0, 0, 0, c.tarde ? w : 0, 0, w * .95); q.addColorStop(0, c.luz); q.addColorStop(1, c.luz + '00'); g.globalAlpha = c.forca; g.fillStyle = q; g.fillRect(0, 0, w, h);
+  if (c.noite > .1) for (const [x, y, r, cor, f] of focos) { g.globalAlpha = c.noite * f; g.drawImage(brilho(cor), x - r, y - r, r * 2, r * 2); }
+  g.restore();
+}
+function vagalumes(g, w, h, t, noite) {
+  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 14; i++) { const x = w * ((i * .377 + .07 * Math.sin(t / 3100 + i * 2.1)) % 1), y = h * ((i * .619 + .08 * Math.sin(t / 2300 + i * 1.3)) % 1), a = Math.max(0, Math.sin(t / 900 + i * 1.7)); if (a < .05) continue; g.globalAlpha = noite * a * .9; g.drawImage(brilho('#dcff7a'), x - 11, y - 11, 22, 22); el(g, '#fbffd0', x, y, 1.6, 1.6); } g.restore();
+}
+
 /* Partículas do ambiente, no espaço da tela */
 const PA = {poeira: ['#fff3c8', 1.6, 8, -4], brasa: ['#ffa43c', 2.2, 6, -42], bolha: ['#dff6ff', 3, 5, -22], folha: ['#c8ec78', 4, 24, 26], faisca: ['#fff08a', 1.8, 14, -12], neve: ['#ffffff', 2.6, 14, 34], bolhaR: ['#e0a0ff', 3, 5, -18], areia: ['#ffe4b0', 1.8, 80, 4], pena: ['#ffffff', 3.4, 34, 14], orbe: ['#ffc8f4', 2.6, 6, -16], vaga: ['#f6ff9a', 2.6, 9, -5], fogo: ['#b0c0ff', 3, 6, -20], brilho: ['#ffffff', 2.4, 6, -10]};
 let grao = null;
-function ambiente(g, k, w, h, t) {
+function ambiente(g, k, w, h, t, sol) {   // sol: o céu da hora; sem ele, luz de dia
   const [c, s, vx, vy] = PA[k], n = Math.min(34, w * h / 15000 | 0); grao ??= Array.from({length: 34}, () => [Math.random(), Math.random(), .5 + Math.random()]); g.fillStyle = c;
   const m = (a, b) => ((a % b) + b) % b;
   for (let i = 0; i < n; i++) { const [a, b, q] = grao[i], x = m(a * w + t * vx * q / 1000 + Math.sin(t / 900 + i) * 12, w), y = m(b * h + t * vy * q / 1000, h); g.globalAlpha = .25 + .5 * Math.abs(Math.sin(t / 700 * q + i)); g.beginPath(); if (k === 'folha' || k === 'pena') g.ellipse(x, y, s * q, s * q * .45, t / 600 * q + i, 0, TAU); else g.arc(x, y, s * q * .8, 0, TAU); g.fill(); }
-  g.globalAlpha = .1 + .04 * Math.sin(t / 2600); g.save(); g.globalCompositeOperation = 'lighter'; for (const [a, l] of [[.16, .07], [.34, .11], [.58, .06], [.8, .13]]) { const q = g.createLinearGradient(0, 0, w * .75, h); q.addColorStop(0, '#fff0b8'); q.addColorStop(1, '#fff0b800'); g.fillStyle = q; g.beginPath(); g.moveTo(-w * .1, -h * .2); g.lineTo(w * (a + l) * 1.3, h * 1.1); g.lineTo(w * a * 1.3, h * 1.1); g.fill(); } g.restore();
+  const raio = sol ? sol.raios : 1, corR = sol ? mix(sol.luz, '#fff0b8', .5) : '#fff0b8'; if (sol && sol.noite > .3) vagalumes(g, w, h, t, sol.noite); if (raio < .02) { g.globalAlpha = 1; return; }
+  g.globalAlpha = (.1 + .04 * Math.sin(t / 2600)) * raio; g.save(); if (sol && sol.tarde) { g.translate(w, 0); g.scale(-1, 1); } g.globalCompositeOperation = 'lighter'; for (const [a, l] of [[.16, .07], [.34, .11], [.58, .06], [.8, .13]]) { const q = g.createLinearGradient(0, 0, w * .75, h); q.addColorStop(0, corR); q.addColorStop(1, corR + '00'); g.fillStyle = q; g.beginPath(); g.moveTo(-w * .1, -h * .2); g.lineTo(w * (a + l) * 1.3, h * 1.1); g.lineTo(w * a * 1.3, h * 1.1); g.fill(); } g.restore();
   g.globalAlpha = 1;
 }
 
@@ -183,5 +214,5 @@ const bola = {poke: ['#ee4b50', '#ee4b50'], great: ['#3f7ff0', '#ee4b50'], super
 function pokebola(g, x, y, r, tipo, giro, brilha) {
   g.save(); g.translate(x, y); g.rotate(giro || 0); el(g, '#1a0e14', 0, 0, r, r); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, r * .86, 0, Math.PI); g.fill(); g.fillStyle = bola[tipo][0]; g.beginPath(); g.arc(0, 0, r * .86, Math.PI, 0); g.fill(); if (tipo !== 'poke') { g.fillStyle = bola[tipo][1]; g.fillRect(-r * .62, -r * .6, r * .24, r * .45); g.fillRect(r * .38, -r * .6, r * .24, r * .45); } g.fillStyle = '#1a0e14'; g.fillRect(-r * .9, -r * .1, r * 1.8, r * .2); el(g, '#1a0e14', 0, 0, r * .32, r * .32); el(g, brilha ? '#ffe45a' : '#fff', 0, 0, r * .19, r * .19); g.restore();
 }
-window.HuntCenario = {C, montar, animar, centro, ambiente, treinador, pokebola, cor: t => B[t].c};
+window.HuntCenario = {C, montar, animar, centro, ambiente, hora, fase, ceu, iluminar, ACESO, treinador, pokebola, cor: t => B[t].c};
 })();
