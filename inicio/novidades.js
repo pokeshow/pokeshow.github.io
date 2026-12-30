@@ -5,6 +5,17 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.pvp', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'PvP contra outros jogadores', texto: 'Abra o PvP e use a aba Ranqueado. Escolha até 5 pokémons seus, coloque cada um em uma casa do tabuleiro e clique em Procurar adversário. A fila abre no nível 10 de treinador. Pode fechar a janela: a sua hunt continua enquanto a busca acontece.', raca: 'FIGHTING', pokemon: 68},
+    {icone: 'trofeu', titulo: 'Suba de Bronze a Challenger', texto: 'Vencer dá pontos e perder tira alguns. As 5 primeiras lutas da semana mostram o seu rank, e a tabela recomeça todo sábado, às 23h59 de Brasília. Perder não tira XP, ouro nem pokémon.', raca: 'DRAGON', pokemon: 149},
+    {icone: 'nota', titulo: 'Assista às suas lutas', texto: 'Cada luta pode ser vista de novo por 24 horas, com os golpes e o dano de cada pokémon. Guarde até 5 formações e veja qual delas vence mais.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'gente', titulo: 'Chame um amigo para lutar', texto: 'Na lista de amigos, abra a conversa e clique em PvP amistoso. Ele tem 5 minutos para aceitar. Não vale pontos, e quem ainda não montou uma equipe de PvP luta com a da hunt.', raca: 'FAIRY', pokemon: 36}
+  ]},
+  {id: '2026-12-30.celular', data: '2026-12-30', itens: [
+    {icone: 'novo', titulo: 'Agora dá para jogar no celular', texto: 'Abra o PokeShow no navegador do celular e entre na mesma conta. A cena da hunt fica em cima, e embaixo você escolhe o que ver: Equipe, Auto, Sessão, Registro ou Chat. Funciona em pé e deitado. No computador, tudo continua como estava.', raca: 'ELECTRIC', pokemon: 25},
+    {icone: 'alvo', titulo: 'Tudo com o dedo', texto: 'Mapa, Mochila, Market e Bosses ficam no pé da tela, e o resto está no botão Mais. Segure um card da equipe e arraste para mudar a ordem. Abra e feche dois dedos na cena para aproximar e afastar.', raca: 'GRASS', pokemon: 3},
+    {icone: 'raio', titulo: 'Tela sempre acesa', texto: 'Quando a tela apaga ou você abre outro aplicativo, a hunt segue por até 5 minutos. Para caçar por mais tempo, abra Mais e ligue Tela sempre acesa. Para gastar menos bateria, use junto o modo Ultra econômico.', raca: 'STEEL', pokemon: 376}
+  ]},
   {id: '2026-12-30.raros', data: '2026-12-30', itens: [
     {icone: 'trofeu', titulo: 'Todos os shinies do servidor, na Pokedex', texto: 'Abra a Pokedex e clique na aba Shinies. Ela mostra os shinies que os jogadores capturaram, com o dia, a hora, a hunt e quem capturou. Clique no nick para abrir o perfil, ou em Ver ficha para conhecer o pokémon.', raca: 'FIRE', pokemon: 6},
     {icone: 'nota', titulo: 'E todos os P5 também', texto: 'P5 é a potência máxima, e sai em média em 1 a cada 20.000 capturas. A aba Potência P5 mostra quem já conseguiu o seu.', raca: 'DRAGON', pokemon: 149},

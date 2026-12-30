@@ -32,6 +32,7 @@ function corpo(r, A) {
   <p class="pf-m" role="alert" hidden></p>${m.frase ? `<p class="pf-f">${esc(m.frase)}</p>` : ''}
   ${vi.length || eu ? `<header class="pf-h"><h3>Vitrine</h3><span>${vi.length} de ${MAX}</span>${eu ? '<button class="b" data-pf="vitrine">Montar vitrine</button>' : ''}</header>${vi.length ? `<div class="al-ks">${vi.map((p, k) => A.um(p, 'v' + k)).join('')}</div>` : '<p class="al-n">Escolha até 6 pokémons para mostrar aqui a quem abrir o seu perfil.</p>'}` : ''}
   <h3>Equipe da hunt</h3>${eq.length ? `<div class="al-ks">${eq.map((p, k) => A.um(p, 'e' + k)).join('')}</div>` : '<p class="al-n">A equipe está vazia.</p>'}
+  ${m.pvp && window.Ranqueado ? `<h3>PvP</h3>${window.Ranqueado.noPerfil(m.pvp)}${m.pvp.equipe.filter(p => por(p.n)).length ? `<div class="al-ks">${m.pvp.equipe.filter(p => por(p.n)).map((p, k) => A.um(p, 'q' + k)).join('')}</div>` : ''}` : ''}
   ${r.mais ? `<h3>Jornada</h3><div class="al-q pf-q4">${num(`${nf(m.especies)}<small> / ${nf(window.DEX.dados.length)}</small>`, 'Espécies na Pokedex')}${num(nf(m.capturas), 'Capturas')}${num(nf(m.abates), 'Derrotados')}${num(nf(m.boss), 'Boss Points')}</div>` : ''}
   ${m.colecao === false ? '' : `<h3>Coleção</h3><div class="al-q">${r.mais ? num(nf(m.shinysCap), 'Shinys já capturados') : ''}${num(nf(r.total), 'Shinys na conta')}${r.mais ? num(nf(m.p5), 'P5 na conta') : ''}</div>`}
   ${eu ? `<label class="pf-o"><input type="checkbox" data-pf-col ${m.oculta ? '' : 'checked'}><span>Mostrar shinys e P5 no meu perfil<small>Desligar esconde só daqui. Para sumir também dos alertas e das listas de captura, use Sair do ranking, no botão com o seu nick.</small></span></label>` : ''}
@@ -39,7 +40,7 @@ function corpo(r, A) {
   <h3>Progresso</h3><dl class="pf-d">${[['Ranking de treinadores', r.pos ? nf(r.pos) + 'º lugar' : 'Ainda sem posição'], ...(r.mais ? [['Pokémons na conta', nf(m.pokemons)], ['Ouro', nf(m.ouro)]] : []), ['VIP', r.vip ? 'Ativo' : 'Não'], ...(eu ? [['No jogo desde', esc(m.desde)]] : [])].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${eu ? '<p class="al-n">Os números chegam aqui alguns minutos depois da caçada. A data de entrada só você vê.</p>' : ''}`;
 }
 /* cartão clicado: de qual lista ele veio */
-const achar = (r, k) => k === 'i' ? r.mais.inicial : k[0] === 'v' ? r.mais.vitrine.filter(p => por(p.n))[+k.slice(1)] : k[0] === 'e' ? r.equipe[+k.slice(1)] : {...r.shinys[+k.slice(1)], shiny: true};
+const achar = (r, k) => k === 'i' ? r.mais.inicial : k[0] === 'v' ? r.mais.vitrine.filter(p => por(p.n))[+k.slice(1)] : k[0] === 'e' ? r.equipe[+k.slice(1)] : k[0] === 'q' ? r.mais.pvp.equipe.filter(p => por(p.n))[+k.slice(1)] : {...r.shinys[+k.slice(1)], shiny: true};
 function diz(t, bom) { const p = document.querySelector('.al-d[open] .pf-m'); if (!p) return; p.textContent = t; p.classList.toggle('bom', !!bom); p.hidden = !t; }
 const erro = e => window.Conta.traduz?.(e) || 'Não consegui salvar agora. Tente de novo.';
 async function clique(b, r, A) {

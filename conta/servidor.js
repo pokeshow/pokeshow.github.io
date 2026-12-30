@@ -1,5 +1,5 @@
 /* Servidor do jogo. Público de propósito: não há segredo aqui. A função do Supabase importa este arquivo e entrega em "bd" o acesso ao banco.
-   Pedidos: {op:'carregar'}, {op:'novo', n}, {op:'jogar', versao, aba, trechos}. */
+   Pedidos: {op:'carregar'}, {op:'novo', n}, {op:'jogar', versao, aba, trechos}, {op:'pvp', partida}. */
 const {HuntMotor: H, Conversor: C, Partida} = globalThis;
 export const MAX_TICKS = 24000;           // 20 minutos de jogo por pedido
 class Recusa extends Error { constructor(cod, m) { super(m); this.cod = cod; } }
@@ -46,6 +46,15 @@ async function continuar(cat, bd, conta, bonus) {
   const mais = k => Math.max(0, (S.sessao[k] || 0) - (antes[k] || 0));
   return {ms: ticks * H.DT, abates: mais('abates'), ouro: mais('ouro'), xp: mais('xpT'), caps: mais('caps'), shinies: todos(S).filter(p => p.shiny && !eram.has(p.id)).map(p => cat.por[p.n].nome)};
 }
+/* PvP contra outros jogadores: o banco sorteou os dois times e a semente; aqui a luta acontece e o resultado é guardado uma vez só. Não toca no progresso de ninguém.
+   A página manda só o número da luta. Quem não participou, ou chegou depois, recebe "pronta" e lê o resultado no banco. */
+async function duelo(cat, bd, conta, p) {
+  if (!Number.isSafeInteger(p.partida) || p.partida < 1) throw new Recusa('invalido', 'Pedido inválido.');
+  const x = await bd('pvp_abrir_partida', {p_conta: conta, p_partida: p.partida}); if (!x) return {pronta: true};
+  const [a, b] = x.times.map(t => M.daConta(cat.por, t)); let r = {vence: a.length ? 0 : b.length ? 1 : -1, t: 0, vivos: [a.length, b.length]};
+  if (a.length && b.length) r = M.lutar(a, b, {semente: x.semente, comMega: cat.comMega ??= M.comMega(Object.values(cat.por))});
+  await bd('pvp_fechar_partida', {p_partida: p.partida, p_vence: r.vence, p_ms: r.t, p_vivos: r.vivos}); return {pronta: true};
+}
 const semente = () => crypto.getRandomValues(new Int32Array(1))[0];
 /* marca: os 8 primeiros caracteres do código da aba dizem em que versão do jogo ela foi aberta; a função recusa a aba que tenta jogar com outra */
 export async function tratar(cat, bd, conta, p, marca = '') {
@@ -53,6 +62,7 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   // o relógio do jogo desta conta, em ms inteiros; só o servidor o lê, e o navegador recebe pronto
   const comBonus = (r, bonus) => ({...r.progresso.cena, relogio: Math.floor(Date.parse(r.progresso.tempo_ate)), bonus});
   const abrir = async () => { const id = crypto.randomUUID(), aba = marca ? marca + id.slice(8) : id, r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: comBonus(r, st.bonus), versao: +r.progresso.versao, aba, presentes: r.presentes || []}; };
+  if (p.op === 'pvp') return duelo(cat, bd, conta, p);
   if (p.op === 'carregar') {               // se os minutos sem conexão não puderem ser guardados, o jogo abre assim mesmo, de onde estava
     let ausente = null; try { ausente = await continuar(cat, bd, conta, st.bonus.map(b => b.corte ? {...b, fim: Math.min(b.fim, b.corte)} : b)); } catch (e) { console.error('hunt sem conexão:', e.message); }
     const a = await abrir(); return ausente ? {...a, ausente} : a;

@@ -1,0 +1,110 @@
+/* Jogo no celular. Tudo começa com html.cel, a classe que o celular.js põe em tela pequena: no computador nada daqui vale.
+   html.dei: celular deitado. html[data-aba]: a parte aberta embaixo da cena (equipe, auto, sessao, registro, chat ou nenhuma). */
+html.cel{--pe:env(safe-area-inset-bottom,0px);--alto:env(safe-area-inset-top,0px);--tela:var(--vv,100dvh);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html.cel body{overscroll-behavior:none;-webkit-tap-highlight-color:#0000}
+html.cel :is(button,a,select,summary,label){touch-action:manipulation}
+html.cel :is(input:not([type=checkbox]):not([type=range]),select,textarea){font-size:16px!important}   /* menor que isto, o iPhone dá zoom sozinho ao digitar */
+html.cel :is(.hu,.jb,.hu-d header,#nav,.cel-m){-webkit-user-select:none;user-select:none}
+html:not(.cel) :is(.cel-ab,.cel-mais,.cel-so){display:none!important}.cel-so,.cel-m:not([open]){display:none}
+
+/* ---------- A tela do jogo: cena em cima, uma parte por vez embaixo, botões no pé ---------- */
+html.cel body:not(.fora){padding:0;gap:0;height:var(--tela);overflow:hidden}
+html.cel body:not(.fora) #top{padding:calc(5px + var(--alto)) 10px 5px;gap:8px;flex-wrap:nowrap;border:0;border-radius:0;box-shadow:none;background:var(--win2)}
+html.cel body:not(.fora) #nav{display:none}html.cel body:not(.fora) .ball{width:26px;height:26px}html.cel body:not(.fora) .brand{font-size:17px}
+html.cel #top .so-on{min-height:38px;margin-right:0}
+html.cel body:not(.fora) #hunt{border:0;border-radius:0;box-shadow:none;height:100%;min-height:0;padding:0;overflow-y:auto}
+html.cel #hunt.jg{display:grid;overflow:hidden;gap:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto;align-content:stretch}
+html.cel .hu-top{display:contents}html.cel .hu-top>:not(.hu-tn,.hu-au,.hu-it,[data-j=mapa],[data-j=mochila],[data-j=market],[data-j=bosses],.cel-mais){display:none}
+html.cel .hu-tn{grid-area:1/1/2/4;padding:2px 0 6px 12px;grid-template-columns:auto minmax(40px,1fr);white-space:nowrap}
+html.cel #hu-ou{grid-area:1/4/2/6;padding:2px 12px 6px 6px;text-align:end;align-self:center;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+html.cel .hu-it{grid-area:2/1/3/6;padding:0 8px 7px;gap:4px}html.cel .hu-it>div{flex:4;gap:4px}html.cel .hu-it button{flex:1 1 0;justify-content:center;min-height:36px;padding:0 3px;gap:3px;font-size:13px;border-width:1px}html.cel .hu-it .hu-i{width:18px;height:18px;flex:none}
+html.cel .hu-top>:is([data-j=mapa],[data-j=mochila],[data-j=market],[data-j=bosses],.cel-mais){grid-row:4;display:grid;justify-items:center;align-content:center;gap:2px;position:relative;min-height:56px;padding:6px 0 calc(5px + var(--pe));border:0;border-top:2px solid var(--cop);border-radius:0;background:#2b1720;box-shadow:none;color:#e6cfd0;font-size:12px;font-weight:600;letter-spacing:0}
+html.cel .hu-top>[data-j=mapa]{color:var(--gold)}html.cel .hu-top>.b:active{background:#4b262e;transform:none}html.cel .hu-top .hu-ic{display:block;width:23px;height:23px;margin:0}
+html.cel .cel-mais>em{position:absolute;left:calc(50% + 6px);top:3px;min-width:18px;padding:0 5px;border-radius:9px;background:#d8344a;color:#fff;font:700 11px/18px Rubik,sans-serif;text-align:center}html.cel .cel-mais>em:empty{display:none}
+html.cel .hu-g{grid-area:3/1/4/6;gap:0;align-items:stretch;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto var(--parte,38%)}
+html.cel:not([data-aba]) .hu-g{--parte:0px}
+html.cel .hu-ct{display:contents}
+html.cel .hu-g :is(.win){border:0;border-radius:0;box-shadow:none}
+html.cel .hu-pal{grid-area:1/1;height:auto;min-height:0}html.cel .hu-pal canvas{position:absolute;inset:0;touch-action:none}
+html.cel .cel-ab{grid-area:2/1;display:flex;background:#2b1720;border-block:2px solid #0004;padding:0 4px;z-index:1}
+.cel-ab button{flex:1 1 auto;min-height:42px;padding:0 4px;border:0;background:none;color:#dcc0c5;font-size:14px;font-weight:600;position:relative;white-space:nowrap}.cel-ab button[aria-pressed=true]{color:#fff}.cel-ab button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 5px 0;height:3px;border-radius:3px 3px 0 0;background:var(--gold)}
+.cel-ab em{display:inline-block;margin-inline-start:4px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--pur);color:#fff;font:700 11px/17px Rubik,sans-serif;text-align:center}.cel-ab em:empty{display:none}.cel-ab em.eu{background:var(--gold);color:#24101a}
+html.cel .hu-g>:is(.hu-lado,.ch),html.cel .hu-log{grid-area:3/1;display:none;min-height:0;height:auto;overflow-y:auto;overscroll-behavior:contain;gap:0;background:var(--win)}
+html.cel .hu-g .hu-pn{background:none;padding:12px}
+html.cel[data-aba=equipe] .hu-g>.hu-lado:first-child{display:grid}html.cel .hu-g>.hu-lado:first-child>section:nth-child(2){order:-1}
+html.cel:is([data-aba=auto],[data-aba=sessao]) .hu-g>.hu-ct+.hu-lado{display:grid}html.cel[data-aba=auto] #hu-auto+section,html.cel[data-aba=sessao] #hu-auto{display:none}
+html.cel[data-aba=registro] .hu-log{display:block;padding:10px 14px;font-size:14px}
+/* fora da vez, o chat fica na página sem aparecer: assim ele ainda conta as mensagens novas, no ritmo lento */
+html.cel .hu-g>.ch{display:flex;position:absolute;width:10px;height:0;visibility:hidden}html.cel[data-aba=chat] .hu-g>.ch{position:static;width:auto;height:auto;visibility:visible}
+html.cel .ch-t{pointer-events:none}html.cel .ch-t i,html.cel .ch-t em{display:none}html.cel .ch header .b{min-height:38px}html.cel .ch-u{padding:7px 0;margin-block:-5px}html.cel .ch-o .b,html.cel .ch-q .b{min-height:40px}
+/* escrevendo no chat: a conversa usa a tela toda, por causa do teclado */
+html.cel.cel-esc :is(#top,.hu-tn,.hu-au,.hu-it,.hu-pal,.cel-ab),html.cel.cel-esc .hu-top>.b{display:none!important}html.cel.cel-esc .hu-g{--parte:minmax(0,1fr);grid-template-rows:0 0 minmax(0,1fr)}
+/* cena */
+html.cel .hu-sai{min-height:38px;padding:0 10px;font-size:13px;right:8px;top:8px}html.cel .hu-zo{right:8px;bottom:8px}html.cel .hu-zo .sq{width:38px;min-height:38px}html.cel .hu-sk{bottom:8px;max-width:calc(100% - 108px)}html.cel .hu-meio{bottom:10px}html.cel .hu-meio p{font-size:15px}
+html.cel .hu-sk>div:focus p{opacity:1;visibility:visible}html.cel .hu-sk>div{position:static}html.cel .hu-sk p{bottom:calc(100% + 8px)}
+html.cel .hu-ind button{min-height:24px}html.cel .hu-av{top:84px}
+/* equipe: dois cards por linha */
+html.cel #hu-time{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}html.cel #hu-time>.hu-vg{grid-column:1/-1}html.cel #hu-time>.hu-pk{-webkit-touch-callout:none}html.cel .hu-g .hu-cq button{width:40px;height:38px}
+html.cel .hu-mv>*{touch-action:none}html.cel .hu-tm .hu-cd,html.cel .hu-tm .hu-cd *{-webkit-touch-callout:none}
+html.cel .hu-se{font-size:15px;gap:8px 12px}
+
+/* ---------- Deitado: cena à esquerda, partes à direita, botões na lateral ---------- */
+html.cel.dei body:not(.fora) #top{position:fixed;right:0;top:0;z-index:3;padding:3px calc(8px + env(safe-area-inset-right,0px)) 3px 0;background:none}html.cel.dei body:not(.fora) .brand{display:none}
+html.cel.dei body:not(.fora){grid-template-rows:minmax(0,1fr)}
+html.cel.dei #hunt.jg{padding-left:env(safe-area-inset-left,0px);grid-template-columns:62px auto auto minmax(0,1fr);grid-template-rows:44px repeat(5,minmax(0,1fr))}
+html.cel.dei .hu-tn{grid-area:1/1/2/3;align-self:center;padding:0 0 0 10px;grid-template-columns:auto 70px}html.cel.dei #hu-ou{grid-area:1/3;padding:0 12px}html.cel.dei .hu-it{grid-area:1/4;align-self:center;padding:0 170px 0 0}html.cel.dei .hu-it button{min-height:34px;max-width:64px}
+html.cel.dei .hu-top>:is([data-j=mapa],[data-j=mochila],[data-j=market],[data-j=bosses],.cel-mais){grid-column:1;min-height:0;padding:2px 0;border-top:1px solid #0004;border-right:2px solid var(--cop);font-size:11px}
+html.cel.dei .hu-top>[data-j=mapa]{grid-row:2}html.cel.dei .hu-top>[data-j=mochila]{grid-row:3}html.cel.dei .hu-top>[data-j=market]{grid-row:4}html.cel.dei .hu-top>[data-j=bosses]{grid-row:5}html.cel.dei .hu-top>.cel-mais{grid-row:6}
+html.cel.dei .hu-g{grid-area:2/2/7/5;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) min(44%,360px);padding-right:env(safe-area-inset-right,0px)}html.cel.dei .hu-pal{grid-area:1/1/3/2}html.cel.dei .cel-ab{grid-area:1/2}html.cel.dei .cel-ab button{font-size:13px;min-height:38px;padding:0 3px}html.cel.dei .hu-g>:is(.hu-lado,.ch),html.cel.dei .hu-log{grid-area:2/2}
+html.cel.dei:not([data-aba]) .hu-g{grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}html.cel.dei:not([data-aba]) .hu-pal{grid-area:1/1}html.cel.dei:not([data-aba]) .cel-ab{grid-area:2/1}
+html.cel.dei.cel-esc .hu-g{grid-area:1/1/7/5;grid-template-columns:minmax(0,1fr);grid-template-rows:0 minmax(0,1fr)}html.cel.dei.cel-esc .hu-g>.ch{grid-area:2/1}
+
+/* ---------- Janelas: tela cheia, com a hunt rodando atrás ---------- */
+html.cel .jan{inset:0 0 auto;height:var(--tela);border:0;border-radius:0;box-shadow:none;padding-top:var(--alto);z-index:5}html.cel .jb{padding:6px 8px 6px 14px;flex-wrap:wrap}html.cel .jb h2{font-size:19px}html.cel .jb .sq{width:44px;min-height:44px}html.cel .jc{padding-bottom:var(--pe)}
+html.cel dialog:is(.hu-d:not(.pq),.al-d){width:100vw;max-width:none;height:var(--tela);max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:var(--alto)}html.cel .hu-d header,html.cel .al-d>header{padding:6px 8px 6px 14px}html.cel .hu-d header h2{font-size:19px}html.cel .hu-cp,html.cel .al-j{padding:12px 12px calc(18px + var(--pe))}
+html.cel dialog.pq{max-height:calc(var(--tela) - 20px)}html.cel .in-cx{max-height:calc(var(--tela) - 20px)}
+html.cel body.com-janela .hu-pal,html.cel:has(dialog:is(.hu-d:not(.pq),.al-d)[open]) .hu-pal{visibility:hidden;content-visibility:hidden}
+/* Pokedex: título e fechar em cima, busca embaixo */
+html.cel #w-dex .jb #q{order:3;flex:1 1 0;height:44px}html.cel #w-dex .jb .seg{order:4;flex:none}html.cel #w-dex .jb .seg .b{min-height:44px;padding:0 11px;font-size:14px}html.cel #w-dex .jb::after{content:"";order:2;flex:0 0 100%;height:0;margin-top:-8px}html.cel #sheet{z-index:7;padding-top:var(--alto)}
+html.cel .pal h2{overflow-wrap:normal;hyphens:auto;font-size:clamp(20px,6.4vw,30px)}html.cel .hu-fi .pal{grid-template-columns:minmax(0,1fr) 148px}
+html.cel .ab{overflow-x:auto;scrollbar-width:none;padding:0 6px}html.cel .ab button{flex:1 0 auto;padding:0 9px;white-space:nowrap}
+/* listas de cards: dois por linha, para rolar menos */
+html.cel .hu-cds{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+/* amigos: a lista, ou a conversa */
+html.cel .jc.am-w{grid-template-rows:minmax(0,1fr)}html.cel .jc.am-w.am-ve{grid-template-rows:auto minmax(0,1fr)}html.cel .am-w>.am-e{border:0}html.cel .am-w:not(.am-ve)>.am-d,html.cel .am-w.am-ve>.am-e{display:none}html.cel .am-ve .cel-so.am-vo{display:block;margin:8px 0 0 10px;min-height:40px;justify-self:start}html.cel .am-d{display:flex;flex-direction:column}html.cel .am-d>:last-child{flex:1;min-height:0}
+html.cel .am-tx{opacity:1!important;min-height:36px}
+html.cel .so-ab{flex-wrap:nowrap}html.cel .so-ab .b{flex:1 1 0;padding:0 4px;font-size:14px}html.cel .cr-n{min-height:36px}
+
+/* ---------- Avisos que ficam por cima ---------- */
+html.cel .to-v,html.cel .al-p{right:10px;left:10px;width:auto;bottom:calc(66px + var(--pe))}html.cel .al-p{max-height:60dvh}
+html.cel .to-c{padding:14px 15px 12px;font-size:14.5px;line-height:1.42}html.cel .to-c .b{min-height:44px}html.cel .to-c h2{font-size:19px}
+
+/* ---------- Menu Mais ---------- */
+.cel-m{width:100vw;max-width:560px;margin:auto auto 0;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));border:0;border-radius:16px 16px 0 0;color:var(--ink);max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;animation:cel-s .22s var(--ease)}@keyframes cel-s{from{transform:translateY(60px);opacity:0}}.cel-m::backdrop{background:#0a0714a8}
+.cel-m header{display:flex;align-items:center;padding:8px 0 8px 4px}.cel-m h2{flex:1;font-size:19px}.cel-gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cel-gr button{position:relative;display:grid;justify-items:center;align-content:center;gap:5px;min-height:74px;padding:8px 4px;border:1px solid #59343f;border-radius:11px;background:var(--well);font-size:13.5px;font-weight:600;line-height:1.2;text-align:center}.cel-gr button:active{background:#38222f}.cel-gr svg,html.cel .cel-mais svg{width:25px;height:25px;margin:0;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}html.cel .cel-mais svg{width:23px;height:23px;stroke:currentColor}.cel-gr em{position:absolute;right:8px;top:6px;min-width:19px;padding:0 5px;border-radius:10px;background:#d8344a;font:700 12px/19px Rubik,sans-serif}
+.cel-li{display:flex;align-items:center;gap:12px;margin-top:12px;padding:11px 12px;border-radius:11px;background:#0000002e;font-size:15px;font-weight:500}.cel-li span{flex:1}.cel-li small{display:block;color:var(--dim);font-size:13px;line-height:1.4;font-weight:400}
+@media(max-height:500px){.cel-gr{grid-template-columns:repeat(6,minmax(0,1fr))}.cel-gr button{min-height:62px}.cel-m{max-width:none}}
+/* o que no computador aparece ao passar o mouse, aqui aparece com um toque */
+.cel-dica{position:fixed;inset:auto;margin:0;z-index:99;max-width:min(290px,calc(100vw - 20px));padding:9px 13px;border:2px solid var(--gold);border-radius:10px;background:#1a1018f7;color:var(--ink);font:500 14px/1.4 Rubik,sans-serif;white-space:pre-line;pointer-events:none;box-shadow:0 8px 22px #000b}
+@media(prefers-reduced-motion:reduce){.cel-m{animation:none}}
+/* acertos por tela */
+html.cel #hunt.jg{background:var(--win2)}
+html.cel .hu-it button{font-size:12.5px;gap:2px;padding:0 1px;letter-spacing:-.02em}html.cel .hu-it .hu-i{width:16px;height:16px}
+html.cel #hu-time .hu-sl{flex-wrap:wrap}html.cel #hu-time .hu-sl i{font-size:10px;padding:0 2.5px}html.cel #hu-time strong{padding-right:20px}html.cel #hu-time .hu-pk .q::after{content:"";position:absolute;inset:-8px}
+html.cel .hu-sk{gap:3px 1px;padding:5px 4px}html.cel .hu-sk>div{width:31px}
+html.cel #w-dex .jb #q{order:0;flex:1 1 0;height:42px}html.cel #w-dex .jb #t-dex{margin:0}html.cel #w-dex .jb .seg{flex:1 1 100%}html.cel #w-dex .jb .seg .b{flex:1;min-height:40px}html.cel #w-dex .jb::after{content:none}
+html.cel .so-ab .b{font-size:13px;letter-spacing:-.01em}
+html.cel .hu-fi .gr{grid-template-columns:minmax(0,1fr);padding:12px}html.cel .hu-fi .gr svg{margin:0 auto}html.cel .hu-no .rg i{width:13px}html.cel .hu-no{padding-right:10px}
+html.cel .hu-ac{padding:8px 12px calc(8px + var(--pe));gap:6px}html.cel .hu-ac .b{padding:0 11px;min-height:42px}html.cel .hu-ac .hu-pst{flex:1 1 120px;margin:0}
+/* Ultra econômico: só os números, sem as partes */
+html.cel[data-visual=ultra] .hu-g{grid-template-rows:minmax(0,1fr) 0 0!important;grid-template-columns:minmax(0,1fr)!important}html.cel[data-visual=ultra] :is(.cel-ab,.hu-g>.hu-lado,.hu-log,.ch){display:none!important}html.cel[data-visual=ultra] .hu-pal{grid-area:1/1!important;overflow-y:auto;overscroll-behavior:contain}
+html.cel.dei .hu-it{padding-right:178px}html.cel.dei .hu-it button{max-width:54px}html.cel.dei .hu-sk .t{display:none}html.cel.dei .hu-tn{grid-template-columns:auto 44px}html.cel.dei #hu-ou{padding:0 8px;font-size:14px}
+html.cel .in-h{padding-top:300px}html.cel .in-h .in-cena,html.cel .in-h::before{height:300px}
+html.cel.cel-esc body:not(.fora){grid-template-rows:minmax(0,1fr)!important}
+html.cel .hu-ind [title]{pointer-events:auto}
+html.cel #w-dex.cr-on .jb #t-dex{margin-inline-end:auto}html.cel .so-ab .b{flex:1 1 auto;padding:0 3px}html.cel .so-ab{gap:5px}
+html.cel .hu-bo .no{flex-wrap:wrap;justify-content:center;gap:2px 7px}html.cel .hu-bo .no>*{flex:none}html.cel .hu-bo .no>b{font-size:16px}html.cel .hu-bo .no>.hu-ty{flex-wrap:nowrap}
+
+/* conversa de amigos com o celular deitado (mais de 700 px): uma parte por vez também */
+html.cel .jc.am-w{grid-template-columns:minmax(0,1fr)}

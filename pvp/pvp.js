@@ -145,12 +145,25 @@ const lutadores = l => T[l].filter(Boolean).map(p => ({e: esp(p), nivel: p.nivel
 const mapaId = () => T.flatMap((t, l) => t.map((p, i) => p && [l, i])).filter(Boolean);
 function lutar(nova) {
   if (!T[0].some(Boolean) || !T[1].some(Boolean)) return; if (nova) semente = (semente * 48271 + 11) % 2147483647;
-  R = M.lutar(lutadores(0), lutadores(1), {semente, log: true, comMega}); const id = {}; let k = [0, 0]; for (const [l, i] of mapaId()) id[l * 5 + k[l]++] = l * 5 + i; R.id = id;
+  R = fitaDe?.gira ? virar(M.lutar(lutadores(1), lutadores(0), {semente, log: true, comMega})) : M.lutar(lutadores(0), lutadores(1), {semente, log: true, comMega}); const id = {}; let k = [0, 0]; for (const [l, i] of mapaId()) id[l * 5 + k[l]++] = l * 5 + i; R.id = id;
   // o golpe leva 180 ms para chegar na tela; o resultado já está calculado
   cena = R.log.map((o, i) => ({...o, i, t: o.t + (o.k === 'dano' && o.g || o.k === 'cai' ? 180 : 0)})).sort((a, b) => a.t - b.t || a.i - b.i);
   lerEfeitos(); modo = 'luta'; sel = null; ci = 0; tv = -700; FX.limpar(); marcas = {}; voo = []; linhas = []; linhasR = []; $('.pv-fim')?.remove(); arena(); el.classList.remove('pv-ed'); el.classList.add('lut');
   hp = {}; vivo = [0, 0]; for (const u of R.ini) { hp[u.id] = u.max; vivo[u.lado]++; } listas(); botoes(); luta(); tocar(true);
 }
+/* Luta contra outro jogador, reassistida: os dois times e a semente vêm do servidor, e aqui não se edita nada. fitaDe guarda o simulador para voltar depois.
+   gira: a pessoa era o outro lado da luta; o tabuleiro vira para ela sempre ficar embaixo, sem mudar a conta. */
+let fitaDe = null;
+function virar(r) {
+  const id = i => i < 0 ? i : i < 5 ? i + 5 : i - 5, vira = o => ({...o, ...('a' in o && {a: id(o.a)}), ...('d' in o && {d: id(o.d)}), ...('x' in o && {x: M.LARG - 1 - o.x, y: M.ALT - 1 - o.y})}), u = o => ({...vira(o), id: id(o.id), lado: 1 - o.lado});
+  return {...r, vence: r.vence < 0 ? -1 : 1 - r.vence, vivos: [r.vivos[1], r.vivos[0]], ini: r.ini.map(u), log: r.log.map(vira), res: r.res.map(u)};
+}
+/* times: listas de PvPMotor.daConta, a da pessoa primeiro. Devolve false se este navegador não chegou ao mesmo resultado do servidor */
+function verFita({times, nomes, semente: s, gira, vence, ms}) {
+  if (!fitaDe) fitaDe = {T, semente, lado: [...LADO]}; fitaDe.gira = gira; T = times.map(t => { const r = vazio(); t.forEach((p, i) => { r[i] = {...p, n: p.e.n}; }); return r; }); LADO[0] = esc(nomes[0]); LADO[1] = esc(nomes[1]); semente = s; vel = Math.max(1, vel);
+  el.classList.add('pv-so'); medir(); lutar(false); if (R.vence === vence && R.t === ms) return true; sairFita(); return false;
+}
+function sairFita() { if (!fitaDe) return; const f = fitaDe; fitaDe = null; T = f.T; semente = f.semente; [LADO[0], LADO[1]] = f.lado; el.classList.remove('pv-so'); editar(); }
 function tocar(v) { rodando = v; botoes(); cancelAnimationFrame(quadro); if (v) { ultimo = performance.now(); quadro = requestAnimationFrame(passo); } }
 const un = id => $(`[data-u="${R.id[id]}"]`), quem = id => { const g = R.id[id]; return T[g / 5 | 0][g % 5]; };
 const centro = u => [(+u.style.getPropertyValue('--x') + 2.5) * C, (+u.style.getPropertyValue('--y') + 1.5) * C];
@@ -186,7 +199,7 @@ function placarTela() {
   p.innerHTML = `<span style="color:var(--a)">${LADO[0]}<br><span style="color:var(--ink);font-weight:400;font-size:14px">${s(0)}% do HP</span></span><b>${vivo[0]} × ${vivo[1]}</b><span style="color:var(--b)">${LADO[1]}<br><span style="color:var(--ink);font-weight:400;font-size:14px">${s(1)}% do HP</span></span>`;
 }
 function fim() {
-  botoes(); const v = R.vence; $('.pv-fim')?.remove(); $('.pv-ar').insertAdjacentHTML('beforeend', `<div class="pv-fim" role="status" style="--s:var(--${v < 0 ? 'gold' : v ? 'b' : 'a'})">${v < 0 ? 'Empate' : v ? 'O adversário venceu' : 'Seu time venceu'}<small>${R.vivos[0]} × ${R.vivos[1]} em ${nf(R.t / 1000, 1)} s${R.tempo ? ', decidido no tempo' : ''}</small></div>`); luta(true);
+  botoes(); const v = R.vence; $('.pv-fim')?.remove(); $('.pv-ar').insertAdjacentHTML('beforeend', `<div class="pv-fim" role="status" style="--s:var(--${v < 0 ? 'gold' : v ? 'b' : 'a'})">${v < 0 ? 'Empate' : v ? fitaDe ? LADO[1] + ' venceu' : 'O adversário venceu' : fitaDe ? 'Você venceu' : 'Seu time venceu'}<small>${R.vivos[0]} × ${R.vivos[1]} em ${nf(R.t / 1000, 1)} s${R.tempo ? ', decidido no tempo' : ''}</small></div>`); luta(true);
 }
 function luta(acabou) {
   $('#pv-d').innerHTML = `<section class="pv-cx">${acabou ? `<h3>Resumo da luta</h3><div class="scroll"><table><thead><tr><th>Pokémon</th><th>Dano</th><th>Recebido</th><th>Cura</th><th>Abates</th></tr></thead><tbody>${R.res.slice().sort((a, b) => a.lado - b.lado || b.dano - a.dano).map(u => `<tr><td>${nm(u.id).replace('class="A"', 'style="color:var(--a)"').replace('class="B"', 'style="color:var(--b)"')}</td><td>${nf(u.dano)}</td><td>${nf(u.recebido)}</td><td>${nf(u.cura)}</td><td>${u.abates}</td></tr>`).join('')}</tbody></table></div>` : ''}<h3>Golpe a golpe</h3><div class="pv-lg" tabindex="0" aria-label="Golpe a golpe">${linhas.map(s => `<div>${s}</div>`).join('')}</div></section>`;
@@ -196,7 +209,7 @@ function editar() { tocar(false); modo = 'editar'; FX.limpar(); voo = []; ctx.cl
 function botoes() {
   const pode = T[0].some(Boolean) && T[1].some(Boolean), b = $('#pv-bt0'); let h;
   if (modo === 'editar') h = `<button class="b pv-go" data-luta${pode ? '' : ' disabled'}>Lutar</button><button class="b off" data-cem${pode ? '' : ' disabled'}>Simular 100 lutas</button>`;
-  else h = (rodando || ci < cena.length ? `<button class="b" data-pausa>${rodando ? 'Pausar' : 'Continuar'}</button><button class="b off" data-pula>Ir ao resultado</button>` : `<button class="b pv-go" data-luta>Lutar de novo</button><button class="b off" data-rever>Rever</button>`) + `<button class="b off" data-edit>Editar times</button>`;
+  else h = (rodando || ci < cena.length ? `<button class="b" data-pausa>${rodando ? 'Pausar' : 'Continuar'}</button><button class="b off" data-pula>Ir ao resultado</button>` : fitaDe ? '<button class="b" data-rever>Rever</button>' : `<button class="b pv-go" data-luta>Lutar de novo</button><button class="b off" data-rever>Rever</button>`) + (fitaDe ? '' : `<button class="b off" data-edit>Editar times</button>`);
   b.innerHTML = h + `<span class="x"></span><span class="pv-l" role="group" aria-label="Velocidade">${[.25, .5, 1, 2].map(v => `<button class="b${v === vel ? '' : ' off'}" data-vel="${v}" aria-pressed="${v === vel}" style="padding:0 9px">${nf(v, v < 1 ? (v === .25 ? 2 : 1) : 0)}×</button>`).join('')}</span>`;
   const p = $('.pv-pl'); if (modo === 'editar') p.innerHTML = '';
 }
@@ -233,7 +246,7 @@ function selecionar(l, i) { sel = [l, i]; aba = l; listas(); marcar(); ficha(); 
 function porNaCasa(l, i, f, c) { const p = T[l][i], o = T[l].find(q => q && q !== p && q.casa[0] === f && q.casa[1] === c); if (o) o.casa = p.casa; p.casa = [f, c]; }
 function tirar(l, i) { T[l][i] = null; if (sel && sel[0] === l && sel[1] === i) sel = null; mudou(true); botoes(); }
 function clique(ev) {
-  const b = ev.target.closest('button'); if (!b || arrastou) return; const D = b.dataset, par = s => s.split('.').map(Number);
+  const b = ev.target.closest('button'); if (!b || arrastou) return; const D = b.dataset; if (fitaDe && !['pausa', 'pula', 'rever', 'vel'].some(k => k in D)) return; const par = s => s.split('.').map(Number);
   if (D.sel) { if (modo !== 'editar') editar(); selecionar(...par(D.sel)); }
   else if (D.add) { if (modo !== 'editar') editar(); escolher(...par(D.add)); }
   else if (D.c && modo === 'editar') { const [l, f, c] = par(D.c), i = T[l].findIndex(p => p && p.casa[0] === f && p.casa[1] === c);
@@ -269,7 +282,7 @@ function solta(ev) { if (!arr) return; const a = arr, c = a.g && casaEm(ev); arr
   a.g.remove(); arrastou = true; setTimeout(() => arrastou = false); if (ev.type === 'pointercancel') return arena(); const r = $('.pv-ar').getBoundingClientRect(), fora = ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; if (c) { const [, f, k] = c.dataset.c.split('.').map(Number); porNaCasa(a.l, a.i, f, k); mudou(true); } else if (fora) tirar(a.l, a.i); else arena(); }
 
 function abrir(alvo, dex) {
-  DEX = dex; el = alvo; E = dex.dados.filter(e => e.golpes.length); por = dex.por; const base = new Set(dex.dados.filter(e => e.selos.includes('MEGA')).map(e => e.base)); comMega = new Set(base); M.linhagem(dex.dados); for (const e of dex.dados) if (e.grupo === 'Outland' && base.has(e.base)) comMega.add(e.n);
+  DEX = dex; el = alvo; E = dex.dados.filter(e => e.golpes.length); por = dex.por; comMega = M.comMega(dex.dados); M.linhagem(dex.dados);
   el.classList.add('pv', 'pv-ed');
   el.innerHTML = `<div class="pv-g"><div class="pv-cx" style="gap:18px"><div class="pv-tm" id="pv-t0" style="--s:var(--a)"></div><div class="pv-tm" id="pv-t1" style="--s:var(--b)"></div></div>
 <div class="pv-cx pv-m"><div class="pv-pl"></div><div class="pv-pal"><div class="pv-ar">${chao()}<div id="pv-cs"></div><div id="pv-us"></div><canvas aria-hidden="true"></canvas></div></div><div class="pv-l" id="pv-bt0"></div><p class="pv-nt" id="pv-tx" role="status"></p>
@@ -283,5 +296,5 @@ function abrir(alvo, dex) {
   let w = 0; new ResizeObserver(() => { const n = $('.pv-pal').parentElement.clientWidth; if (n && n !== w) { w = n; medir(); } }).observe($('.pv-pal').parentElement);
   addEventListener('hashchange', () => { if (location.hash !== '#pvp' && rodando) tocar(false); });
 }
-window.PvP = {abrir, mount: alvo => abrir(alvo, window.DEX), pause: () => { if (el && rodando) tocar(false); }};
+window.PvP = {chao, fita: verFita, sairFita, abrir, mount: alvo => abrir(alvo, window.DEX), pause: () => { if (el && rodando) tocar(false); }};
 })();

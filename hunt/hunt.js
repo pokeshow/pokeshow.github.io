@@ -11,7 +11,7 @@ const curto = v => v < 1e4 ? nf(v) : v < 1e6 ? nf(v / 1e3, 1) + ' mil' : v < 1e9
 const VISUAL = 'ps-hunt-visual', VIS = {'': 'Completo', eco: 'Econômico', ultra: 'Ultra econômico'}, QUADROS = 20; let visual = '', apertou = -1e9;
 const FX = {...FX0}; for (const k of ['golpe', 'queda', 'aura', 'cura', 'area', 'zona', 'salto', 'explode']) FX[k] = (...a) => { if (!visual) FX0[k](...a); };
 const reduz = matchMedia('(prefers-reduced-motion:reduce)'), CORP = ['#978087','#5fc264','#23a0f0','#b45cf5','#f5b52a'], eu = Math.random().toString(36).slice(2);
-let extensao = null, F = null, vez = 0, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, ultimo = 0, sujo = true, tPainel = 0, tBarra = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, zoom = 1, zoomVai = 1, janela = null;
+let olhoCena = null, extensao = null, F = null, vez = 0, DEX, cat, el, S, J, cv, g, W, Hh, cen, cenDe = '', cam = {x: 0, y: 0, z: 1}, ultimo = 0, sujo = true, tPainel = 0, tBarra = 0, tGrava = 0, textos = [], voos = [], bat = new Map(), linhas = [], parado = false, zoom = 1, zoomVai = 1, janela = null;
 const $ = s => el.querySelector(s), esp = p => cat.por[p.n], nome = p => (p.shiny ? '✨ Shiny ' : '') + esp(p).nome;
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* navegador sem espaço ou em modo privado */ } }, ler = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const salvar = () => { if (!S || !J || parado) return; if (F) F.guardar(S); else guardar(CHAVE, JSON.stringify(S)); };
@@ -72,12 +72,12 @@ function escolher() {
 
 /* ---------- Tela do jogo ---------- */
 function jogar() {
-  assumir(); el.className = 'hu jg'; el.onclick = toque; el.onpointerdown = ev => { apertou = performance.now(); pegar(ev); }; el.onkeydown = moverTecla; linhas = [];
+  assumir(); el.className = 'hu jg'; el.onclick = toque; el.onpointerdown = ev => { apertou = performance.now(); pegar(ev); }; el.onkeydown = moverTecla; el.addEventListener('touchmove', segurar, {passive: false}); linhas = [];
   el.innerHTML = `<div class="win hu-top"><div class="hu-tn" id="hu-tn"></div><span class="hu-au" id="hu-ou" title="Ouro"></span><div class="hu-it" id="hu-it" data-tour="itens"></div><span class="hu-x"></span><button class="b ouro" data-j="mapa">${ic('mapa')}Mapa</button><button class="b" data-j="mochila">${ic('mochila')}Mochila</button><button class="b" data-j="market">${ic('market')}Market</button><button class="b" data-j="casas" data-tour="casas">${ic('casa')}Casas</button><button class="b" data-j="bosses" data-tour="bosses">${ic('boss')}Bosses</button><button class="b" data-j="economia" data-tour="economia" title="Deixar o jogo mais leve">${ic('bateria')}<span id="hu-vs"></span></button>${document.querySelector('script[src*="inicio/tour.js"]') ? '<button class="b off" data-tour-abrir>Tour</button>' : ''}</div>
   <div class="hu-g"><div class="hu-lado"><section class="win hu-pn" id="hu-campo"></section><section class="win hu-pn"><h3>Equipe <small id="hu-qt"></small></h3><div class="hu-cq" id="hu-cq0"></div><div class="hu-lado" style="gap:6px;overflow:visible" id="hu-time"></div></section><section class="win hu-pn"><h3>Golpes</h3><div class="hu-gp" id="hu-gps"></div></section></div>
   <div class="hu-ct"><div class="win hu-pal"><canvas aria-label="Cenário da caçada"></canvas><div class="hu-ind"><div class="hu-pl" id="hu-pl"></div><div class="hu-dia" id="hu-dia"></div><div class="hu-yn" id="hu-yn"></div></div><button class="b off hu-sai" data-a="sair">Ir para o Centro</button><div class="hu-av" id="hu-av" role="status"></div><div class="hu-zo"><button class="b sq" data-zo="1" title="Aproximar (ou role o mouse)" aria-label="Aproximar">+</button><button class="b sq" data-zo="-1" title="Afastar (ou role o mouse)" aria-label="Afastar">−</button></div><div class="hu-ul" id="hu-ul"><header id="hu-u1"></header><div class="ce" id="hu-u2"></div><div class="nu" id="hu-u3"></div><p class="hu-nt te" id="hu-u4"></p><div class="co"><section id="hu-u5"></section><section id="hu-u6"></section><section id="hu-u7"></section></div></div><div class="hu-bo" id="hu-bo"></div><div class="hu-meio" id="hu-meio"></div><div class="hu-sk" id="hu-sk" role="list" aria-label="Golpes em campo"></div></div><div class="win hu-log" id="hu-log" aria-label="Registro da caçada"></div></div>
   <div class="hu-lado"><section class="win hu-pn" id="hu-auto"></section><section class="win hu-pn"><h3>Sessão <small><button class="b off" style="min-height:32px" data-a="zerar">Zerar</button></small></h3><div class="hu-se" id="hu-se"></div></section></div></div>`;
-  skDe = ''; cv = $('canvas'); medir(); cv.addEventListener('wheel', rodar, {passive: false}); textos = []; voos = []; fila = []; bat.clear(); FX.limpar(); J = F ? F.criar(cat, S, evento) : new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); painel(true); estender(); pintaNovos(); proximo(++vez);
+  skDe = ''; cv = $('canvas'); medir(); cv.addEventListener('wheel', rodar, {passive: false}); textos = []; voos = []; fila = []; bat.clear(); FX.limpar(); J = F ? F.criar(cat, S, evento) : new H.Jogo(cat, S, evento); cenDe = ''; auto(); sujo = true; ultimo = performance.now(); real = Date.now(); olhoCena?.disconnect(); (olhoCena = new ResizeObserver(() => medir())).observe(cv.parentElement); painel(true); estender(); pintaNovos(); proximo(++vez);
 }
 function estender() { if (extensao) extensao({conta: F, J, S, cat, DEX, H, M, el, abrirJ, fechar, salvar, aviso, icone, pedraIco, atualizar() { sujo = true; }}); }
 function medir() { if (!cv || !cv.isConnected) return; if (visual === 'ultra') { cv.width = cv.height = 1; return; } const d = Math.min(visual ? 1 : 1.5, devicePixelRatio || 1), r = cv.parentElement.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * d; cv.height = Hh * d; g = cv.getContext('2d'); cam.d = d; cam.b = Math.max(.6, Math.min(1.25, Math.max(Hh / (13 * C), W / (22 * C)))); cam.z = cam.b * zoom; FX.preparar(g, C); }
@@ -104,7 +104,7 @@ const quem = u => u === J.eu ? J.p : null, meioXY = u => { const [x, y] = pos(u)
 /* Golpes e números de dano fazem parte do jogo: aparecem sempre, mesmo com as animações do Windows desligadas (reduz), que só tira tremor, partículas e raios de luz.
    Quem quiser, ou tiver um computador lento, desliga em Automações. Fica guardado neste navegador. */
 const EFEITOS = 'ps-hunt-efeitos'; let comEfeitos = ler(EFEITOS) !== 'nao';
-const quieto = () => document.hidden || visual === 'ultra' || !cv.offsetWidth || !comEfeitos;
+const quieto = () => document.hidden || visual === 'ultra' || !cv.offsetWidth || !comEfeitos || coberta();
 function mudarVisual(v, comeco) {
   visual = VIS[v] ? v : ''; document.documentElement.dataset.visual = visual; if (comeco) return; guardar(VISUAL, visual); if (!J || !cv || !cv.isConnected) return;
   for (const x of voos) if (!x.feito) x.fim(); voos = []; textos = []; fila = []; bat.clear(); FX.limpar(); cena.treme = 0; cam.x = null; if (visual === 'ultra') { cen = null; cenDe = ''; }   // solta a memória do mapa
@@ -301,12 +301,18 @@ function voo(v, dt) {                   // a bola voa, abre, balança três veze
   else if (t < 2100) { const k = (t - 720) / 460, q = k % 1; CE.pokebola(g, bx, Y, 13, v.bola, q < .6 ? Math.sin(q / .6 * Math.PI * 2) * .5 : 0, q < .3); }
   else { if (!v.feito) { v.feito = true; v.fim(); if (v.ok) FX.aura('ELECTRIC', bx, by - 26); else FX.queda(bx, by - 26); } if (v.ok && t < 2700) { g.globalAlpha = 1 - (t - 2100) / 600; CE.pokebola(g, bx, Y, 13, v.bola, 0, true); g.globalAlpha = 1; } else v.pronto = true; }
 }
-function avancar(agora) { const dt = Math.max(0, Math.min(300000, agora - ultimo)); ultimo = agora; if (!parado) J.andar(dt); return dt; }
-/* completo: um quadro a cada atualização da tela; econômico: 20 por segundo; ultra: só a conta e os números, uma vez por segundo */
-function proximo(n) { const f = () => requestAnimationFrame(t => quadro(t, n)); if (!visual) f(); else if (visual === 'eco') setTimeout(f, 1000 / QUADROS - 10); else setTimeout(() => quadro(performance.now(), n), 1000); }
+/* celular com a tela apagada: o relógio da página (performance.now) pode parar junto. Quando ele ficou para trás, vale o do aparelho, sempre com o teto de 5 minutos; o servidor confere */
+let real = Date.now();
+function avancar(agora) {
+  const hoje = Date.now(), dorme = hoje - real > agora - ultimo + 2000 ? hoje - real : agora - ultimo, dt = Math.max(0, Math.min(300000, dorme)); ultimo = agora; real = hoje; if (parado) return dt; J.andar(dt);
+  if (dorme > 60000 && window.Celular?.ativo && S.hunt) { const m = Math.max(1, Math.round(dorme / 60000)), q = Math.min(5, m), t = `A hunt seguiu por ${q} ${q === 1 ? 'minuto' : 'minutos'} enquanto o jogo ficou parado.`; aviso(t); diz(t + (m > 5 ? ' O limite é de 5 minutos.' : '')); } return dt;
+}
+const coberta = () => !!window.Celular?.ativo && getComputedStyle(cv.parentNode).visibility === 'hidden';   // no celular as janelas ocupam a tela toda: a caçada segue, sem gastar bateria com o desenho
+/* completo: um quadro a cada atualização da tela; econômico: 20 por segundo; no celular, o completo vai a 30, para poupar a bateria; ultra: só a conta e os números, uma vez por segundo */
+function proximo(n) { const f = () => requestAnimationFrame(t => quadro(t, n)); if (!visual) { if (window.Celular?.ativo) setTimeout(f, 1000 / 30 - 10); else f(); } else if (visual === 'eco') setTimeout(f, 1000 / QUADROS - 10); else setTimeout(() => quadro(performance.now(), n), 1000); }
 function quadro(agora, n) {
-  if (!J || !cv || !cv.isConnected || n !== vez) return; proximo(n); if (parado) { ultimo = agora; return; }
-  if (visual === 'ultra' || !cv.offsetWidth) { tGrava += avancar(agora); if (visual && !document.hidden) painel(); if (tGrava > 5000) { tGrava = 0; salvar(); } return; }   // em outra tela do site a caçada segue, sem desenhar
+  if (!J || !cv || !cv.isConnected || n !== vez) return; proximo(n); if (parado) { ultimo = agora; real = Date.now(); return; }
+  if (visual === 'ultra' || !cv.offsetWidth || coberta()) { const d = avancar(agora); tGrava += d; if (!document.hidden && (visual === 'ultra' || (tPainel += d) > 500)) { tPainel = 0; painel(); } if (tGrava > 5000) { tGrava = 0; salvar(); } return; }   // em outra tela do site a caçada segue, sem desenhar
   const dt = avancar(agora); for (const f of fila) if ((f.t -= dt) <= 0) f.f(); fila = fila.filter(f => f.t > 0); cena(Math.min(dt, 100), agora);
   if ((tBarra += dt) > (visual ? 240 : 90)) { tBarra = 0; barraGolpes(); } if ((tPainel += dt) > (visual ? 500 : 200) || sujo) { tPainel = 0; painel(); } if ((tGrava += dt) > 5000) { tGrava = 0; salvar(); }
 }
@@ -359,7 +365,7 @@ function registro() { if (diz.novo) { diz.novo = false; const l = $('#hu-log'); 
 /* Janela Economia: os três modos lado a lado */
 function economia() {
   const op = [['', 'O jogo inteiro, com todos os efeitos e animações.', 'Computador que roda o jogo sem travar'], ['eco', 'O mapa e a luta continuam na tela, com menos quadros por segundo e sem os desenhos dos golpes. O dano continua aparecendo.', 'Jogo lento ou notebook esquentando'], ['ultra', 'A cena sai da tela e fica um painel com XP, ouro, capturas e equipe, atualizado a cada segundo.', 'Deixar caçando enquanto você faz outra coisa']];
-  const c = abrirJ('Economia', `<p>Escolha o quanto o jogo pesa no computador. A caçada e os ganhos são iguais nos três.</p><div class="hu-ms" role="radiogroup" aria-label="Modo de economia">${op.map(([k, d, b]) => `<button role="radio" aria-checked="${k === visual}" data-vs="${k}"><strong>${VIS[k]}</strong><span>${d}</span><small>Bom para: ${b.toLowerCase()}</small></button>`).join('')}</div><p class="hu-nt">A escolha vale só neste navegador e dá para trocar quando quiser. No PvP, os golpes continuam aparecendo.</p>`, true);
+  const c = abrirJ('Economia', `<p>Escolha o quanto o jogo pesa no aparelho. A caçada e os ganhos são iguais nos três.</p><div class="hu-ms" role="radiogroup" aria-label="Modo de economia">${op.map(([k, d, b]) => `<button role="radio" aria-checked="${k === visual}" data-vs="${k}"><strong>${VIS[k]}</strong><span>${d}</span><small>Bom para: ${b.toLowerCase()}</small></button>`).join('')}</div><p class="hu-nt">A escolha vale só neste navegador e dá para trocar quando quiser. No PvP, os golpes continuam aparecendo.</p>`, true);
   c.onclick = ev => { const b = ev.target.closest('[data-vs]'); if (!b) return; ev.stopPropagation(); mudarVisual(b.dataset.vs); fechar(); };
 }
 let tinhaVip = null;
@@ -407,12 +413,16 @@ function mudarOrdem(cx, id, para) {       // muda no jogo e faz os cards desliza
 function pegar(ev) {
   if (ev.button || arr || !J || S.time.length < 2 || parado) return; const c = ev.target.closest('#hu-time>.hu-pk,.hu-tm>.hu-cd'); if (!c || ev.target.closest('[data-es],[data-tf],.q')) return;
   let rola = c.parentNode; while (rola && rola !== el && !(rola.scrollHeight > rola.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(rola).overflowY))) rola = rola.parentNode;
-  arr = {cx: c.parentNode, id: c.dataset.id, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pt: ev.pointerId, rola: rola === el ? null : rola, on: false};
+  arr = {cx: c.parentNode, id: c.dataset.id, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pt: ev.pointerId, rola: rola === el ? null : rola, on: false, dedo: ev.pointerType === 'touch'};
+  if (arr.dedo) { const a = arr; a.t = setTimeout(() => { if (arr !== a) return; a.dedo = false; navigator.vibrate?.(15); erguer(a); }, 260); }   // com o dedo, primeiro segura e depois arrasta; mexer antes disso rola a lista
   addEventListener('pointermove', levar); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar); addEventListener('blur', soltar); addEventListener('keydown', desistir, true);
 }
 function levar(ev) {
   const a = arr; if (!a || ev.pointerId !== a.pt) return; a.x = ev.clientX; a.y = ev.clientY; if (a.on) return;
-  if (Math.hypot(a.x - a.x0, a.y - a.y0) < 6) return;
+  if (Math.hypot(a.x - a.x0, a.y - a.y0) < (a.dedo ? 9 : 6)) return; if (a.dedo) return largar(); erguer(a);
+}
+function segurar(ev) { if (arr?.on && ev.cancelable) ev.preventDefault(); }   // arrastando um card, a lista não rola
+function erguer(a) {
   if (J.esperaOrdem > 0) { faz(`Espere ${Math.ceil(J.esperaOrdem / 1000)} s para mudar a ordem de novo.`); largar(true); return; }
   a.l = cardsDe(a.cx); a.c = a.l.find(x => x.dataset.id === a.id); if (!a.c || a.l.length < 2) return largar(true);
   a.r = a.l.map(x => x.getBoundingClientRect()); a.de = a.para = a.l.indexOf(a.c); a.s0 = a.rola ? a.rola.scrollTop : 0; a.fila = a.r.every(r => Math.abs(r.left - a.r[0].left) < 2); a.vao = a.r[1].top - a.r[0].bottom;
@@ -437,7 +447,7 @@ function soltar(ev) {
 }
 function desistir(ev) { if (ev.key === 'Escape' && arr?.on) { ev.preventDefault(); ev.stopPropagation(); largar(true); } }
 function largar(semClique, fica) {        // semClique: o clique que vem depois de arrastar não abre a ficha nem troca quem luta
-  const a = arr; arr = null; removeEventListener('pointermove', levar); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); removeEventListener('blur', soltar); removeEventListener('keydown', desistir, true); if (!a) return;
+  const a = arr; arr = null; clearTimeout(a?.t); removeEventListener('pointermove', levar); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); removeEventListener('blur', soltar); removeEventListener('keydown', desistir, true); if (!a) return;
   if (a.on) { a.cx.classList.remove('hu-mv'); a.c.classList.remove('mv'); if (!fica) for (const x of a.l) x.style.transform = ''; sujo = true; }
   if (semClique) { const nao = x => { x.stopPropagation(); x.preventDefault(); }, tira = () => setTimeout(() => removeEventListener('click', nao, true)); addEventListener('click', nao, true); if (a.on) tira(); else addEventListener('pointerup', tira, {once: true}); }
 }

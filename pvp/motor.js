@@ -159,7 +159,8 @@ function lutar(A, B, opc) {            // A, B: listas de {e, nivel, iv, ref, q,
     else if (p === 'Iron Defense') { u.defesa += .35; reg({k: 'passiva', a: u.id, d: u.id, p}); }
     else if (p === 'Rocky Helmet') reg({k: 'passiva', a: u.id, d: u.id, p}); }
   const CICLO = new Set(['Burn','Poison','Freeze','Paralyze','Leech Seed','Dig','Confusion','Fear','Rock Smash','Whirlwind','Assurance','Charm']);
-  for (const u of U.slice().sort(() => rnd() - .5)) if (CICLO.has(u.passiva) && u.hp > 0) aplicar(u, null);
+  const ordem = U.slice(); for (let i = ordem.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ordem[i], ordem[j]] = [ordem[j], ordem[i]]; }   // sorteio próprio: o sort() muda de um navegador para outro, e a página precisa repetir a luta do servidor
+  for (const u of ordem) if (CICLO.has(u.passiva) && u.hp > 0) aplicar(u, null);
 
   function atacar(u, alvo) {
     let g = null, melhor = 0, tipo;
@@ -226,5 +227,15 @@ function lutar(A, B, opc) {            // A, B: listas de {e, nivel, iv, ref, q,
   if (tempo) vence = pa !== pb ? (pa > pb ? 0 : 1) : hp(0) !== hp(1) ? (hp(0) > hp(1) ? 0 : 1) : -1;
   return {vence, tempo, t, vivos: [pa, pb], ini, log, res: U.map(u => ({id: u.id, lado: u.lado, i: u.i, n: u.e.n, hp: u.hp, max: u.max, dano: u.dano, recebido: u.recebido, cura: u.cura, abates: u.abates, melhor: u.melhor}))};
 }
-raiz.PvPMotor = {SUPOSTO, LARG, ALT, META, TIPOS, POT, FAIXAS, mult, stats, soma, hpCombate, nota, linhagem, FORMAS, ranking, faixa, COR_NOTA, rotuloQ, nivelPvP, desconto, lendario, temShiny, sortear, existe, largura, casaXY, autoPosicao, lutar, semente};
+/* ---------- PvP contra outros jogadores: a mesma conta no servidor (conta/servidor.js) e na página que reassiste ---------- */
+// espécies que são ou têm Mega: não recebem a Rain Dance nem o Recover
+function comMega(dados) { const base = new Set(dados.filter(e => e.selos.includes('MEGA')).map(e => e.base)), r = new Set(base); for (const e of dados) if (e.grupo === 'Outland' && base.has(e.base)) r.add(e.n); return r; }
+// linhas da tabela de pokémons viram lutadores. Quem está sem casa (equipe da hunt, no amistoso) entra na posição automática
+function daConta(por, lista) {
+  const H = raiz.HuntMotor, t = lista.filter(p => por[p.n]?.golpes.length).slice(0, 5).map(p => { const e = por[p.n], z = H.zDe(p, e);
+    return {e, nivel: H.nivel(+p.xp), iv: p.iv.map(Number), ref: p.ref.map(Number), q: +p.q, pot: p.pot, shiny: !!p.shiny, z: z ? z.tipo : '', zFis: !!z?.fis, zIni: !!z && z.poder < H.ZMOVE.poder, casa: Number.isInteger(p.f) && Number.isInteger(p.k) ? [p.f, p.k] : null}; });
+  if (t.some(p => !p.casa)) { const c = autoPosicao(t.map(p => p.e)); t.forEach((p, i) => { p.casa = c[i]; }); }
+  return t;
+}
+raiz.PvPMotor = {comMega, daConta, SUPOSTO, LARG, ALT, META, TIPOS, POT, FAIXAS, mult, stats, soma, hpCombate, nota, linhagem, FORMAS, ranking, faixa, COR_NOTA, rotuloQ, nivelPvP, desconto, lendario, temShiny, sortear, existe, largura, casaXY, autoPosicao, lutar, semente};
 })(typeof window === 'undefined' ? globalThis : window);

@@ -27,15 +27,15 @@ function montar() {
 /* janela modal deixa o resto da página parado, então o tour entra nela */
 function morar(casa) { if (raiz.parentNode !== casa) casa.append(raiz); if (!raiz.matches(':popover-open')) raiz.showPopover(); }
 const esconder = () => { if (raiz?.matches(':popover-open')) raiz.hidePopover(); };
-const achar = a => { a = typeof a === 'function' ? a() : a; for (const s of [a].flat()) { const e = typeof s === 'string' ? $(s) : s; if (visivel(e)) return e; } return null; };
+const achar = a => { a = typeof a === 'function' ? a() : a; for (const s of [a].flat()) { const e = typeof s === 'string' ? $(s) : s; if (visivel(e)) return e; } return window.Celular?.mostrar(a) || null; };
 const valor = v => typeof v === 'function' ? v() : v || '';
 const jogo = () => window.Hunt?._j || null;
 
 function texto(e) {
   const f = valor(e.faca), fora = e.tela === 'hunt' && !visivel('#hunt'), k = [e.id, f, fora, n].join('|'); if (k === mostrado) return; const trocou = !mostrado.startsWith(e.id + '|'); mostrado = k;
   cartao.classList.toggle('faixa', !!e.faixa && !fora);
-  const c = s => cartao.querySelector(s), nick = window.Conta?.nick;
-  c('#to-t').textContent = nick ? e.titulo.replace('{nick}', nick) : e.titulo.replace(/,? ?\{nick\}/, ''); c('.to-p').textContent = e.texto;
+  const c = s => cartao.querySelector(s), noMais = !fora && [typeof e.alvo === 'function' ? e.alvo() : e.alvo].flat().some(a => window.Celular?.guardada(a)), nick = window.Conta?.nick;
+  c('#to-t').textContent = nick ? e.titulo.replace('{nick}', nick) : e.titulo.replace(/,? ?\{nick\}/, ''); c('.to-p').textContent = (window.Celular?.ativo && e.celular || e.texto) + (noMais ? ' No celular, fica no botão Mais.' : '');
   c('.to-f').textContent = fora ? 'Volte para a Hunt para continuar.' : f; c('.to-f').hidden = !fora && !f;
   const vai = c('[data-to=vai]'); vai.textContent = fora ? 'Voltar para a Hunt' : f ? 'Pular este passo' : e.botao || 'Próximo'; vai.classList.toggle('off', !fora && !!f); vai.classList.toggle('ouro', fora || !f);
   c('[data-to=volta]').hidden = anterior() < 0; c('[data-to=sair]').hidden = e.id === 'fim';

@@ -24,7 +24,7 @@ for (const t of ['click', 'keydown', 'pointerdown']) cx.addEventListener(t, ev =
 const noFim = () => lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40, fim = () => { lista.scrollTop = lista.scrollHeight; bN.hidden = true; };
 const avisa = (t, bom) => { const p = $('.ch-a'); p.textContent = t || ''; p.hidden = !t; p.classList.toggle('bom', !!bom); };
 /* visto: aberto, na tela e sem janela por cima */
-const naTela = () => cx.isConnected && cx.offsetParent !== null, avista = () => naTela() && aberto && !document.body.classList.contains('com-janela');
+const naTela = () => cx.isConnected && cx.offsetParent !== null, avista = () => naTela() && aberto && cx.offsetHeight > 1 && !document.body.classList.contains('com-janela');   // no celular, fora da aba Chat, ele fica com altura zero
 function moldura() {
   cx.classList.toggle('fe', !aberto); $('.ch-t').setAttribute('aria-expanded', aberto); $('.ch-c').hidden = !aberto; $('.ch-bl').hidden = !aberto;
   const b = $('.ch-md'); b.hidden = !adm; b.textContent = denuncias ? `Moderar (${nf(denuncias)})` : 'Moderar'; b.classList.toggle('tem', !!denuncias);

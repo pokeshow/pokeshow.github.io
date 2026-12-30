@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-30.3', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-30.4', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
@@ -227,5 +227,5 @@ sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if 
 setTimeout(() => { if (situacao === 'carregando') muda('fora'); }, 12000);   // servidor sem resposta: a página não fica presa
 window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, get cor() { return cor; }, nickCor,
   /* a conta de administração mudou o nick ou a cor. O que este navegador lembra de cada nick (tour e novidades vistos) vai junto */
-  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz};
+  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz, duelo: partida => chamar({op: 'pvp', partida})};   // duelo: pede ao servidor o resultado de uma luta sorteada (pvp/ranqueado.js)
 })();
