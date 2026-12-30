@@ -460,32 +460,36 @@ function toque(ev) {
 }
 
 /* ---------- Melhor Hunt (só VIP) ---------- */
-/* Mede as hunts abertas para o pokémon em campo, com medidor() do motor: é a conta do quadro do Mapa, mas com as poções da pessoa. Primeiro 1 minuto de cada hunt, depois 6 minutos das melhores. A conta anda em pedaços curtos para o jogo não travar.
-   Fica fora da lista quem derruba o pokémon e quem gastaria todas as poções em menos de 30 minutos. O ouro já desconta as poções. Ligada, troca se outra render 10% a mais; quem pede é a tela, quem confere o VIP e troca fora da luta é o motor.
-   Refaz a conta quando muda o pokémon em campo (ou refino, golpe, bicicleta), a cada 5 minutos se subiu de nível, a cada 30 em qualquer caso, e quando o time cai: a hunt em que caiu fica 2 horas de fora. */
-const MH = {j: null, k: '', nv: '', t: 0, faz: null, r: {}, um: {}, fila: [], total: 0, pronto: false, certo: false, forca: false, decide: false, caiu: {}, c: null, h: '', fica: false, mao: false}, MHN = {xp: ['XP', 'XP por hora'], ouro: ['Ouro', 'ouro por hora'], abates: ['Abates', 'abates por hora']}, MH_TROCA = 1.1, MIN = 60000;
+/* Mede as hunts abertas para o pokémon em campo, com medidor() do motor: é a conta do quadro do Mapa, mas com as poções da pessoa. Primeiro 1 minuto de cada hunt, depois 12 minutos das melhores. A conta anda em pedaços curtos para o jogo não travar.
+   Fica fora da lista quem derruba o pokémon. Se as poções não durariam 30 minutos, a hunt é medida de novo sem poção nenhuma: só sai da lista se ele não aguentar assim. O resultado (m.ok) vale até a próxima conta, mesmo que as poções diminuam no caminho. O ouro já desconta as poções. Ligada, troca se outra render 10% a mais; quem pede é a tela, quem confere o VIP e troca fora da luta é o motor.
+   Refaz a conta quando muda o pokémon em campo (ou refino, golpe, bicicleta), a cada 5 minutos se subiu de nível, a cada 30 em qualquer caso, quando as poções acabam ou aumentam bastante, e quando o time cai: se caiu em menos de 5 minutos, a hunt fica 30 minutos de fora. */
+const MH = {j: null, k: '', nv: '', t: 0, est: 0, faz: null, r: {}, um: {}, fila: [], total: 0, pronto: false, certo: false, forca: false, decide: false, caiu: {}, c: null, h: '', fica: false, mao: false}, MHN = {xp: ['XP', 'XP por hora'], ouro: ['Ouro', 'ouro por hora'], abates: ['Abates', 'abates por hora']}, MH_TROCA = 1.1, MIN = 60000;
 const mhRende = () => H.RENDER.includes(S.auto.render) ? S.auto.render : 'xp', mhV = (m, k) => (k || mhRende()) === 'ouro' ? m.ouro - m.gasto : m[k || mhRende()], mhLiga = () => !!(J && J.vip && S.auto.melhor);
-const mhFora = n => MH.caiu[J.p.id + ':' + n] > performance.now(), mhServe = m => !!m && !m.caiu && m.abates > 0 && m.gasto / 2 <= H.doTipo('pocao').reduce((a, k) => a + (S.itens[k] || 0) * H.ITENS[k].preco, 0);
+const mhFora = n => MH.caiu[J.p.id + ':' + n] > performance.now(), mhServe = m => !!m && m.ok, mhEstoque = () => S.auto.pocao ? H.doTipo('pocao').reduce((a, k) => a + (S.itens[k] || 0) * H.ITENS[k].preco, 0) : 0;
 const mhMelhores = () => Object.entries(MH.r).filter(([n, m]) => mhServe(m) && !mhFora(n)).map(([n, m]) => ({n: +n, m, v: mhV(m)})).sort((a, b) => b.v - a.v || a.n - b.n);
 const mhChave = () => { const p = J.p, z = H.zDe(p, esp(p)); return [p.id, p.n, p.ref, H.areaDe(p), z && z.tipo + z.fis + z.poder, J.bici, S.auto.pocao, S.auto.limiar].join(); }, mhNivel = () => J.st(J.p).nv + ':' + J.nivelT;
-function mhComecar() { MH.k = mhChave(); MH.nv = mhNivel(); MH.t = performance.now(); MH.faz = null; MH.r = {}; MH.um = {}; MH.pronto = MH.certo = false; MH.decide = true; MH.fila = cat.hunts.filter(h => h.nv <= J.nivelT).map(h => h.n); MH.fila.push(MH.fila.shift()); MH.total = MH.fila.length; }
+function mhComecar() { MH.est = mhEstoque(); MH.k = mhChave(); MH.nv = mhNivel(); MH.t = performance.now(); MH.faz = null; MH.r = {}; MH.um = {}; MH.pronto = MH.certo = false; MH.decide = true; MH.fila = cat.hunts.filter(h => h.nv <= J.nivelT).map(h => h.n); MH.fila.push(MH.fila.shift()); MH.total = MH.fila.length; }
 /* As hunts são medidas da mais alta para a mais baixa. Em XP e ouro, para quando nem com o máximo de abates por hora as que faltam entrariam nas 10 primeiras. Em abates, mede todas */
-function mhChega() {
-  const k = mhRende(); if (k === 'abates') return false; const u = Object.values(MH.um).filter(mhServe), v = u.map(m => mhV(m)).sort((a, b) => b - a), nv = cat.porHunt[MH.fila[MH.fila.length - 1]].nv;
-  return v.length >= 10 && (k === 'xp' ? H.xpSelvagem(nv) : H.ouroSelvagem(nv).total) * Math.max(...u.map(m => m.abates)) * 1.25 < v[9];
+function mhTeto() {                     // o máximo que as hunts ainda não medidas podem render
+  if (!MH.fila.length) return -Infinity; const k = mhRende(), nv = cat.porHunt[MH.fila[MH.fila.length - 1]].nv; if (k === 'abates') return Infinity;
+  return (k === 'xp' ? H.xpSelvagem(nv) : H.ouroSelvagem(nv).total) * Math.max(0, ...Object.values(MH.um).filter(mhServe).map(m => m.abates)) * 1.25;
 }
+function mhChega() { const v = Object.values(MH.um).filter(mhServe).map(m => mhV(m)).sort((a, b) => b - a); return v.length >= 10 && mhTeto() < v[9]; }
 /* o que medir agora: null quando a lista está pronta */
 function mhProxima() {
-  if (MH.fila.length && !mhChega()) return {n: MH.fila.pop(), min: 1}; if (S.hunt && !(S.hunt in MH.r)) return {n: S.hunt, min: 6};
-  const l = Object.entries(MH.um).filter(([n, m]) => mhServe(m) && !mhFora(n)).sort((a, b) => mhV(b[1]) - mhV(a[1])), b = mhMelhores(), x = l.find(([n]) => !(n in MH.r)); MH.certo = !!b.length && (!x || mhV(x[1]) * 1.1 <= b[0].v);   // a 1ª já é certa: dá para ir, mesmo com o resto da lista por medir
- 
-  return x && (b.length < 10 || mhV(x[1]) * 1.1 > b[0].v && l.filter(([n]) => n in MH.r).length < 30) ? {n: +x[0], min: 6} : null;
+  if (MH.fila.length && !mhChega()) return {n: MH.fila.pop(), min: 1}; if (S.hunt && !(S.hunt in MH.r)) return {n: S.hunt, min: 12};
+  const l = Object.entries(MH.um).filter(([n, m]) => mhServe(m) && !mhFora(n)).sort((a, b) => mhV(b[1]) - mhV(a[1])), b = mhMelhores(), x = l.find(([n]) => !(n in MH.r)), teto = mhTeto(); MH.certo = !!b.length && teto <= b[0].v && (!x || mhV(x[1]) * 1.1 <= b[0].v);   // a 1ª já é certa: dá para ir, mesmo com o resto da lista por medir
+   if (teto > (b.length < 10 ? 0 : b[9].v) && (!x || teto > mhV(x[1]))) return {n: MH.fila.pop(), min: 1};   // na conta longa muitas caem: antes de aceitar uma fraca, mede as que ficaram para trás
+  return x && (b.length < 10 || mhV(x[1]) * 1.1 > b[0].v && l.filter(([n]) => n in MH.r).length < 30) ? {n: +x[0], min: 12} : null;
 }
+/* prepara a conta de uma hunt. sem: sem usar poção */
+function mhMede(x) { const p = J.p; x.m = H.medidor(cat, {...S, time: [p], ativo: 0, lider: p.id, dex: {}, pastas: [], auto: {...S.auto, revive: false}}, x.n, x.min, !x.sem, J.bici); return x; }
 function mhConta() {
   const ate = performance.now() + (document.hidden ? 300 : 9);
   do {
-    if (!MH.faz) { const x = mhProxima(); if (!x) { MH.pronto = true; return; } const p = J.p; x.m = H.medidor(cat, {...S, time: [p], ativo: 0, lider: p.id, dex: {}, pastas: [], auto: {...S.auto, revive: false}}, x.n, x.min, true, J.bici); if (!x.m) { (x.min === 1 ? MH.um : MH.r)[x.n] = null; continue; } MH.faz = x; }
-    const m = MH.faz.m(60); if (m) { (MH.faz.min === 1 ? MH.um : MH.r)[MH.faz.n] = m; MH.faz = null; }
+    if (!MH.faz) { const x = mhProxima(); if (!x) { MH.pronto = true; return; } mhMede(x); if (!x.m) { (x.min === 1 ? MH.um : MH.r)[x.n] = null; continue; } MH.faz = x; }
+    const m = MH.faz.m(60); if (m) { const x = MH.faz; m.ok = !m.caiu && m.abates > 0 && m.gasto / 2 <= MH.est; m.falta = !!x.sem && !m.ok;
+      if (!m.caiu && m.gasto / 2 > MH.est && !x.sem) { MH.faz = mhMede({n: x.n, min: x.min, sem: true}); continue; } (MH.faz.min === 1 ? MH.um : MH.r)[MH.faz.n] = m; MH.faz = null; }
   } while (performance.now() < ate);
 }
 function mhDecidir() {
@@ -497,11 +501,11 @@ let mhTela = 0;
 setInterval(() => {
   if (!J || !S || parado || !cv || !cv.isConnected) return; const aberta = !!(MH.c && MH.c.isConnected), agora = performance.now();
   if (J.vip && (aberta || mhLiga() && (S.hunt || MH.forca))) {
-    const idade = agora - MH.t; if (MH.j !== J || MH.k !== mhChave() || idade > 30 * MIN || idade > 5 * MIN && MH.nv !== mhNivel()) { if (MH.j !== J) MH.caiu = {}; MH.j = J; mhComecar(); } if (!MH.pronto) mhConta(); mhDecidir();
+    const idade = agora - MH.t; if (MH.j !== J || MH.k !== mhChave() || idade > 30 * MIN || idade > 5 * MIN && MH.nv !== mhNivel() || idade > MIN && (MH.est > 0 && !mhEstoque() || mhEstoque() > MH.est * 2 + 1000)) { if (MH.j !== J) MH.caiu = {}; MH.j = J; mhComecar(); } if (!MH.pronto) mhConta(); mhDecidir();
   }
   if (agora - mhTela > 400) { mhTela = agora; const s = $('#hu-mhs'), t = mhEstado(); if (s && s.textContent !== t) s.textContent = t; const q = $('[data-mhl]'); if (q && q.getAttribute('aria-checked') !== '' + mhLiga()) q.setAttribute('aria-checked', mhLiga()); if (aberta && agora - apertou > 600) mhPintar(); }
 }, 25);
-function mhCaiu() { if (!J || !mhLiga()) return; MH.caiu[J.p.id + ':' + S.ultima] = performance.now() + 120 * MIN; MH.t = -1e9; }
+function mhCaiu() { if (!J || !mhLiga()) return; if (J.desdeEntrada < 5 * MIN) MH.caiu[J.p.id + ':' + S.ultima] = performance.now() + 30 * MIN; MH.t = -1e9; }
 /* a pessoa escolheu outra hunt com a mão: a escolha dela vale mais, e a automação se desliga */
 function mhManual(n) { if (!mhLiga()) return; if (n === mhMelhores()[0]?.n) { aviso('A Melhor Hunt continua ligada', '#ffd25a'); return; } S.auto.melhor = false; MH.forca = false; MH.mao = true; auto(); aviso('Você escolheu a hunt, então a Melhor Hunt foi desligada', '#ff9a3c'); }
 function mhLigar() { if (!J.vip) { melhores(); return; } S.auto.melhor = !S.auto.melhor; MH.mao = false; MH.forca = MH.decide = S.auto.melhor; auto(); salvar(); if (MH.c && MH.c.isConnected) mhPintar(); }
@@ -527,7 +531,7 @@ function mhPintar() {
     const aqui = !MH.pronto ? `Calculando: ${mhMedindo()}.` : !e ? 'Você está no Centro Pokémon.' : !m ? '' : `Você está em <b>${esc(e.nome)}</b>: ${val(m, k)} ${un} por hora. ${!mhServe(m) || mhFora(S.hunt) ? 'Seu pokémon pode cair aqui, ou as suas poções acabariam logo.' : !b ? '' : b.n === S.hunt ? 'É a melhor da lista.' : `A primeira da lista rende ${v <= 0 ? 'mais' : b.v / v >= 3 ? nf(b.v / v) + ' vezes isso' : nf(Math.max(1, (b.v / v - 1) * 100)) + '% a mais'}.${mhLiga() && !J.irPara && v > 0 && b.v < v * MH_TROCA ? ' Como é menos de 10%, ela fica aqui para não trocar toda hora.' : ''}`}`;
     h = `${topo}<div class="mc"><h3>O que render mais</h3><div class="mo" role="group" aria-label="O que render mais">${H.RENDER.map(q => `<button class="b ${q === k ? '' : 'off'}" aria-pressed="${q === k}" data-mr="${q}">${MHN[q][0]}</button>`).join('')}</div></div>
     <div class="mc"><h3>Melhores hunts para ${esc(nome(p))}, Nv ${nf(J.st(p).nv)}</h3>${aqui ? `<p class="aq">${aqui}</p>` : ''}${MH.pronto && !l.length ? '<p class="hu-pe">Nenhuma hunt aberta é segura para ele agora. Compre poções no Market ou coloque outro pokémon em campo.</p>' : ''}<ol>${(MH.pronto ? l.slice(0, 10) : []).map(({n, m}, i) => { const g = cat.porHunt[n]; return `<li class="${n === S.hunt ? 'at' : ''}"><b class="nu">${i + 1}</b>${mini(n)}<span><strong>${esc(g.e.nome)}</strong><small>Nv ${nf(g.nv)}, ${g.regiao}</small><small>${H.RENDER.filter(q => q !== k).map(q => `${val(m, q)} ${{xp: 'XP', ouro: 'de ouro', abates: 'abates'}[q]}/h`).join(' · ')}${m.pocoes >= .5 ? ` · ${nf(m.pocoes)} poções/h` : ''}</small></span><span class="va"><b>${val(m, k)}</b><small>${MHN[k][1]}</small></span>${n === S.hunt ? '<em>Você está aqui</em>' : `<button class="b" data-mi="${n}">Caçar</button>`}</li>`; }).join('')}</ol>
-    ${MH.pronto && cai ? `<p class="hu-nt">${cai === 1 ? 'Mais 1 hunt renderia' : `Mais ${nf(cai)} hunts renderiam`} bem, mas o seu pokémon cairia ou as poções acabariam logo.</p>` : ''}<p class="hu-nt">São estimativas, só com as hunts que o seu nível já abriu. A conta usa as suas poções, se a poção automática estiver ligada, e o ouro já desconta esse gasto.${x > 1 ? ' O XP inclui os seus bônus de agora.' : ''} Se você escolher outra hunt, a automação se desliga.</p></div>`;
+    ${MH.pronto && cai ? `<p class="hu-nt">${cai === 1 ? 'Mais 1 hunt renderia' : `Mais ${nf(cai)} hunts renderiam`} bem, mas o seu pokémon cairia ou as poções acabariam logo.${MH.est < 50000 || Object.values(MH.um).some(q => q?.falta) ? ' Com mais poções na mochila e a poção automática ligada, parte delas pode entrar na lista.' : ''}</p>` : ''}<p class="hu-nt">São estimativas, só com as hunts que o seu nível já abriu. A conta usa as suas poções, se a poção automática estiver ligada, e o ouro já desconta esse gasto.${x > 1 ? ' O XP inclui os seus bônus de agora.' : ''} Se você escolher outra hunt, a automação se desliga.</p></div>`;
   }
   if (h !== MH.h) { const f = document.activeElement, q = f && c.contains(f) && ['mr', 'mi', 'mhl'].map(a => f.dataset[a] != null && `[data-${a}${f.dataset[a] ? `="${f.dataset[a]}"` : ''}]`).find(Boolean); MH.h = h; c.innerHTML = h; if (q) c.querySelector(q)?.focus({preventScroll: true}); }
 }

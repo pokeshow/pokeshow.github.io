@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.mh3', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'Melhor Hunt mais certeira', texto: 'A lista podia mostrar só hunts bem abaixo do nível do seu pokémon, como a de Caterpie. Agora ela procura até completar as 10 melhores. E, se as poções não derem para muito tempo, ela confere quais hunts ele aguenta sem poção e mostra as melhores entre elas. Com mais poções na mochila, a lista ainda melhora.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
   {id: '2026-12-30.aba', data: '2026-12-30', itens: [
     {icone: 'cofre', titulo: 'Hunt mais firme com a aba escondida', texto: 'Quando você deixava o jogo em outra aba, uma captura podia fazer a hunt voltar alguns instantes ou parar numa tela de aviso depois de uma atualização. Corrigimos isso: ela segue caçando enquanto você faz outras coisas. O seu progresso continua guardado.', raca: 'STEEL', pokemon: 376}
   ]},
