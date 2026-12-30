@@ -5,6 +5,36 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.11', data: '2026-12-30', itens: [
+    {icone: 'trofeu', titulo: 'Alguém capturou um shiny? Todo mundo fica sabendo', texto: 'Um alerta aparece no canto da tela com o card do pokémon e o nick de quem capturou. A sua hunt continua rodando, e ele some sozinho. Se não quiser receber, desligue em Alerta de shiny, nas Automações.', raca: 'FIRE', pokemon: 6},
+    {icone: 'lupa', titulo: 'Veja a ficha do shiny e o perfil do jogador', texto: 'No alerta, clique em Ver ficha para conhecer o shiny: nota, IV, atributos e onde foi capturado. Em Ver perfil aparecem o nível do treinador, a posição no ranking, a equipe da hunt e os shinys dele. Quem escolheu não aparecer no ranking também fica sem nome no alerta.', raca: 'PSYCHIC', pokemon: 150},
+    {icone: 'novo', titulo: 'Shiny no nome, em todo lugar', texto: 'Todo pokémon shiny agora leva ✨ Shiny na frente do nome, como em ✨ Shiny Charizard. Vale para a hunt, a Mochila, o Market, o ranking e o PvP.', raca: 'ELECTRIC', pokemon: 466}
+  ]},
+  {id: '2026-12-30.10', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'Melhor Hunt: o jogo escolhe onde caçar', texto: 'Quem é VIP ganhou uma automação nova. Ela mede as hunts que você já abriu e mostra as 10 que mais rendem para o pokémon em campo. Você escolhe o que quer mais: XP, ouro ou abates.', raca: 'ELECTRIC', pokemon: 466},
+    {icone: 'passo', titulo: 'Ela troca de hunt sozinha', texto: 'Ligue a Melhor Hunt em Automações e ela leva você para a primeira da lista. Se outra passar a render pelo menos 10% a mais, ela troca sozinha, sempre fora da luta e sem perda de XP. Se você escolher uma hunt no Mapa, ela se desliga e respeita a sua escolha.', raca: 'GRASS', pokemon: 3},
+    {icone: 'vida', titulo: 'Sem mandar o seu pokémon para o perigo', texto: 'Hunts em que ele cairia, ou em que as suas poções acabariam logo, ficam fora da lista. Se o VIP vencer, ela para e a sua escolha fica guardada para quando ele voltar.', raca: 'WATER', pokemon: 131}
+  ]},
+  {id: '2026-12-30.8', data: '2026-12-30', itens: [
+    {icone: 'passo', titulo: 'Arraste a equipe para mudar a ordem', texto: 'Segure um card da equipe, no painel ao lado do mapa ou na Mochila, e solte onde quiser. O 1º é o principal, e quando alguém desmaia entra o primeiro da ordem que estiver de pé. Dá para mudar a cada 10 segundos. Quem está lutando continua lutando: para trocar, clique no card de outro pokémon.', raca: 'FIGHTING', pokemon: 68},
+    {icone: 'cofre', titulo: 'Jogue com menos pokémons', texto: 'Agora você fecha as vagas da equipe que não quer usar. Clique em uma vaga livre para fechar e clique de novo para abrir. Com a vaga fechada, as próximas capturas vão direto para o Depot. Se a equipe estiver cheia, toque em Jogar com menos pokémons e escolha quem sai.', raca: 'NORMAL', pokemon: 143}
+  ]},
+  {id: '2026-12-30.7', data: '2026-12-30', itens: [
+    {icone: 'nick', titulo: 'Nick colorido é da equipe', texto: 'No ranking, só a conta da equipe do PokeShow pode ter o nick colorido. E ninguém mais consegue criar uma conta nova com nick parecido com o dela, então fica fácil saber quem é quem. O seu nick continua como está.', raca: 'PSYCHIC', pokemon: 150},
+    {icone: 'raio', titulo: 'Fim dos bônus mais certinho', texto: 'Quando a equipe encerra um bônus do servidor antes da hora, o contador na hunt mostra os últimos segundos e o bônus acaba ali. A sua caçada segue normal, sem parar.', raca: 'ELECTRIC', pokemon: 101}
+  ]},
+  {id: '2026-12-30.6', data: '2026-12-30', itens: [
+    {icone: 'nota', titulo: 'Digite quanto você quer comprar', texto: 'No Market, cada pokébola, poção, revive, pedra e disco agora tem um campo de quantidade. Digite o número que quiser, ou use os atalhos, e o botão já mostra quanto vai custar.', raca: 'NORMAL', pokemon: 143},
+    {icone: 'novo', titulo: 'Venda pokébolas, poções e revives', texto: 'Sobrou item na Mochila? Abra o Market, na aba Vender, e troque por ouro. Você recebe metade do preço de compra.', raca: 'ELECTRIC', pokemon: 52},
+    {icone: 'cofre', titulo: 'Toda venda pede a sua confirmação', texto: 'Antes de vender qualquer coisa, uma janela mostra o que vai embora e quanto ouro você recebe. Se houver um shiny, um lendário ou outro pokémon especial, ele aparece em destaque e o botão de vender espera 2 segundos, para você conferir com calma.', raca: 'PSYCHIC', pokemon: 150}
+  ]},
+  {id: '2026-12-30.sem-conexao', data: '2026-12-30', itens: [
+    {icone: 'salvo', titulo: 'Caiu a internet? A hunt continua', texto: 'Se a luz acabar, a internet cair ou você fechar o jogo, a sua hunt segue por mais 5 minutos. O pokémon continua ganhando XP, ouro e capturas, usando as suas pokébolas, poções e revives como sempre. Quando você voltar, um quadro mostra tudo o que ele conseguiu.', raca: 'WATER', pokemon: 131}
+  ]},
+  {id: '2026-12-30.calc', data: '2026-12-30', itens: [
+    {icone: 'nota', titulo: 'Chegou a Calculadora Pokémon', texto: 'Ela fica no menu do topo. Escolha a espécie, o IV, a qualidade, a potência e se é shiny, e veja a nota na hora. Ela mostra de onde vem cada ponto, qual atributo pesa mais e a nota que ele teria na evolução final e na Mega.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'alvo', titulo: 'Compare dois pokémons', texto: 'Na aba Comparar Pokémons, monte os dois lados e veja quem vence em 300 duelos simulados, com o melhor golpe de cada um. Os botões Calcular e Comparar, na ficha dos seus pokémons, já abrem com os números dele.', raca: 'FIGHTING', pokemon: 68}
+  ]},
   {id: '2026-12-30.5', data: '2026-12-30', itens: [
     {icone: 'novo', titulo: 'Seu shiny tem aura na hunt', texto: 'O shiny que está em campo agora anda pelo mapa com uma aura dourada em volta dele e estrelas que sobem. No Centro Pokémon, todos os shinys da equipe brilham. No modo Econômico a aura fica parada, para não pesar no computador.', raca: 'FIRE', pokemon: 6}
   ]},

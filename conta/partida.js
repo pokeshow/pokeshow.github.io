@@ -4,8 +4,8 @@
 'use strict';
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
-const ACOES = {entrar: 1, sair: 0, fugir: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, comprarPedra: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1, fabricarMega: 2, megaevoluir: 2, retroceder: 1};
-const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'refinar', 'vender', 'evoluir', 'aplicarAoe', 'aplicarZ', 'trocarZ', 'morar', 'megaevoluir', 'retroceder']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'presentes', 'usados', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
+const ACOES = {entrar: 1, melhorHunt: 1, sair: 0, fugir: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, posicionar: 2, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, comprarPedra: 2, venderItem: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1, fabricarMega: 2, megaevoluir: 2, retroceder: 1};
+const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'posicionar', 'refinar', 'vender', 'evoluir', 'aplicarAoe', 'aplicarZ', 'trocarZ', 'morar', 'megaevoluir', 'retroceder']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'presentes', 'usados', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
 function conferirAcao(nome, a) {
@@ -13,6 +13,7 @@ function conferirAcao(nome, a) {
   const i = v => inteiro(v) || erro(nome);
   if (nome === 'criarPasta') typeof a[0] === 'string' && a[0].length <= 60 || erro(nome);
   else if (nome === 'comprar') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) || erro(nome); i(a[1]); }
+  else if (nome === 'venderItem') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) && H.VENDE.includes(H.ITENS[a[0]].tipo) && a[1] > 0 || erro(nome); i(a[1]); }
   else if (nome === 'comprarPedra') { typeof a[0] === 'string' && Object.values(H.PEDRA).includes(a[0]) || erro(nome); i(a[1]); }
   else if (nome === 'arremessar') { i(a[0]); typeof a[1] === 'string' && tem(H.ITENS, a[1]) && H.ITENS[a[1]].tipo === 'bola' || erro(nome); }
   else if (nome === 'usarBici' || nome === 'comprarBici') a[0] === null || typeof a[0] === 'string' && tem(H.BICICLETAS, a[0]) || erro(nome);
@@ -29,11 +30,13 @@ class Partida extends H.Jogo {
   /* cena: o que o servidor guardou da luta em andamento, ou só {rnd: semente}. O servidor põe junto, na hora, relogio (até que instante a conta já jogou)
      e bonus (os do servidor inteiro). Cada tique anda 50 ms nesse relógio dos dois lados, então o bônus começa e acaba no mesmo tique em ambos */
   constructor(cat, S, emit, cena) {
-    const hunt = S.hunt; S.hunt = null; super(cat, S, null, null);
+    const hunt = S.hunt; S.hunt = null; super(cat, S, null, null); this.cortes = {};
     this.#dentro = 1; this.#r = cena.rnd | 0; this.rnd = () => { this.#r = this.#r + 0x6D2B79F5 | 0; let t = Math.imul(this.#r ^ this.#r >>> 15, 1 | this.#r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     if (hunt) { const at = S.ativo, u = S.ultima; super.entrar(hunt, true); if (cena.j) { S.hunt = hunt; S.ativo = at; S.ultima = u; } }   // monta o terreno; o resto vem da cena
-    if (cena.j) this.#por(cena); this.relogio = Number.isSafeInteger(cena.relogio) ? cena.relogio : 0; this.bonus = Array.isArray(cena.bonus) ? cena.bonus : []; this.#dentro = 0; this.#auto = JSON.stringify(S.auto); this.#sessao = S.sessao; this.emit = emit || (() => {});
+    if (cena.j) this.#por(cena); this.relogio = Number.isSafeInteger(cena.relogio) ? cena.relogio : 0; this.porBonus(Array.isArray(cena.bonus) ? cena.bonus : []); this.#dentro = 0; this.#auto = JSON.stringify(S.auto); this.#sessao = S.sessao; this.emit = emit || (() => {});
   }
+  /* cortes: {id: instante} dos bônus que já pararam para esta conta antes do fim escrito na lista. Vai na cena, então vale também depois de recarregar */
+  porBonus(l) { this.bonus = l.map(b => this.cortes[b.id] === undefined ? b : {...b, fim: Math.min(b.fim, this.cortes[b.id])}); }
   get gravados() { return this.#n; }
   /* foto da luta, só com dados simples; quem aponta para um selvagem ou pokémon vira uma referência */
   cena() {
@@ -88,6 +91,11 @@ Partida.acrescentar = (nome, quantos, conferir, fazer) => { if (nome in Partida.
 Partida.acrescentar('receber', 1, id => inteiro(id) && id > 0, function (id) {
   const i = (this.presentes || []).findIndex(x => x.id === id); if (i < 0) return 0; const [p] = this.presentes.splice(i, 1);
   (this.usados ??= []).push(id); this.S.ouro = Math.min(1e15, this.S.ouro + p.valor); return p.valor;
+});
+/* bônus encerrado pela equipe: a página avisa em que tique ficou sabendo, e os dois lados param de contar ali. Sem o aviso, vale o fim que está na lista, no máximo 5 minutos depois */
+Partida.acrescentar('cortar', 1, id => inteiro(id) && id > 0, function (id) {
+  const b = this.bonus.find(x => x.id === id && x.corte); if (!b || this.cortes[id] !== undefined) return false;
+  this.cortes = Object.fromEntries(Object.entries(this.cortes).filter(([, t]) => t > this.relogio - 36e5)); this.cortes[id] = this.relogio; this.porBonus(this.bonus); return true;
 });
 raiz.Partida = Partida;
 })(typeof window === 'undefined' ? globalThis : window);

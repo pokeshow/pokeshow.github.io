@@ -32,6 +32,20 @@ class Anotada extends Partida {
     return {local, registro: {nascidos, saidas}};
   }
 }
+/* A conexão caiu (jogo fechado, sem luz, sem internet): a hunt segue por até 5 minutos. Quem faz a conta é o servidor, quando a pessoa volta, com o mesmo motor.
+   O tempo começa no último instante já guardado e nunca passa do relógio, então abrir, fechar ou usar duas abas não rende em dobro.
+   Queda sem aviso: a página pode ter jogado até 3 minutos depois do último envio, e isso se perdeu com ela. Esses minutos entram no limite, para a pessoa ter os 5 inteiros. */
+export const AUSENTE = 300000, SEM_AVISO = 180000, MINIMO = 15000;
+async function continuar(cat, bd, conta, bonus) {
+  const r = await bd('carregar_progresso', {p_conta: conta}), g = r?.progresso; if (!g || !(g.hunt || g.cena?.j?.centro > 0)) return null;   // no Centro por escolha: nada a fazer
+  const desde = Math.max(Date.parse(g.atualizado_em), Date.parse(g.tempo_ate)), ms = Math.min(Date.now() - desde, AUSENTE + (g.cena.saida ? 0 : SEM_AVISO)); if (!(ms >= MINIMO)) return null;
+  const S = C.doBanco(r), foto = C.paraBanco(S).foto, antes = {...S.sessao}, eram = new Set(todos(S).map(p => p.id)), J = new Anotada(cat, S, null, {...g.cena, relogio: Math.floor(desde), bonus}), ticks = Math.floor(ms / H.DT);
+  J.repetir({ticks, acoes: [], marca: ''});
+  const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = g.aba; m.progresso.ms = ticks * H.DT;
+  await bd('gravar_com_registro', {p_conta: conta, p_versao: +g.versao, p_mudancas: m, p_motivo: 'hunt sem conexão', p_envios: [], p_registro: J.caderno(foto).registro});
+  const mais = k => Math.max(0, (S.sessao[k] || 0) - (antes[k] || 0));
+  return {ms: ticks * H.DT, abates: mais('abates'), ouro: mais('ouro'), xp: mais('xpT'), caps: mais('caps'), shinies: todos(S).filter(p => p.shiny && !eram.has(p.id)).map(p => cat.por[p.n].nome)};
+}
 const semente = () => crypto.getRandomValues(new Int32Array(1))[0];
 /* marca: os 8 primeiros caracteres do código da aba dizem em que versão do jogo ela foi aberta; a função recusa a aba que tenta jogar com outra */
 export async function tratar(cat, bd, conta, p, marca = '') {
@@ -39,7 +53,10 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   // o relógio do jogo desta conta, em ms inteiros; só o servidor o lê, e o navegador recebe pronto
   const comBonus = (r, bonus) => ({...r.progresso.cena, relogio: Math.floor(Date.parse(r.progresso.tempo_ate)), bonus});
   const abrir = async () => { const id = crypto.randomUUID(), aba = marca ? marca + id.slice(8) : id, r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: comBonus(r, st.bonus), versao: +r.progresso.versao, aba, presentes: r.presentes || []}; };
-  if (p.op === 'carregar') return abrir();
+  if (p.op === 'carregar') {               // se os minutos sem conexão não puderem ser guardados, o jogo abre assim mesmo, de onde estava
+    let ausente = null; try { ausente = await continuar(cat, bd, conta, st.bonus.map(b => b.corte ? {...b, fim: Math.min(b.fim, b.corte)} : b)); } catch (e) { console.error('hunt sem conexão:', e.message); }
+    const a = await abrir(); return ausente ? {...a, ausente} : a;
+  }
   if (p.op === 'novo') {
     if (!H.INICIAIS.includes(p.n)) throw new Recusa('invalido', 'Escolha um dos 15 iniciais.');
     const S = H.novo(cat, p.n), m = C.paraBanco(S).mudancas; m.progresso.cena = {rnd: semente()}; m.progresso.ms = 0;
@@ -52,7 +69,7 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   if (+r.progresso.versao !== p.versao) throw new Recusa('desatualizado', 'Progresso desatualizado.');
   const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Anotada(cat, S, null, comBonus(r, st.bonus)); let igual = true; J.presentes = (st.presentes || []).map(x => ({id: +x.id, valor: +x.valor}));
   for (const t of p.trechos) { try { igual = J.repetir(t); } catch (e) { if (/^trecho inválido/.test(e.message)) throw new Recusa('invalido', e.message); throw e; } if (!igual) break; }
-  const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT;
+  const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT; if (p.fim) m.progresso.cena.saida = true;   // a página avisou que podia estar saindo
   const {local, registro} = J.caderno(foto), g = await bd('gravar_com_registro', {p_conta: conta, p_versao: p.versao, p_mudancas: m, p_motivo: 'hunt', p_envios: J.usados || [], p_registro: registro}), versao = +g.versao;
   // a página ainda conhece os recém-capturados pelo nome que o motor deu
   return igual ? {versao, bonus: st.bonus, presentes: J.presentes, codigos: Object.fromEntries(Object.entries(g.codigos).map(([id, c]) => [local[id], +c]))} : {versao, divergiu: true};

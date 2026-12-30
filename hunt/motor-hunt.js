@@ -13,7 +13,7 @@ const SUPOSTO = {
 /* Tamanho do mapa da hunt, em casas (até 29/12/2026 era 44 x 28). Para mudar, basta trocar LARG e ALT: lagos, obstáculos, bandos e enfeites crescem junto, por VEZES.
    Quem estava caçando num mapa de outro tamanho é levado ao centro do novo, sem perder nada (Jogo.acomodar). O Centro Pokémon tem tamanho próprio, em cenario.js. */
 const LARG = 66, ALT = 42, VEZES = LARG * ALT / 1232, MAPA = LARG + 'x' + ALT;
-const DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, AREA = 10000, TRAVA = 3000, FUGA = {treinador: .035, pokemon: .01}, TIME = 7, DEPOT = 5000;
+const DT = 50, CORPO = 30000, ENTRE_BOLAS = 1200, TROCA = 3000, ORDEM = 10000, AREA = 10000, TRAVA = 3000, FUGA = {treinador: .035, pokemon: .01}, TIME = 7, DEPOT = 5000;
 /* Andar a pé (pedido do dono do projeto: bem mais devagar que os 260 ms do PokeIdle, e com pausas). Em 29/12/2026, com os mapas maiores, ele pediu 25% mais velocidade: de 600 para 480 ms por passo. A bicicleta em uso encurta isso.
    Jogo.ritmo é quanto cada passo leva comparado a andar a pé: 1 a pé, ou um dos valores da Wiki em BICICLETAS. Não muda golpe, dano nem espera entre ondas. */
 const PASSO = 480, PASSO_TREINADOR = 520, CORRE = 300, PAUSA = {cada: [4, 8], dura: [700, 1500]};
@@ -32,6 +32,7 @@ const INICIAIS = [1, 4, 7, 25, 133, 10, 23, 27, 66, 63, 74, 92, 147, 35, 124];  
 const INICIAL = {nivel: 1, iv: 27, q: 1.6, pot: 2};                               // configuração do jogo, informada pelo dono do projeto
 const REGIOES = [['Kanto',1],['Outland',150],['Johto',200],['Hoenn',500],['Sinnoh',1000],['Unova',5000],['Kalos',10000],['Alola',25000],['Galar',40000],['Paldea',75000]];
 const PEDRA = {NORMAL:'Sun',FIRE:'Fire',WATER:'Water',GRASS:'Leaf',ELECTRIC:'Thunder',ICE:'Ice',FIGHTING:'Punch',POISON:'Venom',GROUND:'Earth',FLYING:'Feather',PSYCHIC:'Enigma',BUG:'Cocoon',ROCK:'Rock',GHOST:'Darkness',DRAGON:'Ancient',DARK:'Darkness',STEEL:'Metal',FAIRY:'Heart'};
+const REVENDA = .5, VENDE = ['bola', 'pocao', 'revive'];   // o NPC paga metade do preço de compra, e só compra estes tipos. Na Wiki ele não compra itens: pedido do dono do projeto (30/12/2026)
 const PRECO_PEDRA = 5e4;                       // ouro por pedra no Market, igual para todas (pedido do dono do projeto)
 const PENAS = new Set([16,21,163,276,333,396,627,661,731]);  // pássaros NORMAL/FLYING que pedem Feather Stone
 const ITENS = {
@@ -97,6 +98,8 @@ function catalogo(dados) {
 }
 const nota = M.nota;
 const custoRefino = n => 500 * (3 * n * n - 3 * n + 1);    // pedras do degrau n; ter +N custa 500 x N³ ao todo
+/* Melhor Hunt (automação só de VIP): S.auto.melhor liga, S.auto.render diz o que render mais. Quem escolhe a hunt é a tela, com as contas de medidor(); o motor confere o VIP e faz a troca fora da luta, então o servidor também confere. */
+const RENDER = ['xp', 'ouro', 'abates'];
 const PASTAS = 5, COL = () => ({shiny: true, pot: 4, q: 0, iv: 0, nota: 0});   // Auto Coleção: as regras ligadas de fábrica, 0 = desligada
 const efic = (t, tipos) => VANT[M.mult(t, tipos)];
 const preco = p => Math.floor(Math.min(p.vb, 64907) * (1 + Math.min(nivel(p.xp), 100) / 50) * p.q * (p.shiny ? 10 : 1));
@@ -108,7 +111,7 @@ function novo(cat, n) {
   const e = cat.por[n]; if (!INICIAIS.includes(n) || !e) throw Error('inicial inválido');
   const p = {id: uid(), n, xp: xpTotal(INICIAL.nivel), iv: Array(6).fill(INICIAL.iv), ref: [0,0,0,0,0,0], q: INICIAL.q, pot: INICIAL.pot, shiny: false, ini: true, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0};
   return {v: 1, xp: 0, ouro: SUPOSTO.OURO, time: [p], ativo: 0, lider: p.id, depot: [], itens: {poke: SUPOSTO.BOLAS, small: SUPOSTO.POCOES}, pedras: {}, dex: {[n]: [0, 1]},
-    auto: {bola: false, bolas: ['poke'], parar: false, pocao: true, limiar: 30, revive: true, voltar: true, col: COL()}, pastas: [], hunt: null, ultima: null, sessao: sessao()};
+    auto: {bola: false, bolas: ['poke'], parar: false, pocao: true, limiar: 30, revive: true, voltar: true, melhor: false, render: 'xp', col: COL()}, pastas: [], hunt: null, ultima: null, sessao: sessao()};
 }
 const num = (v, a, b, d) => { v = Number(v); return Number.isFinite(v) ? lim(v, a, b) : d; }, int = (v, a, b, d) => Math.round(num(v, a, b, d));
 function limpar(cat, s) {               // nada guardado no navegador entra no jogo sem passar por aqui
@@ -125,7 +128,7 @@ function limpar(cat, s) {               // nada guardado no navegador entra no j
   for (const k of new Set(Object.values(PEDRA))) { const q = int(s.pedras?.[k], 0, 1e9, 0); if (q) r.pedras[k] = q; }
   for (const k in (s.dex || {})) if (cat.por[k]) r.dex[k] = [int(s.dex[k]?.[0], 0, 1e12, 0), int(s.dex[k]?.[1], 0, 1e12, 0)];
   for (const k in r.sessao) r.sessao[k] = num(s.sessao?.[k], 0, 1e18, 0);
-  const a = s.auto || {}; r.auto = {bola: !!a.bola, bolas: (Array.isArray(a.bolas) ? a.bolas : ['poke']).filter(k => ITENS[k]?.tipo === 'bola' ), parar: !!a.parar, pocao: a.pocao !== false, limiar: int(a.limiar, 10, 100, 30), revive: a.revive !== false, voltar: a.voltar !== false};
+  const a = s.auto || {}; r.auto = {bola: !!a.bola, bolas: (Array.isArray(a.bolas) ? a.bolas : ['poke']).filter(k => ITENS[k]?.tipo === 'bola' ), parar: !!a.parar, pocao: a.pocao !== false, limiar: int(a.limiar, 10, 100, 30), revive: a.revive !== false, voltar: a.voltar !== false, melhor: !!a.melhor, render: RENDER.includes(a.render) ? a.render : 'xp', vagas: int(a.vagas, 1, TIME, TIME)};
   for (const p of [...r.time, ...r.depot]) if (p.col > pastas.length) p.col = 0;
   const c = a.col || {}, d = COL(); r.auto.col = {shiny: c.shiny == null ? d.shiny : !!c.shiny, pot: int(c.pot, 0, 5, d.pot), q: num(c.q, 0, 1.8, 0), iv: int(c.iv, 0, 192, 0), nota: num(c.nota, 0, 10, 0)};
   if (cat.porHunt[s.hunt] && cat.porHunt[s.hunt].nv <= nivel(r.xp)) r.hunt = +s.hunt;
@@ -148,7 +151,7 @@ function terreno(n) {
 
 /* ---------- O jogo ---------- */
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.irPara = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
@@ -200,16 +203,23 @@ class Jogo {
   get fatias() { const m = new Map(); this.casas.slice(0, this.vagasCasa).forEach(c => c.pk.forEach(p => p && m.set(p, CASAS[c.r].xp))); return m; }   // passou das vagas (o VIP venceu): a última fica parada, sem perder o morador
   get novato() { return this.nivelT < SUPOSTO.NOVATO.ate; }
   get p() { return this.S.time[this.S.ativo]; }
+  /* vagas abertas da equipe (S.auto.vagas): a pessoa fecha as que não quer usar, e captura nunca entra em vaga fechada. Vaga ocupada conta sempre como aberta */
+  get vagas() { return Math.max(this.S.time.length, int(this.S.auto.vagas, 1, TIME, TIME)); }
   apto(p) { return p.ini || nivel(p.xp) <= this.nivelT + 5; }
-  entrar(n, livre) {
+  /* pedido da Melhor Hunt. Do Centro, entra na hora; de outra hunt, fica marcado em irPara e o tique troca quando a luta acabar */
+  melhorHunt(n) {
+    const S = this.S, h = this.cat.porHunt[n]; if (!this.vip) return 'A Melhor Hunt é só para quem tem VIP.'; if (!S.auto.melhor) return 'A Melhor Hunt está desligada.'; if (!h) return 'Essa hunt não existe.'; if (h.nv > this.nivelT) return `Essa hunt pede treinador nível ${h.nv}.`;
+    if (!S.hunt) return this.entrar(n); this.irPara = n === S.hunt ? 0 : n; return '';
+  }
+  entrar(n, livre, auto) {              // auto: foi a Melhor Hunt que trocou
     const h = this.cat.porHunt[n], S = this.S; if (!h) return 'Essa hunt não existe.';
     if (h.nv > this.nivelT) return `Essa hunt pede treinador nível ${h.nv}.`;
     if (!livre && this.desdeEntrada < AREA) return `Espere ${Math.ceil((AREA - this.desdeEntrada) / 1000)} s para trocar de área.`;
     if (!this.pronto()) return 'Ninguém da equipe está de pé. Cure no Centro Pokémon.';
     const vazia = !livre && this.semDano < AREA ? AREA - this.semDano : 0;
-    S.hunt = S.ultima = n; this.h = h; this.ter = terreno(n); this.w = []; this.corpos = []; this.centro = 0; this.desdeEntrada = 0;
+    S.hunt = S.ultima = n; this.h = h; this.ter = terreno(n); this.w = []; this.corpos = []; this.centro = 0; this.desdeEntrada = 0; this.irPara = 0;
     this.eu = {x: LARG / 2 | 0, y: ALT / 2 | 0, anda: 0, pausa: 0, basico: 0, folga: 0, passos: 5}; this.tr = {x: this.eu.x - 1, y: this.eu.y, anda: 0}; this.rastro = [];
-    this.proxima = vazia; if (!vazia) this.onda(); this.emit({k: 'entrou', n}); return '';
+    this.proxima = vazia; if (!vazia) this.onda(); this.emit({k: 'entrou', n, auto: !!auto}); return '';
   }
   pronto() { const S = this.S; if (this.p && this.p.hp > 0 && this.apto(this.p)) return true; const i = S.time.findIndex(p => p.hp > 0 && this.apto(p)); if (i < 0) return false; S.ativo = i; return true; }
   get emLuta() { return !!this.S.hunt && this.semDano < TRAVA; }
@@ -274,9 +284,11 @@ class Jogo {
   }
   passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur + (u.anda > -DT && u.anda < 0 ? u.anda : 0); }   // quem anda sem parar leva a sobra do tique para o passo seguinte: sem isso, 270 ms virariam 300
   tick() {
-    const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT;
+    const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT; if (this.esperaOrdem > 0) this.esperaOrdem -= DT;
     for (const q of S.time) if (q.cd.zf && (q.cd.zf -= DT) <= 0) delete q.cd.zf;   // espera para trocar entre Físico e Especial
     if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
+    if (this.irPara && (!this.vip || !S.auto.melhor)) this.irPara = 0;
+    if (this.irPara && (!this.w.length || !this.emLuta) && this.desdeEntrada >= AREA) { const n = this.irPara; this.irPara = 0; if (!this.entrar(n, false, true)) return; }   // nunca no meio da luta, com as mesmas esperas de quem troca pelo Mapa
     S.sessao.t += DT;
     for (const c of this.corpos) c.t -= DT; if (this.corpos.length && this.corpos[0].t <= 0) this.corpos = this.corpos.filter(c => c.t > 0);
     if (S.auto.bola && this.esperaBola <= 0 && this.corpos.length) { const b = S.auto.bolas.find(k => S.itens[k] > 0); if (b) this.arremessar(this.corpos[0].id, b); }
@@ -357,7 +369,7 @@ class Jogo {
     const e = this.cat.por[c.n], shiny = M.temShiny(e) && e.grupo !== 'Outland' && r() < this.mais('shiny') / 24000, chance = this.cat.chance(e, bola, this.mais('captura')), ok = r() < chance; this.gastar(bola); S.sessao.bolas++; this.esperaBola = ENTRE_BOLAS; this.corpos = this.corpos.filter(x => x !== c); if (shiny) S.sessao.shV++;
     let p = null, onde = '';
     if (ok) { p = M.sortear(e, r); if (shiny) { while (p.iv.reduce((a, b) => a + b) <= 110) p.iv = Array.from({length: 6}, () => 1 + Math.floor(r() * 32)); S.sessao.shC++; }
-      Object.assign(p, {id: uid(r), n: e.n, xp: xpTotal(Math.min(this.cat.nascer(e), e.nv)), shiny, ini: false, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0, col: null}); this.st(p); if (this.vaiParaColecao(e, p)) p.col = 0; onde = S.time.length < TIME ? 'time' : 'depot'; S[onde].push(p); (S.dex[e.n] ??= [0, 0])[1]++; S.sessao.caps++; if (S.auto.bola && S.auto.parar) S.auto.bola = false; }
+      Object.assign(p, {id: uid(r), n: e.n, xp: xpTotal(Math.min(this.cat.nascer(e), e.nv)), shiny, ini: false, vb: e.preco || 0, hp: 1e15, cd: {}, ab: 0, col: null}); this.st(p); if (this.vaiParaColecao(e, p)) p.col = 0; onde = S.time.length < this.vagas ? 'time' : 'depot'; S[onde].push(p); (S.dex[e.n] ??= [0, 0])[1]++; S.sessao.caps++; if (S.auto.bola && S.auto.parar) S.auto.bola = false; }
     this.emit({k: 'bola', bola, em: c, ok, shiny, p, onde, chance}); return '';
   }
   trocar(i) {
@@ -366,7 +378,7 @@ class Jogo {
   }
   mover(id) {                           // equipe <-> depot
     const S = this.S, i = S.time.findIndex(p => p.id === id); if (i >= 0) { if (S.time.length === 1) return 'A equipe precisa de pelo menos um pokémon.'; if (i === S.ativo) return 'Esse está em campo. Troque de pokémon antes.'; const a = this.p; S.depot.push(...S.time.splice(i, 1)); S.ativo = S.time.indexOf(a); this.arrumarCasas(); return ''; }
-    const j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Pokémon não encontrado.'; if (S.time.length >= TIME) return `A equipe está cheia: são ${TIME}.`; S.time.push(...S.depot.splice(j, 1)); return '';
+    const j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Pokémon não encontrado.'; if (S.time.length >= TIME) return `A equipe está cheia: são ${TIME}.`; if (S.time.length >= this.vagas) S.auto.vagas = S.time.length + 1; S.time.push(...S.depot.splice(j, 1)); return '';
   }
   guardados(col) { return this.S.depot.filter(p => (p.col != null) === col); }
   vaiParaColecao(e, p) { const c = this.S.auto.col; return !!(c.shiny && p.shiny || c.pot && p.pot >= c.pot || c.q && p.q >= c.q || c.iv && M.soma(p.iv) >= c.iv || c.nota && nota(e, p) >= c.nota) && this.guardados(true).length < DEPOT; }
@@ -377,7 +389,14 @@ class Jogo {
   }
   criarPasta(nome) { const S = this.S; nome = String(nome || '').trim().slice(0, 14); if (!nome) return 'Dê um nome para a pasta.'; if (S.pastas.length >= PASTAS) return `São no máximo ${PASTAS} pastas.`; S.pastas.push(nome); return ''; }
   apagarPasta(i) { const S = this.S; if (!(i >= 1 && i <= S.pastas.length)) return 'Essa pasta não existe.'; S.pastas.splice(i - 1, 1); for (const p of [...S.time, ...S.depot]) if (p.col === i) p.col = 0; else if (p.col > i) p.col--; return ''; }
-  ordem(id) { const S = this.S, i = S.time.findIndex(p => p.id === id), a = this.p; if (i < 1) return ''; [S.time[i - 1], S.time[i]] = [S.time[i], S.time[i - 1]]; S.ativo = S.time.indexOf(a); return ''; }
+  ordem(id) { const i = this.S.time.findIndex(p => p.id === id); return i < 1 ? '' : this.posicionar(id, i - 1); }
+  /* muda alguém de lugar na equipe, com 10 s de espera entre uma mudança e outra. Quem desmaia dá lugar ao primeiro da ordem que estiver de pé. Quem passa a ser o 1º vira o principal.
+     Na hunt, quem está em campo continua em campo, em luta ou não: mudar a ordem nunca tira ninguém da briga. No Centro, o novo 1º já fica em campo */
+  posicionar(id, para) {
+    const S = this.S, i = S.time.findIndex(p => p.id === id), a = this.p, um = S.time[0]; if (i < 0) return 'Esse pokémon não está na equipe.'; if (!(para >= 0 && para < S.time.length)) return 'Esse lugar não existe.'; if (i === para) return '';
+    if (this.esperaOrdem > 0) return `Espere ${Math.ceil(this.esperaOrdem / 1000)} s para mudar a ordem de novo.`; S.time.splice(para, 0, ...S.time.splice(i, 1)); this.esperaOrdem = ORDEM; S.ativo = S.time.indexOf(a);
+    const p = S.time[0]; if (p !== um) { S.lider = p.id; if (!S.hunt && p.hp > 0 && this.apto(p)) S.ativo = 0; } return '';
+  }
   refinar(id, i, uso) {                 // uso: quantas pedras de cada tipo, ex. {Fire: 200, Feather: 300}
     const S = this.S, p = this.achar(id); if (!p || !(i >= 0 && i < 5)) return 'Esse atributo não refina.'; const c = custoRefino(p.ref[i] + 1), ok = this.cat.pedras(this.cat.por[p.n]); if (p.ref[i] >= 100) return 'Esse atributo já está no máximo.';
     let t = 0; for (const k in uso) { const q = uso[k]; if (!ok.includes(k) || !Number.isInteger(q) || q < 0 || q > (S.pedras[k] || 0)) return `Faltam pedras: o degrau custa ${c}.`; t += q; } if (t !== c) return `Faltam pedras: o degrau custa ${c}.`;
@@ -413,6 +432,12 @@ class Jogo {
   venderTudo() { const S = this.S, l = S.depot.filter(p => p.col == null && !p.ini); let t = 0; for (const p of l) t += preco(p); S.ouro += t; S.depot = S.depot.filter(p => !l.includes(p)); return {q: l.length, t}; }
   vender(id) { const S = this.S, j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Só se vende quem está no Depot.'; if (S.depot[j].col != null) return 'Está na Coleção. Devolva ao Depot para vender.'; if (S.depot[j].ini) return 'O pokémon inicial não pode ser vendido.'; S.ouro += preco(S.depot[j]); S.depot.splice(j, 1); return ''; }
   maxCompra(k) { return Math.min(9999, Math.floor(this.S.ouro / ITENS[k].preco)); }
+  /* venda de itens ao NPC. Sempre abaixo do preço de compra: comprar e vender nunca dá lucro */
+  valorItem(k, q) { return Math.floor(ITENS[k].preco * q * REVENDA); }
+  venderItem(k, q) {
+    const S = this.S, i = Object.prototype.hasOwnProperty.call(ITENS, k) ? ITENS[k] : null; if (!i || !VENDE.includes(i.tipo)) return 'Esse item não se vende no Market.'; if (!Number.isSafeInteger(q) || q < 1) return 'Escolha quantos quer vender.'; if (!(S.itens[k] >= q)) return 'Você não tem tudo isso.';
+    S.ouro += this.valorItem(k, q); if ((S.itens[k] -= q) <= 0) delete S.itens[k]; return '';
+  }
   maxPedra() { return Math.min(9999, Math.floor(this.S.ouro / PRECO_PEDRA)); }
   comprarPedra(k, q) {                  // k: nome da pedra, ex. 'Fire'. Vai para S.pedras, junto com as que caem
     const S = this.S; if (!Object.values(PEDRA).includes(k)) return 'Essa pedra não existe.'; if (!Number.isInteger(q) || q < 1 || q > 9999) return 'Escolha de 1 a 9.999 pedras.'; if (S.ouro < PRECO_PEDRA * q) return 'Ouro insuficiente.';
@@ -426,10 +451,14 @@ class Jogo {
   andar(ms) { this.resto += ms; let n = 0; while (this.resto >= DT && n++ < 40000) { this.resto -= DT; this.tick(); } if (n >= 40000) this.resto = 0; }
 }
 /* Hunt Analyser: joga alguns minutos daquela hunt numa cópia, sem tela, e mede */
-function estimar(cat, S, n, min, comItens, bici) {   // comItens: gasta as poções e os Revives que a pessoa tem; bici: a que está em uso
+function medidor(cat, S, n, min, comItens, bici) {   // comItens: gasta as poções e os Revives que a pessoa tem; bici: a que está em uso. Devolve uma função que joga mais alguns tiques e, no fim, dá o resultado: a tela divide a conta em pedaços para não travar
   const c = JSON.parse(JSON.stringify({...S, depot: [], hunt: null})); c.sessao = sessao(); delete c.vip; c.auto = {...c.auto, bola: false, voltar: false}; for (const p of c.time) { p.hp = 1e15; p.cd = {}; } c.xp = Math.max(c.xp, xpTotal(cat.porHunt[n].nv)); c.itens = comItens ? {...S.itens} : {};
-  const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
-  const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
+  const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000, tem = () => doTipo('pocao').reduce((a, k) => a + (c.itens[k] || 0), 0), antes = tem();
+  return tiques => {
+    while (tiques-- > 0 && t < fim && c.hunt) { j.tick(); t += DT; } if (t < fim && c.hunt) return null;
+    const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t, pocoes: (antes - tem()) * k, gasto: s.gasto * k};
+  };
 }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf};
+function estimar(...a) { const m = medidor(...a); return m && m(1e9); }
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, REVENDA, VENDE, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, medidor, RENDER, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf};
 })(typeof window === 'undefined' ? globalThis : window);

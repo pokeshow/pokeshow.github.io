@@ -45,7 +45,7 @@ function selos(p) {                     // cores dos selos conferidas nos prints
   const s = M.soma(p.iv), n = M.nota(esp(p), p), q = p.q, nk = n == null ? '#f5b52a' : M.COR_NOTA[M.faixa(n)];
   return selo('P' + p.pot, CORP[p.pot - 1], p.pot > 2) + selo('IV ' + s, s < 100 ? '#a89ea6' : s < 140 ? '#6cc476' : s < 170 ? '#3aa8f5' : s < 188 ? '#b45cf5' : '#f5b52a', s >= 140) + selo('Q ' + nf(q, 3), q < 1.1 ? '#a89ea6' : q < 1.3 ? '#6cc476' : q < 1.5 ? '#3aa8f5' : q < 1.6 ? '#b45cf5' : '#f5b52a', q >= 1.3) + selo(n == null ? 'GLITCH' : 'N ' + nf(n, 3), nk, n == null || n >= 5);
 }
-const nome = p => (p.shiny ? 'Shiny ' : '') + esp(p).nome;
+const nome = p => (p.shiny ? '✨ Shiny ' : '') + esp(p).nome;
 function listas() {
   for (const l of [0, 1]) $('#pv-t' + l).innerHTML = `<h3>${LADO[l]}<small>${T[l].filter(Boolean).length} de 5</small></h3>` + T[l].map((p, i) => p ? `<button class="pv-r" data-sel="${l}.${i}" aria-pressed="${!!sel && sel[0] === l && sel[1] === i}" style="--n:${corNota(M.nota(esp(p), p))}"><span class="pv-sp">${DEX.sprite(esp(p), p.shiny)}</span><span><strong>${esc(nome(p))} <i>Nv ${nf(p.nivel)}</i></strong><span class="pv-sl">${selos(p)}</span></span></button>` : `<button class="pv-r v" data-add="${l}.${i}">+ Adicionar pokémon</button>`).join('') + `<div class="pv-l"><button class="b off" data-rnd="${l}">Aleatório</button><button class="b off" data-auto="${l}">Posicionar</button><button class="b off" data-limpa="${l}">Limpar</button></div>`;
 }

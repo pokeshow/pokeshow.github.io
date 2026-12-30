@@ -3,12 +3,12 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-30.1', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-30.2', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
 let nova = false, renova = 0;             // nova: saiu uma versão mais nova que a desta página
-let ses = null, nick = null, tela = '', ligado = null, aceite = false, abertos = null, sinc = {t: 0, m: ''}, trocandoSenha = false, situacao = 'carregando', suspensao = '';
+let ses = null, nick = null, cor = '', tela = '', ligado = null, aceite = false, abertos = null, sinc = {t: 0, m: ''}, trocandoSenha = false, situacao = 'carregando', suspensao = '';
 const muda = e => { if (e !== situacao) { situacao = e; dispatchEvent(new CustomEvent('conta')); } };
 
 /* ---------- Mensagens de erro em português ---------- */
@@ -95,8 +95,10 @@ function direitos() {
   jan.querySelector('[data-baixa]').onclick = async ev => { const b = ev.currentTarget; b.disabled = true; diz(''); try { await enviar(); const d = certo(await sb.rpc('exportar_meus_dados')), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'})); a.download = 'meus-dados-pokeshow.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { diz(traduz(e)); } b.disabled = false; };
   form('#ct-e', async () => { certo(await sb.rpc('excluir_minha_conta')); desligar(); pinta('fim', 'Conta excluída', '<p>Seu login e todo o progresso foram apagados.</p>'); await sb.auth.signOut({scope: 'local'}); });
 }
+/* nick pronto para a tela. A cor vem sempre do banco, de uma lista fechada: só a conta de administração tem uma */
+const CORES = ['ouro', 'vermelho', 'laranja', 'verde', 'azul', 'roxo', 'rosa', 'arcoiris'], nickCor = (n, c) => CORES.includes(c) ? `<span class="nk nk-${c}">${esc(n)}</span>` : esc(n);
 function minha() {
-  pinta('minha', esc(nick) + (ligado?.J?.vip ? ' <i class="vip-selo g">VIP</i>' : ''), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
+  pinta('minha', nickCor(nick, cor) + (ligado?.J?.vip ? ' <i class="vip-selo g">VIP</i>' : ''), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
     <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b" data-rk hidden>Sair do ranking</button><button class="b off" data-sair>Sair</button></div>
     ${EXCLUI}<p class="ct-n">${docs}</p>`);
   direitos();
@@ -117,7 +119,7 @@ function aceitar() {
 function suspensa(m) {
   desligar(); suspensao = m; botao(); pinta('suspensa', 'Conta suspensa', `<p>${esc(m)}</p><p class="ct-n">O seu progresso continua guardado.</p><div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b off" data-sair>Sair</button></div>${EXCLUI}`); direitos();
 }
-async function sair() { try { await enviar(); } catch (e) { /* sai mesmo sem conexão */ } desligar(); jan.close(); await sb.auth.signOut({scope: 'local'}); }
+async function sair() { try { await enviar(true); } catch (e) { /* sai mesmo sem conexão */ } desligar(); jan.close(); await sb.auth.signOut({scope: 'local'}); }
 
 /* ---------- Jogo guardado no servidor ---------- */
 class Recusa extends Error { constructor(r) { super(r.erro || ''); this.cod = r.cod; } }
@@ -142,10 +144,19 @@ async function entregar() {
 }
 /* gold enviado pela equipe: quem mostra o aviso é o equipe.js */
 const chegou = v => { if (v > 0) dispatchEvent(new CustomEvent('gold-recebido', {detail: v})); };
+/* a hunt seguiu por até 5 minutos sem conexão: mostra o que rendeu. No meio do jogo, ou por menos de 1 minuto, não precisa de aviso */
+let recado = null;
+function enquanto(a) {
+  recado?.remove(); recado = null; if (!a || a.ms < 60000) return; const n = v => Math.round(v).toLocaleString('pt-BR'), min = Math.round(a.ms / 60000);
+  recado = document.createElement('div'); recado.className = 'ct-au'; recado.setAttribute('role', 'status'); recado.hidden = true;
+  recado.innerHTML = `<h2>A sua hunt continuou sem você</h2><p>O seu pokémon caçou por ${min} ${min > 1 ? 'minutos' : 'minuto'} desde o último progresso guardado. Tudo já está na sua conta.</p><dl>${[['Derrotados', a.abates], ['XP de treinador', a.xp], ['Ouro', a.ouro], ['Capturas', a.caps]].map(([k, v]) => `<div><dt>${k}</dt><dd>${n(v)}</dd></div>`).join('')}</dl>${a.shinies.length ? `<p class="y">${a.shinies.map(x => '✨ Shiny ' + esc(x)).join('<br>')}</p>` : ''}<button class="b ouro">Continuar jogando</button>`;
+  recado.querySelector('button').onclick = () => { recado.remove(); recado = null; }; document.body.append(recado);
+}
+setInterval(() => { if (recado) recado.hidden = !!document.querySelector('dialog[open], .to:popover-open, .eq-g:not([hidden])'); }, 400);   // espera o tour, as novidades e o aviso de gold
 async function carregar() {
   await entregar();
-  const L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); chegou((r.presentes || []).reduce((a, x) => a + x.valor, 0)); };
-  poe(await chamar({op: 'carregar'})); ligado = L; mostra(''); if (tela === 'abrindo' && jan.open) jan.close();
+  const primeira = !ligado, L = {versao: 0, aba: '', J: null, S: null, cena: null, pend: [], ocupado: null, ultimo: Date.now(), parou: ''}, poe = r => { L.S = r.S; L.cena = r.cena; L.recursos = r.recursos || null; L.versao = r.versao || 0; L.aba = r.aba || ''; L.J = null; L.pend = []; L.ultimo = Date.now(); chegou((r.presentes || []).reduce((a, x) => a + x.valor, 0)); };
+  const r = await chamar({op: 'carregar'}); poe(r); if (primeira) enquanto(r.ausente); ligado = L; mostra(''); if (tela === 'abrindo' && jan.open) jan.close();
   window.Hunt.usar({
     get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
@@ -188,19 +199,19 @@ function enviar(fim) {
   const L = ligado; if (!L || !L.J || L.parou || L.espera) return Promise.resolve(); if (L.ocupado) return L.ocupado;
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
   const vai = leva(L.pend, 0), n = L.indo = vai.length;
-  return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai}, fim).then(async r => {
-    L.versao = r.versao; if (r.codigos) { const s = L.J ? L.J.S : L.S; if (s) for (const p of [...s.time, ...s.depot]) if (r.codigos[p.id]) p.cod = r.codigos[p.id]; } if (r.bonus) { if (L.J) L.J.bonus = r.bonus; else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
+  return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai, ...(fim && {fim: true})}, fim).then(async r => {
+    L.versao = r.versao; if (r.codigos) { const s = L.J ? L.J.S : L.S; if (s) for (const p of [...s.time, ...s.depot]) if (r.codigos[p.id]) p.cod = r.codigos[p.id]; } if (r.bonus) { if (L.J) L.J.porBonus(r.bonus); else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
     if (r.velha && ligado === L) { avisarNova(true); if (r.velha.resta < 600000 && !L.pend.length) atualizar(); }   // no fim do prazo troca sozinha, logo depois de guardar
   }).catch(async e => {
     if (ligado !== L) return; if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') renovar();
     else if (['desatualizado', 'invalido', 'tempo'].includes(e.cod)) await carregar().catch(x => x.cod === 'suspensa' ? suspensa(x.message) : x.cod === 'pagina_velha' ? renovar() : mostra('Sem conexão. Vamos tentar de novo.')); else if (e.cod === 'http401' || e.cod === 'login') { mostra('Entre de novo para guardar o progresso.'); sb.auth.getSession(); } else mostra('Sem conexão. O progresso será guardado quando ela voltar.');
   }).finally(() => { L.ocupado = null; });
 }
-function desligar() { if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; suspensao = ''; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
+function desligar() { enquanto(null); if (ligado) { ligado = null; window.Hunt?.usar?.(null); } nick = null; cor = ''; suspensao = ''; sinc = {t: 0, m: ''}; botao(); muda('fora'); }
 addEventListener('pagehide', () => { anotar(); enviar(true); }); addEventListener('visibilitychange', () => { if (document.hidden) enviar(true); }); addEventListener('online', () => enviar());
 
 /* ---------- Começo ---------- */
-function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? suspensao ? 'Conta suspensa' : aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); b.onclick = () => nick ? minha() : ses ? comConta() : entrar();
+function botao() { alvo.innerHTML = '<button class="b off ct-e"></button>'; const b = alvo.firstChild; b.textContent = nick || (ses ? suspensao ? 'Conta suspensa' : aceite ? 'Aceitar os termos' : 'Terminar cadastro' : 'Entrar'); if (nick && cor) b.innerHTML = nickCor(nick, cor); b.onclick = () => nick ? minha() : ses ? comConta() : entrar();
   if (nova && nick) { const n = document.createElement('button'); n.className = 'b ct-e ct-nova'; n.textContent = 'Atualizar o jogo'; n.onclick = () => { n.disabled = true; atualizar(); }; alvo.append(n); } }
 let andando = null;
 function comConta() { return andando ??= (async () => {
@@ -214,5 +225,7 @@ botao();
 sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if (ev === 'PASSWORD_RECOVERY') { trocandoSenha = true; setTimeout(senhaNova, 0); return; }
   setTimeout(() => { if (!s) { if (antes) desligar(); else { botao(); muda('fora'); if (ev === 'INITIAL_SESSION' && busca.get('code')) { history.replaceState(null, '', location.pathname + '#inicio'); entrar().then(() => diz('Este link foi aberto em outro navegador ou aparelho. Se era para confirmar o e-mail, já deu certo: é só entrar. Se era para trocar a senha, peça outro em “Esqueci a senha”.', true)); } } } else if (s.user.id !== antes && !trocandoSenha) comConta(); }, 0); });   // o Supabase pede para não chamar o banco dentro deste aviso
 setTimeout(() => { if (situacao === 'carregando') muda('fora'); }, 12000);   // servidor sem resposta: a página não fica presa
-window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz};
+window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, get cor() { return cor; }, nickCor,
+  /* a conta de administração mudou o nick ou a cor. O que este navegador lembra de cada nick (tour e novidades vistos) vai junto */
+  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz};
 })();

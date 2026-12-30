@@ -9,3 +9,8 @@
 .ct-b{display:flex;gap:10px;flex-wrap:wrap}.ct-c details{border-top:1px solid #59343f;padding-top:12px}.ct-c summary{cursor:pointer;min-height:28px}.ct-c details form{margin-top:12px}.ct-c .b:disabled{opacity:.55;cursor:wait}
 
 #ct-g{display:flex;justify-content:center;align-items:center;min-height:44px;margin:8px 0;color-scheme:light}
+.ct-au{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:59;display:grid;gap:14px;justify-items:center;text-align:center;width:min(400px,calc(100vw - 36px));padding:22px;border-radius:14px;border:2px solid var(--gold);background:#2b1720;box-shadow:0 16px 40px #000c;color:var(--ink)}.ct-au[hidden]{display:none}.ct-au :is(h2,p,dl,dd){margin:0}.ct-au h2{font-size:20px}
+.ct-au dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.ct-au dl div{background:#0000002e;border-radius:9px;padding:9px}.ct-au dt{font-size:13px;color:var(--dim)}.ct-au dd{font-size:18px;font-weight:700}.ct-au .y{color:var(--gold);font-weight:700}
+/* nick colorido: só a conta de administração */
+.nk{font-weight:700}.nk-ouro{color:#ffd24a}.nk-vermelho{color:#ff7f72}.nk-laranja{color:#ffa950}.nk-verde{color:#6fe39a}.nk-azul{color:#6cc4ff}.nk-roxo{color:#c9a0ff}.nk-rosa{color:#ff94e2}
+.nk-arcoiris{background:linear-gradient(90deg,#ff7f72,#ffd24a,#6fe39a,#6cc4ff,#d9a0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
