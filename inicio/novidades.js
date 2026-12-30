@@ -5,8 +5,14 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.raros2', data: '2026-12-30', itens: [
+    {icone: 'trofeu', titulo: 'Shinies e P5 do servidor inteiro', texto: 'Na Pokedex, as abas Shinies e Potência P5 agora mostram as capturas de todos os jogadores, e todas têm o botão Ver ficha. Quem saiu do ranking ou ainda não aceitou os textos novos aparece como “Um jogador”, sem o nick e sem a hora.', raca: 'FIRE', pokemon: 6}
+  ]},
+  {id: '2026-12-30.pvp150', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'A fila do PvP agora abre no nível 150', texto: 'O nível de treinador para procurar adversário passou de 10 para 150. Os pontos e as equipes de quem já lutou continuam guardados. O PvP amistoso com os amigos e o Treinamento seguem abertos como antes.', raca: 'FIGHTING', pokemon: 68}
+  ]},
   {id: '2026-12-30.pvp', data: '2026-12-30', itens: [
-    {icone: 'alvo', titulo: 'PvP contra outros jogadores', texto: 'Abra o PvP e use a aba Ranqueado. Escolha até 5 pokémons seus, coloque cada um em uma casa do tabuleiro e clique em Procurar adversário. A fila abre no nível 10 de treinador. Pode fechar a janela: a sua hunt continua enquanto a busca acontece.', raca: 'FIGHTING', pokemon: 68},
+    {icone: 'alvo', titulo: 'PvP contra outros jogadores', texto: 'Abra o PvP e use a aba Ranqueado. Escolha até 5 pokémons seus, coloque cada um em uma casa do tabuleiro e clique em Procurar adversário. A fila abre no nível 150 de treinador. Pode fechar a janela: a sua hunt continua enquanto a busca acontece.', raca: 'FIGHTING', pokemon: 68},
     {icone: 'trofeu', titulo: 'Suba de Bronze a Challenger', texto: 'Vencer dá pontos e perder tira alguns. As 5 primeiras lutas da semana mostram o seu rank, e a tabela recomeça todo sábado, às 23h59 de Brasília. Perder não tira XP, ouro nem pokémon.', raca: 'DRAGON', pokemon: 149},
     {icone: 'nota', titulo: 'Assista às suas lutas', texto: 'Cada luta pode ser vista de novo por 24 horas, com os golpes e o dano de cada pokémon. Guarde até 5 formações e veja qual delas vence mais.', raca: 'PSYCHIC', pokemon: 65},
     {icone: 'gente', titulo: 'Chame um amigo para lutar', texto: 'Na lista de amigos, abra a conversa e clique em PvP amistoso. Ele tem 5 minutos para aceitar. Não vale pontos, e quem ainda não montou uma equipe de PvP luta com a da hunt.', raca: 'FAIRY', pokemon: 36}

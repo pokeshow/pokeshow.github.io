@@ -71,7 +71,7 @@ window.Social = {abrir, esquecer() { rk = null; rkEm = 0; }, atualizar: tentar, 
 /* A cada 30 s, com a aba visível, pergunta ao banco se alguém capturou um shiny (shinys_recentes). Só entra na lista a captura que o servidor já conferiu.
    Uma caixa só, no canto de baixo à esquerda: o que chega com ela aberta entra na mesma caixa, nunca vira fila. A hunt não para.
    Daqui abrem a ficha (ficha_do_shiny) e o perfil (perfil_publico), só para ver. Quem não aparece no ranking vem sem nick e sem perfil.
-   window.Social.perfil(nick) e window.Social.fichaShiny(codigo) abrem as duas de qualquer lugar. */
+   window.Social.perfil(nick) e window.Social.fichaShiny(codigo) abrem as duas de qualquer lugar; fichaCaptura(p) monta a ficha só com o que a página já tem, sem perguntar ao banco. */
 (function () {
 'use strict';
 if (!document.getElementById('conta-botao')) return;
@@ -152,7 +152,7 @@ function pintaFicha(f) {
   const e = por(f.n), p = f, sh = !!f.shiny, nv = nivel(f.xp), M = window.PvPMotor, st = M.stats(e, p, nv), alto = Math.max(...st), n = M.nota(e, p), k = n == null ? '#f5b52a' : M.COR_NOTA[M.faixa(n)], onde = f.hunt && por(f.hunt) ? `, na hunt de ${esc(por(f.hunt).nome)}` : '';
   const l = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
   pintaJ(esc(nomeDe(f.n, sh)), `<div class="al-t hu-cd ${sh ? 'hu-ys' : ''}" style="${window.DEX.cor(e)}"><span class="al-g">${FIGURA(e, sh)}</span><div><h3>${esc(nomeDe(f.n, sh))}</h3><p class="al-e">${e.tipos.map(window.DEX.etiqueta).join('')}</p><p>Nível <b>${nf(nv)}</b></p>${selos(p)}<p style="color:${k}"><b>${n == null ? 'GLITCH' : 'Nota ' + nf(n, 3)}</b> ${n == null ? 'INESTIMÁVEL' : esc(M.FAIXAS[M.faixa(n)])}</p></div>${sh ? BRILHO : ''}</div>
-    <div class="al-2"><section><h3>Jogador</h3><p class="al-o"><span>${dono(f)}</span>${f.nick ? `<button class="b" data-pe="${esc(f.nick)}">Ver perfil</button>` : ''}</p>${f.saiu ? '<p class="al-s">Este pokémon não está mais com o jogador.</p>' : ''}<h3>Identidade</h3><dl>${f.c ? l('Código', '#' + nf(f.c)) : ''}${f.dia ? l(f.origem === 'captura' ? 'Capturado' : 'Chegou', esc(f.dia) + onde) : ''}${f.nasceu && f.nasceu !== f.n && por(f.nasceu) ? l('Era', esc(nomeDe(f.nasceu, true))) : ''}${l('IV', `${soma(f.iv)} de 192`)}${l('Qualidade', `${nf(f.q, 3)} (${M.rotuloQ(f.q)})`)}${l('Potência', 'P' + f.pot)}${l('Refino', soma(f.ref) ? '+' + nf(soma(f.ref)) : 'nenhum')}</dl></section>
+    <div class="al-2"><section><h3>Jogador</h3><p class="al-o"><span>${dono(f)}</span>${f.nick ? `<button class="b" data-pe="${esc(f.nick)}">Ver perfil</button>` : ''}</p>${f.saiu ? '<p class="al-s">Este pokémon não está mais com o jogador.</p>' : ''}<h3>Identidade</h3><dl>${f.c ? l('Código', '#' + nf(f.c)) : ''}${f.dia ? l(f.origem === 'captura' ? 'Capturado' : 'Chegou', esc(f.dia) + onde) : ''}${f.nasceu && f.nasceu !== f.n && por(f.nasceu) ? l('Era', esc(nomeDe(f.nasceu, true))) : ''}${l('IV', `${soma(f.iv)} de 192`)}${l('Qualidade', `${nf(f.q, 3)} (${M.rotuloQ(f.q)})`)}${l('Potência', 'P' + f.pot)}${f.naCaptura ? '' : l('Refino', soma(f.ref) ? '+' + nf(soma(f.ref)) : 'nenhum')}</dl>${f.naCaptura ? '<p class="al-s" style="color:var(--dim)">Esta ficha mostra o pokémon como ele era na captura. Ele pode ter subido de nível, evoluído ou sido vendido depois.</p>' : ''}</section>
     <section><h3>Atributos no nível ${nf(nv)}</h3><div class="al-a" style="--k:${k}">${st.map((v, i) => `<span>${ATR[i]}</span><i><u style="width:${(v / alto * 100).toFixed(1)}%"></u></i><b>${nf(v)}</b><small>IV ${f.iv[i]}${f.ref?.[i] ? ` +${f.ref[i]}` : ''}</small>`).join('')}</div></section></div>`);
 }
 /* cartão de pokémon. Com k, clicar abre a ficha (a do shiny vem do banco, com código e data; a dos outros usa o que já está no perfil); com cod, é uma escolha da vitrine */
@@ -162,5 +162,5 @@ function um(p, k, cod) {
 }
 function pintaPerfil(r) { pintaJ(r.mais?.eu ? 'Meu perfil' : 'Perfil do treinador', window.Perfil.corpo(r, A)); }
 addEventListener('conta', troca); troca();
-if (window.Social) { window.Social.perfil = nick => abre('perfil', nick); window.Social.fichaShiny = c => abre('ficha', +c); }
+if (window.Social) { window.Social.perfil = nick => abre('perfil', nick); window.Social.fichaShiny = c => abre('ficha', +c); window.Social.fichaCaptura = f => abre('local', {...f, naCaptura: true, origem: 'captura'}); }
 })();
