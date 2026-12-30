@@ -5,6 +5,15 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.boss4', data: '2026-12-30', itens: [
+    {icone: 'trofeu', titulo: 'Os bosses chegaram', texto: 'São 27 lendários, três em cada região, de Kanto a Paldea. Abra o botão Bosses, no topo da hunt, e desafie um deles em uma arena só sua. Kanto abre no nível 300 do treinador.', raca: 'WATER', pokemon: 382},
+    {icone: 'novo', titulo: 'Boss Token: a sua entrada', texto: 'Cada luta gasta 1 Boss Token. Ele cai em qualquer hunt: em média, 1 a cada 10.000 selvagens derrotados. Na Outland a chance dobra, 1 a cada 5.000. Se o boss vencer, o token não volta, mas ninguém perde XP.', raca: 'GROUND', pokemon: 383},
+    {icone: 'cofre', titulo: 'Escolha o boss pelo prêmio', texto: 'Em cada região, um boss dá fragmentos de Mega Stone comum e shiny, outro dá fragmentos de Z-Move e de AoE, e outro dá tickets do Safari e da Arena Mística. O prêmio de cada um é sempre o mesmo, e a chance aparece na janela. Quanto mais avançada a região, maior ela é. Os tickets ficam guardados na Mochila até essas áreas chegarem.', raca: 'ELECTRIC', pokemon: 145},
+    {icone: 'alvo', titulo: 'Leve pelo menos 5 pokémons no nível do boss', texto: 'Com menos que isso, o boss bate ainda mais forte. Eles são difíceis: para vencer com folga, leve uma equipe acima do nível dele. A janela mostra quanto, quem da sua equipe já chegou ao nível e contra quais tipos o boss é fraco.', raca: 'FIRE', pokemon: 146},
+    {icone: 'nota', titulo: 'Shiny também megaevolui, e a Casa Lendária existe', texto: 'Junte 5 Fragmentos de Mega Shiny Stone e monte a pedra do seu shiny. E cada vitória contra um boss tem 0,005% de chance de dar a Casa Lendária.', raca: 'DRAGON', pokemon: 3384},
+    {icone: 'lupa', titulo: 'Diagnóstico no fim de cada luta', texto: 'Quando a luta acaba, um quadro mostra o que caiu e o que não caiu, a experiência do treinador e do pokémon, o dano que você causou e levou e quanto tempo durou. Dá para rever a última luta na janela dos bosses.', raca: 'STEEL', pokemon: 376},
+    {icone: 'passo', titulo: 'VIP luta em sequência', texto: 'Com o VIP, ligue a repetição e uma luta começa depois da outra, com a equipe curada, até os seus tokens acabarem. Um quadro no canto soma o que você ganhou, e no fim aparece o resumo completo.', raca: 'PSYCHIC', pokemon: 150}
+  ]},
   {id: '2026-12-30.mh3', data: '2026-12-30', itens: [
     {icone: 'alvo', titulo: 'Melhor Hunt mais certeira', texto: 'A lista podia mostrar só hunts bem abaixo do nível do seu pokémon, como a de Caterpie. Agora ela procura até completar as 10 melhores. E, se as poções não derem para muito tempo, ela confere quais hunts ele aguenta sem poção e mostra as melhores entre elas. Com mais poções na mochila, a lista ainda melhora.', raca: 'ELECTRIC', pokemon: 25}
   ]},

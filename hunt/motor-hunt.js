@@ -49,6 +49,18 @@ ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nom
    As pedras prontas ficam em S.itens['mega:<n>'] e S.itens['megash:<n>'], com o número da forma Mega. */
 const MEGA = {chance: AOE.chance, pecas: 5, voltar: 1e9}, km = (n, sh) => (sh ? 'megash:' : 'mega:') + n, kf = sh => sh ? 'megafragsh' : 'megafrag';
 ITENS.megafrag = {nome: 'Fragmento de Mega Stone', tipo: 'peca'}; ITENS.megafragsh = {nome: 'Fragmento de Mega Shiny Stone', tipo: 'peca'};   // sem preço: não se compra
+/* Bosses (Wiki, "Bosses"): três por região, sempre no nível dela. A entrada gasta 1 Boss Token, que cai em toda hunt (1 em 5.000 na Outland e 1 em 10.000 nas outras: escolha do dono do projeto, 30/12/2026, no lugar da Wiki) e não volta na derrota nem na desistência.
+   Cada boss tem um prêmio fixo, e os três da região cobrem juntos todos os prêmios: aqui não há o rodízio diário do PokeIdle (pedido do dono do projeto, 30/12/2026). A chance é a de Kanto vezes a posição da região (Johto x2, Hoenn x3...), igual à tabela da Wiki. Bônus de loot não vale aqui.
+   A penalidade de equipe multiplica o dano que o boss causa: 3 ^ (5 - soma de mín(1, nível do pokémon / nível do boss)).
+   Medido em vídeo de uma luta com o Kyogre no jogo original (30/12/2026), porque a Wiki não traz: vida de 825.240 (17,06 vezes a de um Kyogre selvagem de IV 15), XP de 0,84 selvagem do mesmo nível, 1 boss point por vitória, um golpe forte a cada 15 s e um mais fraco a cada 10 s, com 1,4 s entre os dois. A força de cada golpe foi estimada pelo dano. Os outros bosses seguem a mesma proporção.
+   dificuldade: multiplica a vida e a força dos golpes de todos (2 a pedido do dono do projeto, 30/12/2026). XP e prêmios não mudam. */
+const BOSS = {chance: .0001, outland: .0002, espera: 5000, iv: 15, dificuldade: 2, vida: 17.0645, xp: .84, ritmo: 1400, golpes: [{nome: 'Golpe forte', poder: 950, rec: 15000}, {nome: 'Golpe rápido', poder: 600, rec: 10000}]};
+const TRIOS = [['Kanto', 300, 'Aves Lendárias', [144, 146, 145]], ['Johto', 650, 'Bestas Lendárias', [245, 244, 243]], ['Hoenn', 3100, 'Trio Climático', [383, 382, 384]], ['Sinnoh', 9750, 'Trio da Criação', [483, 484, 487]], ['Unova', 22700, 'Trio Tao', [643, 644, 646]], ['Kalos', 44050, 'Trio da Aura', [716, 717, 718]], ['Alola', 75900, 'Trio da Luz', [791, 792, 800]], ['Galar', 120350, 'Trio do Combate', [8888, 8889, 890]], ['Paldea', 179500, 'Trio da Lealdade', [1014, 1015, 1016]]];
+const BOSSES = Object.fromEntries(TRIOS.flatMap(([regiao, nv, trio, l], r) => l.map((n, i) => [n, {n, regiao, nv, trio, r: r + 1, i}])));
+const PREMIOS = [{id: 'mega', nome: 'Fragmentos de Mega Stone', l: [['megafrag', .0065], ['megafragsh', .005]]}, {id: 'ticket', nome: 'Tickets', l: [['mystic', .000005], ['safari', .005]]}, {id: 'tm', nome: 'Fragmentos de Z-Move e AoE', l: [['zfrag', .005], ['aoefrag', .005]]}];
+ITENS.bosspt = {nome: 'Boss Point', tipo: 'pontos'}; ITENS.token = {nome: 'Boss Token', tipo: 'entrada'}; ITENS.zfrag = {nome: 'Fragmento de Z-Move', tipo: 'peca'}; ITENS.safari = {nome: 'Safari Ticket', tipo: 'entrada'}; ITENS.mystic = {nome: 'Mystic Ticket', tipo: 'entrada'};   // sem preço: não se compra nem se vende
+const premioBoss = n => { const b = BOSSES[n], p = PREMIOS[(b.r === 1 ? [2, 0, 1] : [0, 1, 2])[b.i]]; return {id: p.id, nome: p.nome, l: p.l.map(([k, c]) => [k, c * b.r])}; };   // Kanto: Articuno Z-Move e AoE, Moltres Mega, Zapdos tickets; as outras seguem a tabela da Wiki
+const penalidade = (time, nv) => 3 ** Math.max(0, 5 - time.reduce((a, p) => a + Math.min(1, nivel(p.xp) / nv), 0));
 /* VIP: comprado com ouro do jogo (pedido do dono do projeto, 29/12/2026). dias: preço. XP do treinador e dos pokémons x1,5, multiplicando com o bônus do servidor, como na Wiki.
    S.vip é o instante, em ms, em que ele acaba, no relógio da Partida (Jogo.relogio), que vem do servidor: página e servidor chegam ao mesmo resultado. Comprar com o VIP valendo soma os dias. */
 const VIP = {xp: 1.5, pacotes: {30: 1e6, 60: 1.8e6, 90: 2.5e6}, teto: 3650}, DIA = 864e5;
@@ -128,7 +140,7 @@ function limpar(cat, s) {               // nada guardado no navegador entra no j
   for (const k of new Set(Object.values(PEDRA))) { const q = int(s.pedras?.[k], 0, 1e9, 0); if (q) r.pedras[k] = q; }
   for (const k in (s.dex || {})) if (cat.por[k]) r.dex[k] = [int(s.dex[k]?.[0], 0, 1e12, 0), int(s.dex[k]?.[1], 0, 1e12, 0)];
   for (const k in r.sessao) r.sessao[k] = num(s.sessao?.[k], 0, 1e18, 0);
-  const a = s.auto || {}; r.auto = {bola: !!a.bola, bolas: (Array.isArray(a.bolas) ? a.bolas : ['poke']).filter(k => ITENS[k]?.tipo === 'bola' ), parar: !!a.parar, pocao: a.pocao !== false, limiar: int(a.limiar, 10, 100, 30), revive: a.revive !== false, voltar: a.voltar !== false, melhor: !!a.melhor, render: RENDER.includes(a.render) ? a.render : 'xp', vagas: int(a.vagas, 1, TIME, TIME)};
+  const a = s.auto || {}; r.auto = {bola: !!a.bola, bolas: (Array.isArray(a.bolas) ? a.bolas : ['poke']).filter(k => ITENS[k]?.tipo === 'bola' ), parar: !!a.parar, pocao: a.pocao !== false, limiar: int(a.limiar, 10, 100, 30), revive: a.revive !== false, voltar: a.voltar !== false, melhor: !!a.melhor, ...(a.repetir && {repetir: true}), render: RENDER.includes(a.render) ? a.render : 'xp', vagas: int(a.vagas, 1, TIME, TIME)};
   for (const p of [...r.time, ...r.depot]) if (p.col > pastas.length) p.col = 0;
   const c = a.col || {}, d = COL(); r.auto.col = {shiny: c.shiny == null ? d.shiny : !!c.shiny, pot: int(c.pot, 0, 5, d.pot), q: num(c.q, 0, 1.8, 0), iv: int(c.iv, 0, 192, 0), nota: num(c.nota, 0, 10, 0)};
   if (cat.porHunt[s.hunt] && cat.porHunt[s.hunt].nv <= nivel(r.xp)) r.hunt = +s.hunt;
@@ -153,7 +165,7 @@ function terreno(n) {
 /* rascunho da busca de caminho, reaproveitado para não criar um mapa novo a cada passo: VISTO guarda o número da busca em que a casa foi vista, PAI de onde se chegou nela */
 const VISTO = new Int32Array(LARG * ALT), PAI = new Int32Array(LARG * ALT), FILA = new Int32Array(LARG * ALT), VIZ = [-LARG, LARG, -1, 1, -LARG - 1, 1 - LARG, LARG - 1, LARG + 1]; let busca = 0;
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.irPara = 0; this.irT = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.boss = null; this.serie = null; this.irPara = 0; this.irT = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
@@ -169,7 +181,7 @@ class Jogo {
     S.ouro -= c; S.vip = fim; this.emit({k: 'vip', dias, fim}); return '';
   }
   st(p) { const nv = nivel(p.xp), k = p.n + ':' + nv + ':' + p.ref; if (p._k !== k) { const e = this.cat.por[p.n]; const s = M.stats(e, p, nv); Object.defineProperty(p, '_k', {value: k, writable: true, configurable: true, enumerable: false}); Object.defineProperty(p, '_s', {value: {nv, s, max: M.hpCombate(s[0]), des: 1 - M.desconto(e, p.iv[5]) / 100}, writable: true, configurable: true, enumerable: false}); } const r = p._s; if (p.hp > r.max) p.hp = r.max; return r; }
-  get ritmo() { return this.bici ? BICICLETAS[this.bici].ritmo : 1; }
+  get ritmo() { return this.bici && !this.boss ? BICICLETAS[this.bici].ritmo : 1; }
   usarBici(r) {                         // null guarda a que está em uso; só uma vale por vez, e trocar tem espera
     r = r || ''; if (r && !(ehBici(r) && this.S.itens[kb(r)] > 0)) return 'Você não tem essa bicicleta.'; if (r === this.bici) return '';
     const f = Math.ceil(this.esperaBici / 1000); if (f > 0) return `Espere ${f >= 60 ? Math.floor(f / 60) + ' min ' : ''}${f % 60} s para trocar de bicicleta.`;
@@ -214,12 +226,12 @@ class Jogo {
     if (!S.hunt) return this.entrar(n); n = n === S.hunt ? 0 : n; if (n !== this.irPara) this.irT = 0; this.irPara = n; return '';
   }
   entrar(n, livre, auto) {              // auto: foi a Melhor Hunt que trocou
-    const h = this.cat.porHunt[n], S = this.S; if (!h) return 'Essa hunt não existe.';
+    const h = this.cat.porHunt[n], S = this.S; if (!h) return 'Essa hunt não existe.'; if (this.boss) return 'Você está em uma luta de boss.';
     if (h.nv > this.nivelT) return `Essa hunt pede treinador nível ${h.nv}.`;
     if (!livre && this.desdeEntrada < AREA) return `Espere ${Math.ceil((AREA - this.desdeEntrada) / 1000)} s para trocar de área.`;
     if (!this.pronto()) return 'Ninguém da equipe está de pé. Cure no Centro Pokémon.';
     const vazia = !livre && this.semDano < AREA ? AREA - this.semDano : 0;
-    S.hunt = S.ultima = n; this.h = h; this.ter = terreno(n); this.w = []; this.corpos = []; this.centro = 0; this.desdeEntrada = 0; this.irPara = 0;
+    if (this.serie) this.pararSerie(); S.hunt = S.ultima = n; this.h = h; this.ter = terreno(n); this.w = []; this.corpos = []; this.centro = 0; this.desdeEntrada = 0; this.irPara = 0;
     this.eu = {x: LARG / 2 | 0, y: ALT / 2 | 0, anda: 0, pausa: 0, basico: 0, folga: 0, passos: 5}; this.tr = {x: this.eu.x - 1, y: this.eu.y, anda: 0}; this.rastro = [];
     this.proxima = vazia; if (!vazia) this.onda(); this.emit({k: 'entrou', n, auto: !!auto}); return '';
   }
@@ -238,12 +250,55 @@ class Jogo {
     if (!this.S.hunt) return ''; if (!forcado && this.emLuta) return 'Você está em batalha. Confirme a saída para ir ao Centro.';   // quem sai no meio da luta usa fugir()
     this.S.hunt = null; this.w = []; this.corpos = []; this.centro = 0; this.emit({k: 'centro', caiu: !!forcado && !fuga}); return '';
   }
-  curar() { if (this.S.hunt) return; this.centro = 0; for (const p of this.S.time) { p.hp = 1e15; this.st(p); } const i = this.S.time.findIndex(p => p.id === this.S.lider); if (i >= 0 && this.apto(this.S.time[i])) this.S.ativo = i; this.emit({k: 'curou'}); } // quem a pessoa escolheu volta para a frente
+  curar() { if (this.S.hunt || this.boss) return; this.centro = 0; for (const p of this.S.time) { p.hp = 1e15; this.st(p); } const i = this.S.time.findIndex(p => p.id === this.S.lider); if (i >= 0 && this.apto(this.S.time[i])) this.S.ativo = i; this.emit({k: 'curou'}); } // quem a pessoa escolheu volta para a frente
   /* o time inteiro caiu: o principal volta sozinho com metade da vida, sem gastar item; os outros esperam a cura no Centro */
   retomar() {
     const S = this.S, l = S.time.findIndex(p => p.id === S.lider), i = l >= 0 && this.apto(S.time[l]) ? l : S.time.findIndex(p => this.apto(p)); this.centro = 0;
     if (i < 0) { this.emit({k: 'aviso', m: 'Ninguém da equipe pode voltar: o nível deles está alto demais para o treinador.'}); return; }
     const p = S.time[i], metade = Math.max(1, arred(this.st(p).max * .5)); S.ativo = i; p.hp = Math.max(p.hp, metade); const e = this.entrar(S.ultima, true); if (e) this.emit({k: 'aviso', m: e}); else this.emit({k: 'retomou', p});
+  }
+  /* ---------- Bosses ---------- */
+  /* a arena: um campo aberto e redondo, cercado, igual toda vez */
+  arena(n) {
+    const b = BOSSES[n], X = LARG / 2 | 0, Y = ALT / 2 | 0, chao = new Uint8Array(LARG * ALT), obst = [], fora = (x, y) => Math.hypot((x - X) / 12, (y - Y) / 8.5);
+    for (let y = 2; y < ALT - 2; y++) for (let x = 2; x < LARG - 2; x++) { const d = fora(x, y); if (d <= 1) chao[y * LARG + x] = 1; else if (d < 1.22 ? (x + y) % 2 === 0 : (x * 7 + y * 13 + n) % 9 === 0) obst.push([x, y, (x * 31 + y * 17) % 10 / 10]); }
+    this.h = {n, nv: b.nv, regiao: b.regiao, e: this.cat.por[n], boss: true}; this.ter = {obst, lagos: [], chao, pode: (x, y) => chao[y * LARG + x] === 1};
+  }
+  entrarBoss(n) {
+    const S = this.S, b = Object.hasOwn(BOSSES, n) && BOSSES[n]; if (!b) return 'Esse boss não existe.'; if (this.boss) return 'Você já está em uma luta de boss.'; if (b.nv > this.nivelT) return `Esse boss pede treinador nível ${b.nv}.`; if (!(S.itens.token > 0)) return 'Falta 1 Boss Token. Ele cai nas hunts, com o dobro da chance na Outland.';
+    if (S.hunt && this.desdeEntrada < AREA) return `Espere ${Math.ceil((AREA - this.desdeEntrada) / 1000)} s para trocar de área.`; if (!this.pronto()) return 'Ninguém da equipe está de pé. Cure no Centro Pokémon.';
+    if (this.serie && this.serie.n !== n) this.pararSerie(); if (S.hunt) this.sair(true, true); if (--S.itens.token <= 0) delete S.itens.token; this.lutarBoss(n); return '';
+  }
+  lutarBoss(n) {
+    const b = BOSSES[n], V = BOSS, X = LARG / 2 | 0, Y = ALT / 2 | 0; this.arena(n); const s = M.stats(this.h.e, {iv: Array(6).fill(V.iv), ref: null, q: 1, pot: 1, semLenda: true}, b.nv), max = M.hpCombate(s[0]) * V.vida * V.dificuldade;   // sem o x4 dos lendários, como na Wiki
+    this.boss = {n, t: 0}; this.centro = 0; this.corpos = []; this.alvo = null; this.irPara = 0; this.semDano = 1e9; this.w = [{id: 'boss', boss: true, s, max, hp: max, iv: V.iv, des: 1, x: X, y: Y - 2, cx: X, cy: Y - 2, anda: 0, pausa: V.ritmo, basico: 0, cd: {}, passeio: 1e9}];
+    this.eu = {x: X, y: Y + 5, anda: 0, pausa: 0, basico: 0, folga: 0, passos: 9}; this.tr = {x: X - 1, y: Y + 6, anda: 0}; this.rastro = []; this.emit({k: 'bossEntrou', n});
+  }
+  golpesBoss(e) { const l = BOSS.golpes, fis = e.stats[1] >= e.stats[3]; return l.map((g, i) => ({...g, tipo: e.tipos[i] || e.tipos[0], fis})); }   // o mais forte leva o 1º tipo, e o outro o 2º
+  /* dos golpes prontos, o que mais machuca quem está em campo. Imune aos dois: não causa dano. Sem o x1,8 do selvagem */
+  ataqueBoss(w, p, e, st) {
+    let m = null; const nv = this.h.nv; for (const g of this.golpesBoss(this.h.e)) { const ef = efic(g.tipo, e.tipos); if (!ef || w.cd[g.nome] > 0) continue; const v = (((2 * nv / 5 + 2) * g.poder * Math.max(1, w.s[g.fis ? 1 : 3]) / Math.max(1, st.s[g.fis ? 2 : 4])) / 50 + 2) * 1.5 * ef; if (!m || v > m.v) m = {...g, v, ef}; }
+    if (!m) return; w.pausa = BOSS.ritmo; w.cd[m.nome] = m.rec; const v = Math.max(1, arred(m.v * BOSS.dificuldade * penalidade(this.S.time, nv) * (.85 + this.rnd() * .15))); p.hp = Math.max(0, p.hp - v); this.semDano = 0; this.emit({k: 'golpe', de: w, em: this.eu, g: m, v, meu: false, hp: p.hp}); if (!p.hp) this.desmaiar(p);
+  }
+  vencerBoss() {
+    const S = this.S, r = this.rnd, n = this.boss.n, p = this.p, xp = arred(xpSelvagem(this.h.nv) * BOSS.xp * this.vezesXp), loot = []; p.ab++; S.itens.bosspt = (S.itens.bosspt || 0) + 1; (S.dex[n] ??= [0, 0])[0]++;
+    if (p.ini && p.ab === AOE.abates) this.emit({k: 'aoe2', p}); if (p.ini && !p.z && p.ab === ZMOVE.abates) this.emit({k: 'zinicial', p});
+    for (const [k, c] of premioBoss(n).l) if (r() < c) { S.itens[k] = (S.itens[k] || 0) + 1; loot.push(k); }
+    if (r() < CASAS.lendaria.boss) { loot.push(kc('lendaria')); this.emit({k: 'casaCaiu', r: 'lendaria', em: this.w[0]}); this.ganharCasa('lendaria'); }
+    S.sessao.xpT += xp; S.sessao.xpP += xp; this.darXp(p, xp); this.fimBoss('venceu', xp, loot);
+  }
+  /* fim de uma luta: vai ao Centro e, com a repetição do VIP ligada, a enfermeira cura e outra começa */
+  fimBoss(como, xp, loot) {
+    const S = this.S, n = this.boss.n, dura = this.boss.t, vida = this.w[0] ? this.w[0].hp / this.w[0].max : 0; this.boss = null; this.w = []; this.corpos = []; this.alvo = null; this.eu = {...this.eu, anda: 0};
+    if (S.auto.repetir && como !== 'saiu') { const s = this.serie ??= {n, lutas: 0, vitorias: 0, xp: 0, loot: {}, espera: 0}; s.lutas++; if (como === 'venceu') s.vitorias++; s.xp += xp; for (const k of loot) s.loot[k] = (s.loot[k] || 0) + 1; s.espera = BOSS.espera; }
+    this.emit({k: 'bossFim', n, como, xp, loot, dura, vida, serie: !!this.serie}); if (como === 'saiu') { this.pararSerie(); S.auto.repetir = false; }
+  }
+  sairBoss() { if (!this.boss) return 'Você não está em uma luta de boss.'; this.fimBoss('saiu', 0, []); return ''; }
+  sairSerie() { return this.pararSerie(); }
+  pararSerie(m) { const s = this.serie; if (!s) return ''; this.S.auto.repetir = false; this.serie = null; this.emit({k: 'serieFim', serie: s, m: m || ''}); return ''; }
+  proximoBoss() {
+    const s = this.serie, S = this.S; if (!S.auto.repetir) return this.pararSerie('Você desligou a repetição.'); if ((s.espera -= DT) > 0) return;
+    if (!this.vip) return this.pararSerie('O seu VIP acabou.'); if (!(S.itens.token > 0)) return this.pararSerie('Os seus Boss Tokens acabaram.'); this.curar(); const e = this.entrarBoss(s.n); if (e) this.pararSerie(e);
   }
   onda() {
     const usado = new Set([this.eu.y * LARG + this.eu.x]), r = this.rnd; this.w = []; const centros = [];
@@ -255,7 +310,7 @@ class Jogo {
   }
   /* luta guardada num mapa de outro tamanho: leva todos para lugares livres deste, com a mesma vida, recarga e corpos no chão. Sem sorteio, para página e servidor chegarem ao mesmo lugar */
   acomodar() {
-    if (this.mapa === MAPA) return; this.mapa = MAPA; if (!this.S.hunt || !this.eu) return;
+    if (this.mapa === MAPA) return; this.mapa = MAPA; if (!this.S.hunt && !this.boss || !this.eu) return;
     const eu = this.eu, ax = eu.x, ay = eu.y, X = LARG / 2 | 0, Y = ALT / 2 | 0, usado = new Set(), vaga = (x, y) => { for (let d = 0; d < LARG; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (Math.max(Math.abs(i), Math.abs(j)) === d && this.ter.pode(x + i, y + j) && !usado.has((y + j) * LARG + x + i)) { usado.add((y + j) * LARG + x + i); return [x + i, y + j]; } return [X, Y]; };
     const poe = (u, x, y) => { [u.x, u.y] = vaga(x, y); delete u.ox; delete u.oy; if (u.anda > 0) u.anda = 0; };
     poe(eu, X, Y); poe(this.tr, X - 1, Y); this.rastro = []; for (const w of this.w) { const dx = w.x - w.cx, dy = w.y - w.cy; w.cx += X - ax; w.cy += Y - ay; w.cx = lim(w.cx, 4, LARG - 5); w.cy = lim(w.cy, 4, ALT - 5); poe(w, w.cx + dx, w.cy + dy); }
@@ -288,7 +343,8 @@ class Jogo {
   tick() {
     const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT; if (this.esperaOrdem > 0) this.esperaOrdem -= DT;
     for (const q of S.time) if (q.cd.zf && (q.cd.zf -= DT) <= 0) delete q.cd.zf;   // espera para trocar entre Físico e Especial
-    if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
+    if (!S.hunt && !this.boss) { if (this.serie) this.proximoBoss(); else if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
+    if (this.boss) this.boss.t += DT;
     if (this.irPara && (!this.vip || !S.auto.melhor)) this.irPara = 0;
     if (this.irPara && this.desdeEntrada >= AREA && ((this.irT += DT) > IR_MAX || !this.alvo || !this.emLuta)) { const n = this.irPara; this.irPara = 0; if (!this.entrar(n, false, true)) return; }   // !alvo: o da vez acabou de cair. Com as mesmas esperas de quem troca pelo Mapa
     S.sessao.t += DT;
@@ -300,7 +356,7 @@ class Jogo {
     eu.basico -= DT; eu.pausa -= DT; eu.anda -= DT; eu.folga -= DT; this.tr.anda -= DT;
     if (S.auto.pocao && this.esperaPocao <= 0 && p.hp < st.max * S.auto.limiar / 100) this.pocao();
     // o alvo é o selvagem mais próximo; só há troca de golpes encostado
-    const dist = w => { const a = Math.abs(w.x - eu.x), b = Math.abs(w.y - eu.y); return Math.max(a, b) + .5 * Math.min(a, b); }, perto = w => Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= 1;
+    const dist = w => { const a = Math.abs(w.x - eu.x), b = Math.abs(w.y - eu.y); return Math.max(a, b) + .5 * Math.min(a, b); }, perto = w => Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= (w.boss ? 2 : 1);   // o boss é gigante: a luta começa a duas casas
     let alvo = null; for (const w of this.w) if (!alvo || dist(w) < dist(alvo) - 1e-9) alvo = w; if (this.alvo && this.alvo.hp > 0 && this.w.includes(this.alvo) && perto(this.alvo)) alvo = this.alvo; this.alvo = alvo;
     // quem levou golpe em área, ou foi atraído por ele (w.vem), corre até encostar no pokémon. Continua apanhando junto, mas só o alvo revida (pedido do dono do projeto, 29/12/2026)
     const chega = w => { if (perto(w) || (w.passeio -= DT) > 0) return; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (!m) { m = this.caminho(w, eu); if (m && !this.livre(m[0], m[1], w)) m = null; } if (m) { w.passeio = 0; this.passo(w, m[0], m[1], CORRE); } else w.passeio = 500; };
@@ -326,6 +382,7 @@ class Jogo {
         this.emit({k: 'golpe', de: eu, em: alvo, g, v, meu: true, hp: alvo.hp, area: g.z ? 'z' : areaDe(p), mais});
         for (const o of mais) if (!o.em.hp) this.abater(o.em); if (!alvo.hp) { this.abater(alvo); return; } this.alvo = alvo; }
       else if (!e.golpes.some(x => x[2] && efic(x[5], this.h.e.tipos))) this.emit({k: 'imune'}); }
+    if (alvo.boss) { if (alvo.pausa <= 0) this.ataqueBoss(alvo, p, e, st); return; }
     if (alvo.pausa <= 0) { const g = this.escolher(this.h.e, alvo.s, this.h.nv, alvo.cd, alvo.basico <= 0, e, st.s);
       if (g) { alvo.pausa = 1400; if (g.basico) alvo.basico = 2000 - 10 * alvo.iv; else alvo.cd[g.nome] = g.rec * alvo.des;
         const v = Math.max(1, arred(g.v * (this.novato ? SUPOSTO.NOVATO.dano : 1.8) * (.85 + r() * .15))); p.hp = Math.max(0, p.hp - v); this.semDano = 0; this.emit({k: 'golpe', de: alvo, em: eu, g, v, meu: false, hp: p.hp});
@@ -338,6 +395,7 @@ class Jogo {
     return null;
   }
   abater(w) {
+    if (w.boss) return this.vencerBoss();
     const S = this.S, h = this.h, p = this.p, xp = arred(xpSelvagem(h.nv) * this.vezesXp), o = ouroSelvagem(h.nv), r = this.rnd; this.w = this.w.filter(x => x !== w); this.alvo = null; this.quedasSeguidas = 0;
     this.corpos.push({id: w.id, x: w.x, y: w.y, n: h.n, t: CORPO}); if (!this.w.length) this.proxima = SUPOSTO.ONDA;
     (S.dex[h.n] ??= [0, 0])[0]++; if (++p.ab === AOE.abates && p.ini) this.emit({k: 'aoe2', p}); if (p.ab === ZMOVE.abates && p.ini && !p.z) this.emit({k: 'zinicial', p}); S.ouro += o.total; const s = S.sessao; s.abates++; s.ouro += o.total; s.xpT += xp; s.xpP += xp;
@@ -347,7 +405,11 @@ class Jogo {
     const cm = CASAS.mitica; if (h.nv > cm.acima && !(S.itens[kc('mitica')] > 0) && r() < cm.chance) { this.emit({k: 'casaCaiu', r: 'mitica', em: w}); this.ganharCasa('mitica'); }
     if (h.regiao === 'Outland' && r() < AOE.chance) { S.itens.aoefrag = (S.itens.aoefrag || 0) + 1; this.emit({k: 'fragCaiu', em: w, q: S.itens.aoefrag}); }
     if (h.regiao === 'Outland' && r() < MEGA.chance) { S.itens.megafrag = (S.itens.megafrag || 0) + 1; this.emit({k: 'megaFrag', em: w, sh: false, q: S.itens.megafrag}); }
-    const a = this.nivelT; S.xp += xp; if (this.nivelT > a) this.emit({k: 'nivelT', nv: this.nivelT});
+    if (r() < (h.regiao === 'Outland' ? BOSS.outland : BOSS.chance)) { S.itens.token = (S.itens.token || 0) + 1; this.emit({k: 'tokenCaiu', em: w, q: S.itens.token}); }
+    this.darXp(p, xp);
+  }
+  darXp(p, xp) {                         // treinador, quem lutou, equipe e casas
+    const S = this.S, a = this.nivelT; S.xp += xp; if (this.nivelT > a) this.emit({k: 'nivelT', nv: this.nivelT});
     const casa = this.fatias; for (const q of S.time) if (q === p || casa.has(q) || q.hp > 0) this.dar(q, q === p ? xp : xp * (casa.get(q) || .05));
     for (const [q, f] of casa) if (!S.time.includes(q)) this.dar(q, xp * f);
   }
@@ -356,6 +418,7 @@ class Jogo {
     const S = this.S; this.emit({k: 'desmaiou', p});
     if (S.auto.revive) { const k = doTipo('revive').find(i => S.itens[i] > 0); if (k) { this.usar(k, p); this.esperaPocao = 0; return; } }
     const i = S.time.findIndex(q => q.hp > 0 && this.apto(q)); if (i >= 0) { S.ativo = i; this.eu.pausa = 0; this.emit({k: 'entraOutro', p: this.p}); return; }
+    if (this.boss) { this.fimBoss('perdeu', 0, []); return; }   // no boss ninguém perde XP; só a entrada não volta
     const L = this.nivelT, perda = Math.max(0, Math.min(S.xp - xpTotal(this.h.nv), arred((xpTotal(L + 1) - xpTotal(L)) * .1))); S.xp -= perda; S.sessao.quedas++; this.quedasSeguidas++; const de = this.h.n; this.sair(true); S.ultima = de; this.emit({k: 'caiuTime', perda});
     this.centro = SUPOSTO.VOLTA; if (this.quedasSeguidas % 3 === 0) this.emit({k: 'aviso', m: `O time caiu ${this.quedasSeguidas} vezes sem derrotar ninguém. Escolha uma hunt mais fácil.`});   // a perda de XP nunca tira o nível que a hunt pede, para a volta não travar
   }
@@ -376,7 +439,7 @@ class Jogo {
   }
   trocar(i) {
     const S = this.S, p = S.time[i]; if (!p || i === S.ativo) return ''; if (p.hp <= 0) return 'Esse pokémon está desmaiado.'; if (!this.apto(p)) return `Nível alto demais: ele pede treinador nível ${nivel(p.xp) - 5}.`;
-    if (S.hunt && this.esperaTroca > 0) return `Espere ${Math.ceil(this.esperaTroca / 1000)} s para trocar de novo.`; S.ativo = i; S.lider = p.id; this.esperaTroca = TROCA; this.emit({k: 'entraOutro', p}); return '';
+    if ((S.hunt || this.boss) && this.esperaTroca > 0) return `Espere ${Math.ceil(this.esperaTroca / 1000)} s para trocar de novo.`; S.ativo = i; S.lider = p.id; this.esperaTroca = TROCA; this.emit({k: 'entraOutro', p}); return '';
   }
   mover(id) {                           // equipe <-> depot
     const S = this.S, i = S.time.findIndex(p => p.id === id); if (i >= 0) { if (S.time.length === 1) return 'A equipe precisa de pelo menos um pokémon.'; if (i === S.ativo) return 'Esse está em campo. Troque de pokémon antes.'; const a = this.p; S.depot.push(...S.time.splice(i, 1)); S.ativo = S.time.indexOf(a); this.arrumarCasas(); return ''; }
@@ -397,7 +460,7 @@ class Jogo {
   posicionar(id, para) {
     const S = this.S, i = S.time.findIndex(p => p.id === id), a = this.p, um = S.time[0]; if (i < 0) return 'Esse pokémon não está na equipe.'; if (!(para >= 0 && para < S.time.length)) return 'Esse lugar não existe.'; if (i === para) return '';
     if (this.esperaOrdem > 0) return `Espere ${Math.ceil(this.esperaOrdem / 1000)} s para mudar a ordem de novo.`; S.time.splice(para, 0, ...S.time.splice(i, 1)); this.esperaOrdem = ORDEM; S.ativo = S.time.indexOf(a);
-    const p = S.time[0]; if (p !== um) { S.lider = p.id; if (!S.hunt && p.hp > 0 && this.apto(p)) S.ativo = 0; } return '';
+    const p = S.time[0]; if (p !== um) { S.lider = p.id; if (!S.hunt && !this.boss && p.hp > 0 && this.apto(p)) S.ativo = 0; } return '';
   }
   refinar(id, i, uso) {                 // uso: quantas pedras de cada tipo, ex. {Fire: 200, Feather: 300}
     const S = this.S, p = this.achar(id); if (!p || !(i >= 0 && i < 5)) return 'Esse atributo não refina.'; const c = custoRefino(p.ref[i] + 1), ok = this.cat.pedras(this.cat.por[p.n]); if (p.ref[i] >= 100) return 'Esse atributo já está no máximo.';
@@ -406,6 +469,7 @@ class Jogo {
     const f = p.hp > 0 ? Math.min(1, p.hp / this.st(p).max) : 0; for (const k in uso) if (uso[k] && (S.pedras[k] -= uso[k]) <= 0) delete S.pedras[k]; p.ref[i]++; if (p.col == null) p.col = 0; if (f) { p.hp = 1e15; p.hp = Math.max(1, Math.round(this.st(p).max * f)); } this.emit({k: 'refinou', p, i}); return '';
   }
   montarDisco() { const I = this.S.itens; if (!(I.aoefrag >= AOE.pecas)) return `Faltam fragmentos: são ${AOE.pecas} por disco.`; if ((I.aoefrag -= AOE.pecas) <= 0) delete I.aoefrag; I.aoe = (I.aoe || 0) + 1; this.emit({k: 'montou'}); return ''; }
+  montarZ() { const I = this.S.itens; if (!(I.zfrag >= AOE.pecas)) return `Faltam fragmentos: são ${AOE.pecas} por disco.`; if ((I.zfrag -= AOE.pecas) <= 0) delete I.zfrag; I.zmove = (I.zmove || 0) + 1; this.emit({k: 'montou', z: true}); return ''; }
   aplicarAoe(id) {                      // gasta 1 disco; é para sempre, e quem recebe vai para a Coleção, como no refino, para não ser vendido sem querer
     const S = this.S, p = this.achar(id); if (!p) return 'Pokémon não encontrado.'; if (p.aoe) return 'Ele já tem o AoE.'; if (!(S.itens.aoe > 0)) return 'Falta 1 Disco AoE.';
     if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia, e quem recebe o AoE vai para ela.'; if (--S.itens.aoe <= 0) delete S.itens.aoe; p.aoe = true; if (p.col == null) p.col = 0; this.emit({k: 'aoe', p}); return '';
@@ -462,5 +526,5 @@ function medidor(cat, S, n, min, comItens, bici) {   // comItens: gasta as poç�
   };
 }
 function estimar(...a) { const m = medidor(...a); return m && m(1e9); }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, REVENDA, VENDE, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, medidor, RENDER, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, REVENDA, VENDE, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, medidor, RENDER, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf, BOSS, BOSSES, TRIOS, PREMIOS, premioBoss, penalidade};
 })(typeof window === 'undefined' ? globalThis : window);

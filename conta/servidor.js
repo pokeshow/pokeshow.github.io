@@ -37,7 +37,7 @@ class Anotada extends Partida {
    Queda sem aviso: a página pode ter jogado até 3 minutos depois do último envio, e isso se perdeu com ela. Esses minutos entram no limite, para a pessoa ter os 5 inteiros. */
 export const AUSENTE = 300000, SEM_AVISO = 180000, MINIMO = 15000;
 async function continuar(cat, bd, conta, bonus) {
-  const r = await bd('carregar_progresso', {p_conta: conta}), g = r?.progresso; if (!g || !(g.hunt || g.cena?.j?.centro > 0)) return null;   // no Centro por escolha: nada a fazer
+  const r = await bd('carregar_progresso', {p_conta: conta}), g = r?.progresso; if (!g || !(g.hunt || g.cena?.j?.centro > 0 || g.cena?.j?.boss || g.cena?.j?.serie)) return null;   // no Centro por escolha: nada a fazer
   const desde = Math.max(Date.parse(g.atualizado_em), Date.parse(g.tempo_ate)), ms = Math.min(Date.now() - desde, AUSENTE + (g.cena.saida ? 0 : SEM_AVISO)); if (!(ms >= MINIMO)) return null;
   const S = C.doBanco(r), foto = C.paraBanco(S).foto, antes = {...S.sessao}, eram = new Set(todos(S).map(p => p.id)), J = new Anotada(cat, S, null, {...g.cena, relogio: Math.floor(desde), bonus}), ticks = Math.floor(ms / H.DT);
   J.repetir({ticks, acoes: [], marca: ''});
