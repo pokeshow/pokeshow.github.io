@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.aba', data: '2026-12-30', itens: [
+    {icone: 'cofre', titulo: 'Hunt mais firme com a aba escondida', texto: 'Quando você deixava o jogo em outra aba, uma captura podia fazer a hunt voltar alguns instantes ou parar numa tela de aviso depois de uma atualização. Corrigimos isso: ela segue caçando enquanto você faz outras coisas. O seu progresso continua guardado.', raca: 'STEEL', pokemon: 376}
+  ]},
   {id: '2026-12-30.mh2', data: '2026-12-30', itens: [
     {icone: 'alvo', titulo: 'Melhor Hunt mais rápida', texto: 'Com ela ligada, o jogo agora leva você para a primeira da lista em poucos segundos, em XP, ouro ou abates. Antes, a troca podia demorar bastante em hunts com muitos selvagens por perto, e a conta do XP levava mais tempo.', raca: 'ELECTRIC', pokemon: 466},
     {icone: 'aviso', titulo: 'Você sempre sabe se ela está ligada', texto: 'Quando você clica em Caçar na lista, a janela continua aberta e avisa se a Melhor Hunt segue ligada ou se foi desligada porque você escolheu outra hunt.', raca: 'GRASS', pokemon: 3}

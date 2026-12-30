@@ -160,7 +160,7 @@ async function carregar() {
   window.Hunt.usar({
     get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
-    guardar() { if (Date.now() - L.ultimo > CADA) enviar(); },
+    guardar() { if (Date.now() - L.ultimo > CADA) queueMicrotask(() => { if (ligado === L) enviar(); }); },   // nunca no meio de um tique: a hunt chama isto de dentro da luta (captura com a aba escondida), e o trecho cortado ali não bateria com o do servidor
     criar(cat, S, emit) { L.J = new window.Partida(cat, S, o => { emit?.(o); if (o.k === 'bola' && o.ok) pressa(); }, L.cena); return L.J; },
     async novo(cat, n) { poe(await chamar({op: 'novo', n})); return L.S; }
   });
