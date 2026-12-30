@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.5', data: '2026-12-30', itens: [
+    {icone: 'novo', titulo: 'Seu shiny tem aura na hunt', texto: 'O shiny que está em campo agora anda pelo mapa com uma aura dourada em volta dele e estrelas que sobem. No Centro Pokémon, todos os shinys da equipe brilham. No modo Econômico a aura fica parada, para não pesar no computador.', raca: 'FIRE', pokemon: 6}
+  ]},
   {id: '2026-12-30.4', data: '2026-12-30', itens: [
     {icone: 'janela', titulo: 'Cards da equipe mais limpos', texto: 'Os selos de AoE e Z-move agora ficam embaixo da figura do pokémon. O nome, os selos e a vida aparecem inteiros, mesmo em quem tem tudo ao mesmo tempo.', raca: 'FIRE', pokemon: 6}
   ]},

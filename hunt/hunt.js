@@ -194,12 +194,35 @@ function olhar(u, agora, para) {
   if (d !== v.d) { v.d = d; v.t = agora; } return v;
 }
 const giro = (v, agora) => reduz.matches ? 1 : .5 + .5 * Math.min(1, (agora - v.t) / 130);       // afina e abre: parece que gira o corpo
+/* Aura do shiny: só nos seus pokémons, nunca no selvagem, porque ninguém sabe se ele é shiny antes da pokébola.
+   O brilho segue o contorno da figura. Cada quadro da figura é preparado uma vez e guardado, então na cena são só cópias.
+   Parada no Econômico, com os efeitos desligados e com "menos movimento" do sistema; nos outros casos, chama que sobe e estrelas. */
+let halos = []; const auras = new Map(), auraMexe = () => !visual && comEfeitos && !reduz.matches;
+function contorno(im, sx, sy) {
+  const k = im.src + sx + ',' + sy; let c = auras.get(k); if (c) return c; if (auras.size > 80) auras.clear();
+  c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.shadowOffsetX = 1000;
+  for (const [cor, b, n] of [['#ff5fcf', 50, 3], ['#ffae00', 30, 4], ['#ffd93d', 14, 4], ['#fffbe0', 5, 4]]) { x.shadowColor = cor; x.shadowBlur = b; for (let i = 0; i < n; i++) x.drawImage(im, sx, sy, 128, 128, 64 - 1000, 64, 128, 128); }
+  x.shadowColor = 'transparent'; x.globalCompositeOperation = 'destination-out'; x.drawImage(im, sx, sy, 128, 128, 64, 64, 128, 128);   // só o halo, sem tapar a figura
+  auras.set(k, c); return c;
+}
+function auraShiny(im, sx, sy, s, t) {
+  const c = contorno(im, sx, sy), poe = (k, h, a) => { g.globalAlpha = a; g.drawImage(c, -s * k, -s * (.96 + .5 * h) - s * (h - 1), s * 2 * k, s * 2 * h); };
+  if (auraMexe()) { for (let i = 0; i < 3; i++) { const q = (t / 1500 + i / 3) % 1; poe(1 + q * .1, 1 + q * .3, (1 - q) * .6); } poe(1, 1, .82 + .18 * Math.sin(t / 260)); } else poe(1, 1, 1);
+  g.globalAlpha = 1; halos.push([c, s, g.getTransform()]);
+}
+const E4 = new Path2D('M0-12C.9-4.400 4.400-.900 12 0 4.400.900.900 4.400 0 12-.9 4.400-4.400.900-12 0-4.400-.900-.9-4.400 0-12z');
+function auraFrente(x, y, t) {        // por cima da luz da noite, para brilhar também no escuro
+  const m = auraMexe(); g.save(); const h = halos.shift(), base = g.getTransform(); if (h) { g.setTransform(h[2]); g.globalAlpha = .7; g.drawImage(h[0], -h[1], -h[1] * 1.46, h[1] * 2, h[1] * 2); g.setTransform(base); g.globalAlpha = 1; }
+  for (let i = 0; i < (m ? 7 : 4); i++) { const q = m ? (t / 1700 + i * .143) % 1 : .5, a = i * 2.4, px = x + Math.cos(a) * (34 + i % 3 * 6), py = m ? y - 4 - q * 92 : y - 18 - i * 21, k = (m ? Math.sin(q * Math.PI) : .8) * (.5 + i % 3 * .16);
+    g.save(); g.globalAlpha = m ? Math.min(1, Math.sin(q * Math.PI) * 1.5) : .95; g.translate(px + (m ? Math.sin(t / 330 + i) * 4 : 0), py); g.scale(k, k); if (m) g.rotate(t / 900 + i); g.lineWidth = 3; g.strokeStyle = '#b35c00'; g.stroke(E4); g.fillStyle = ['#ffe97a', '#fff', '#ffc4ec'][i % 3]; g.fill(E4); g.restore(); }
+  g.restore();
+}
 function bicho(d, sh, x, y, anda, t, o) {
   o = o || {}; const s = 94 * (o.s || 1), q = (t / (anda ? 190 : 420) | 0) & 1, f2 = o.dir ? folha2(d, sh) : null, vira = f2 && f2.complete && f2.width > 0, im = vira ? f2 : folha(d, sh); g.save(); g.translate(x, y); if (!o.deitado) { g.fillStyle = 'rgba(8,6,24,.32)'; g.beginPath(); g.ellipse(0, -2, s * .3, s * .1, 0, 0, 7); g.fill(); }
   if (o.cor) { g.strokeStyle = o.cor; g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, -2, s * .36, s * .13, 0, 0, 7); g.stroke(); }
   if (o.deitado) { g.globalAlpha = o.a ?? .8; g.translate(0, -s * .2); g.rotate(Math.PI / 2); g.scale(1, .82); g.drawImage(im, d._i % 12 * 256, (d._i % 120 / 12 | 0) * 128, 128, 128, -s / 2, -s * .62, s, s); }
   else { g.translate(o.dx || 0, (o.dy || 0) - (anda ? Math.abs(Math.sin(t / 121)) * 4 : 0)); g.scale((o.giro ?? 1) * (vira && o.dir === 2 ? -1 : 1), 1);
-    if (im.complete && im.width) g.drawImage(im, vira ? (d._i % 6 * 4 + (o.dir === 1 ? 0 : 2) + q) * 128 : (d._i % 12 * 2 + q) * 128, (vira ? d._i % 60 / 6 | 0 : d._i % 120 / 12 | 0) * 128, 128, 128, -s / 2, -s * .96, s, s); }
+    if (im.complete && im.width) { const sx = vira ? (d._i % 6 * 4 + (o.dir === 1 ? 0 : 2) + q) * 128 : (d._i % 12 * 2 + q) * 128, sy = (vira ? d._i % 60 / 6 | 0 : d._i % 120 / 12 | 0) * 128; if (o.aura) auraShiny(im, sx, sy, s, t); g.drawImage(im, sx, sy, 128, 128, -s / 2, -s * .96, s, s); } }
   g.restore();
 }
 function placa(x, y, t, f, cor) { const w = 62; g.fillStyle = '#12090fd0'; g.beginPath(); g.roundRect(x - w / 2 - 2, y, w + 4, 9, 4); g.fill(); g.fillStyle = f > .5 ? '#5fd06a' : f > .25 ? '#ffc23c' : '#ff5a4e'; g.beginPath(); g.roundRect(x - w / 2, y + 2, Math.max(2, w * f), 5, 2.5); g.fill(); g.font = '600 13px Rubik,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3.5; g.strokeStyle = '#12090f'; g.lineJoin = 'round'; g.strokeText(t, x, y - 4); g.fillStyle = cor || '#fff'; g.fillText(t, x, y - 4); }
@@ -211,6 +234,7 @@ function vento(u, x, y, agora) {
 }
 let tapado = 0;
 function cena(dt, agora) {
+  halos = [];
   if (zoom !== zoomVai) { zoom += (zoomVai - zoom) * (reduz.matches ? 1 : 1 - Math.pow(.00002, dt / 1000)); if (Math.abs(zoom - zoomVai) < .002) zoom = zoomVai; const z0 = cam.z; cam.z = cam.b * zoom; if (cam.x != null) { cam.x += (W / z0 - W / cam.z) / 2; cam.y += (Hh / z0 - Hh / cam.z) / 2; } }
   const caca = !!S.hunt, chave = caca ? 'h' + S.hunt : 'c'; if (cenDe !== chave) { cen = caca ? CE.montar(J.h.e, J.h.regiao, J.ter, H.LARG, H.ALT) : CE.centro(); cenDe = chave; cam.x = null; }
   const alvoT = janela && janela.open ? Math.min(W * .7, Math.max(0, cv.getBoundingClientRect().right - janela.getBoundingClientRect().left)) : 0; tapado = cam.x == null ? alvoT : tapado + (alvoT - tapado) * (reduz.matches ? 1 : 1 - Math.pow(.01, dt / 1000));
@@ -227,8 +251,8 @@ function cena(dt, agora) {
     const luta = u => { const b = bat.get(u); if (!b) return {}; let dx = 0, dy = 0; if (b.t < 200 && b.dx != null) { const q = Math.sin(b.t / 200 * Math.PI) * .3; dx = b.dx * q; dy = b.dy * q; } if (b.hit < 160) dx += Math.sin(b.hit / 14) * 5; return {dx, dy}; };
     for (const w of J.w) { const [x, y] = pos(w); if (x < cam.x - 99 || x > cam.x + vw + 99 || y < cam.y - 20 || y > cam.y + vh + 140) continue; const v = olhar(w, agora, Math.max(Math.abs(w.x - J.eu.x), Math.abs(w.y - J.eu.y)) < 4 ? J.eu : null); fila.push([y, () => bicho(J.h.e, false, x, y, w.anda > 0, agora + w.cx * 97, {...luta(w), dir: v.d, giro: giro(v, agora), cor: w === J.alvo ? '#ff6b5e' : null})], [y + 900, () => placa(x, y - 100, w === J.alvo || cam.z > .8 ? `${J.h.e.nome} ${nf(J.h.nv)}` : '', w.hp / w.max), 1]); }
     const t = J.tr, [tx, ty] = pos(t); const vt = olhar(t, agora, t.anda > 0 ? null : J.eu); fila.push([ty, () => { vento(t, tx, ty, agora); g.fillStyle = 'rgba(8,6,24,.32)'; g.beginPath(); g.ellipse(tx, ty - 2, 17, 6, 0, 0, 7); g.fill(); const gt = giro(vt, agora); g.drawImage(boneco(vt.d, t.anda > 0 ? agora / 190 / Math.sqrt(J.ritmo) & 1 : 0), tx - 32 * gt, ty - 72, 64 * gt, 74); }]);
-    const p = J.p, [x, y] = pos(J.eu), st = J.st(p), a = J.alvo, u = J.eu, v = olhar(u, agora, a && Math.max(Math.abs(a.x - u.x), Math.abs(a.y - u.y)) <= 1 ? a : u.folga > 0 ? {d: [2, 0, 3][agora / 480 % 3 | 0]} : null); fila.push([y + .1, () => { vento(u, x, y, agora); bicho(esp(p), p.shiny, x, y, u.anda > 0, u.anda > 0 ? agora / Math.sqrt(J.ritmo) : agora, {...luta(u), dir: v.d, giro: giro(v, agora), cor: '#4aa8ff'}); }], [y + 901, () => placa(x, y - 100, `${nome(p)} ${nf(st.nv)}`, p.hp / st.max, '#bfe2ff'), 1]);
-  } else { const X = L / 2, Y = A / 2 + C * 2.6, p = J.p; g.drawImage(boneco(0, 0), X - 32, Y - 72, 64, 74); S.time.forEach((q, i) => fila.push([Y + 30 + i, () => bicho(esp(q), q.shiny, X + (i - (S.time.length - 1) / 2) * 78, Y + 64, false, agora + i * 130, {cor: q === p ? '#4aa8ff' : null})])); }
+    const p = J.p, [x, y] = pos(J.eu), st = J.st(p), a = J.alvo, u = J.eu, v = olhar(u, agora, a && Math.max(Math.abs(a.x - u.x), Math.abs(a.y - u.y)) <= 1 ? a : u.folga > 0 ? {d: [2, 0, 3][agora / 480 % 3 | 0]} : null); fila.push([y + .1, () => { vento(u, x, y, agora); bicho(esp(p), p.shiny, x, y, u.anda > 0, u.anda > 0 ? agora / Math.sqrt(J.ritmo) : agora, {...luta(u), dir: v.d, giro: giro(v, agora), cor: '#4aa8ff', aura: p.shiny}); }], ...p.shiny ? [[y + 899, () => auraFrente(x, y, agora), 1]] : [], [y + 901, () => placa(x, y - 100, `${nome(p)} ${nf(st.nv)}`, p.hp / st.max, '#bfe2ff'), 1]);
+  } else { const X = L / 2, Y = A / 2 + C * 2.6, p = J.p; g.drawImage(boneco(0, 0), X - 32, Y - 72, 64, 74); S.time.forEach((q, i) => fila.push([Y + 30 + i, () => bicho(esp(q), q.shiny, X + (i - (S.time.length - 1) / 2) * 78, Y + 64, false, agora + i * 130, {cor: q === p ? '#4aa8ff' : null, aura: q.shiny})])); S.time.forEach((q, i) => q.shiny && fila.push([Y + 899, () => auraFrente(X + (i - (S.time.length - 1) / 2) * 78, Y + 64, agora + i * 130), 1])); }
   fila.sort((a, b) => a[0] - b[0]); for (const f of fila) if (!f[2]) f[1]();
   const sol = CE.ceu(CE.hora()), focos = []; if (sol.noite > .1 && !visual) {   // de noite, lampiões, fogo e cristais acendem, e um clarão acompanha a equipe
     const foco = (x, y, r, c, f) => { x = (x - cam.x) * z; y = (y - cam.y) * z; r *= z; if (x > -r && x < W + r && y > -r && y < Hh + r) focos.push([x, y, r, c, f]); };
