@@ -7,6 +7,31 @@ export {Recusa};
 export function preparar(dados) {         // mesmo acerto que a página faz ao carregar o pokedex.json
   dados.forEach(d => { if (d.shiny === '—') d.shiny = 'sim'; if (d.nv != null && d.onde.startsWith('não aparece')) d.nv = null; }); return H.catalogo(dados);
 }
+/* A Partida do servidor, com um caderno: quem nasceu e quem saiu em cada trecho, com a hora, a hunt e o valor. O motor não sabe dele, e a página não opina.
+   Tudo em campos privados, porque os outros entram na foto da luta. Pega também quem foi capturado e vendido entre dois salvamentos. */
+const todos = S => [...S.time, ...S.depot], M = globalThis.PvPMotor;
+class Anotada extends Partida {
+  #nasceu = []; #saiu = [];
+  #novo(p, origem) { this.#nasceu.push({p, local: p.id, n: p.n, hunt: origem === 'captura' ? this.S.hunt : null, t: this.relogio, origem}); }
+  agir(nome, args) {
+    const S = this.S;
+    if (nome === 'arremessar') { const a = S.time.length, b = S.depot.length, r = super.agir(nome, args); if (S.time.length > a) this.#novo(S.time.at(-1), 'captura'); else if (S.depot.length > b) this.#novo(S.depot.at(-1), 'captura'); return r; }
+    if (nome !== 'vender' && nome !== 'venderTudo' && nome !== 'dev') return super.agir(nome, args);
+    const antes = new Map(todos(S).map(p => [p.id, {p, id: p.id, ouro: H.preco(p), n: p.n, xp: p.xp}])), r = super.agir(nome, args), agora = new Set(todos(S).map(p => p.id)), dev = nome === 'dev';
+    for (const [id, x] of antes) if (!agora.has(id)) this.#saiu.push({...x, t: this.relogio, motivo: dev ? 'teste' : 'venda', ouro: dev ? null : x.ouro});
+    if (dev) for (const p of todos(S)) if (!antes.has(p.id) && !this.#nasceu.some(x => x.p === p && x.local === p.id)) this.#novo(p, 'teste');
+    return r;
+  }
+  /* depois do paraBanco, que já deu a cada um o id do banco */
+  caderno(foto) {
+    const raro = n => !!M.lendario(this.cat.por[n]), vivos = new Set(todos(this.S)), local = {}, nascidos = [], saidas = this.#saiu.filter(x => foto.pk[x.id]).map(({id, n, t, motivo, ouro}) => ({id, t, motivo, ouro, raro: raro(n)}));
+    for (const {p, local: l, n, hunt, t, origem} of this.#nasceu) {
+      const s = this.#saiu.find(x => x.id === l), vivo = !s && vivos.has(p); if (!s && !vivo) continue; const id = s ? crypto.randomUUID() : p.id; local[id] = l;
+      nascidos.push({id, n, hunt, t, origem, iv: p.iv, q: p.q, pot: p.pot, shiny: !!p.shiny, raro: raro(n), ...(s && {saiu: s.t, motivo: s.motivo, ouro: s.ouro, n_fim: s.n, xp_fim: Math.round(s.xp * 1000) / 1000})});
+    }
+    return {local, registro: {nascidos, saidas}};
+  }
+}
 const semente = () => crypto.getRandomValues(new Int32Array(1))[0];
 /* marca: os 8 primeiros caracteres do código da aba dizem em que versão do jogo ela foi aberta; a função recusa a aba que tenta jogar com outra */
 export async function tratar(cat, bd, conta, p, marca = '') {
@@ -25,9 +50,10 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   const r = await bd('carregar_progresso', {p_conta: conta}); if (!r) throw new Recusa('invalido', 'Conta sem jogo começado.');
   if (r.progresso.aba !== p.aba) throw new Recusa('outra_aba', 'Sua conta foi aberta em outro lugar.');
   if (+r.progresso.versao !== p.versao) throw new Recusa('desatualizado', 'Progresso desatualizado.');
-  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Partida(cat, S, null, comBonus(r, st.bonus)); let igual = true; J.presentes = (st.presentes || []).map(x => ({id: +x.id, valor: +x.valor}));
+  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Anotada(cat, S, null, comBonus(r, st.bonus)); let igual = true; J.presentes = (st.presentes || []).map(x => ({id: +x.id, valor: +x.valor}));
   for (const t of p.trechos) { try { igual = J.repetir(t); } catch (e) { if (/^trecho inválido/.test(e.message)) throw new Recusa('invalido', e.message); throw e; } if (!igual) break; }
   const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT;
-  const g = {p_conta: conta, p_versao: p.versao, p_mudancas: m, p_motivo: 'hunt'}, versao = J.usados?.length ? await bd('gravar_com_envios', {...g, p_envios: J.usados}) : await bd('gravar_progresso', g);
-  return igual ? {versao: +versao, bonus: st.bonus, presentes: J.presentes} : {versao: +versao, divergiu: true};
+  const {local, registro} = J.caderno(foto), g = await bd('gravar_com_registro', {p_conta: conta, p_versao: p.versao, p_mudancas: m, p_motivo: 'hunt', p_envios: J.usados || [], p_registro: registro}), versao = +g.versao;
+  // a página ainda conhece os recém-capturados pelo nome que o motor deu
+  return igual ? {versao, bonus: st.bonus, presentes: J.presentes, codigos: Object.fromEntries(Object.entries(g.codigos).map(([id, c]) => [local[id], +c]))} : {versao, divergiu: true};
 }

@@ -21,7 +21,7 @@ function paraBanco(S, foto) {
 function doBanco(r) {
   const p = r.progresso, S = {v: 1, xp: +p.xp, ouro: +p.ouro, time: [], ativo: 0, lider: null, depot: [], itens: {}, pedras: {}, dex: {}, auto: p.auto, pastas: p.pastas, hunt: p.hunt, ultima: p.ultima, sessao: p.sessao};
   if (p.vip_ate) S.vip = Date.parse(p.vip_ate);
-  for (const l of r.pokemons) { const x = {id: l.id, n: l.n, xp: +l.xp, iv: l.iv, ref: l.ref, q: +l.q, pot: l.pot, shiny: l.shiny, ini: l.ini, vb: l.vb, hp: l.hp == null ? CHEIA : +l.hp, cd: {}, ab: +l.ab, col: l.col}; if (l.aoe) x.aoe = true; if (l.z) x.z = l.z; if (l.zt) x.zt = l.zt; if (l.zf) x.zf = true; if (l.ordem != null) x.ord = +l.ordem;
+  for (const l of r.pokemons) { const x = {id: l.id, n: l.n, xp: +l.xp, iv: l.iv, ref: l.ref, q: +l.q, pot: l.pot, shiny: l.shiny, ini: l.ini, vb: l.vb, hp: l.hp == null ? CHEIA : +l.hp, cd: {}, ab: +l.ab, col: l.col}; if (l.codigo) x.cod = +l.codigo; if (l.aoe) x.aoe = true; if (l.z) x.z = l.z; if (l.zt) x.zt = l.zt; if (l.zf) x.zf = true; if (l.ordem != null) x.ord = +l.ordem;
     if (l.vaga == null) S.depot.push(x); else { if (/^ativo/.test(l.papel)) S.ativo = S.time.length; if (/lider$/.test(l.papel)) S.lider = l.id; S.time.push(x); } }
   for (const k in r.itens) if (k.startsWith('pedra:')) S.pedras[k.slice(6)] = r.itens[k]; else S.itens[k] = r.itens[k];
   for (const k in r.dex) S.dex[k] = r.dex[k].map(Number);
