@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const CFG = window.POKESHOW, alvo = document.getElementById('conta-botao'); if (!CFG || !CFG.supabaseUrl || !window.supabase || !alvo) return;
-const DOC = '2026-12-30.2', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
+const DOC = '2026-12-30.3', CADA = 120000, MAX = 24000, base = location.origin + location.pathname, URLB = CFG.supabaseUrl;
 const sb = window.supabase.createClient(URLB, CFG.supabaseChavePublicavel, {auth: {flowType: 'pkce'}});
 const motor = ['pvp/motor.js', 'hunt/motor-hunt.js', 'conta/partida.js'].map(f => (document.querySelector(`script[src^="${f}"]`)?.src.split('?v=')[1]) || '').join('-');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PROV = {discord: 'Discord', google: 'Google'};
@@ -99,9 +99,9 @@ function direitos() {
 const CORES = ['ouro', 'vermelho', 'laranja', 'verde', 'azul', 'roxo', 'rosa', 'arcoiris'], nickCor = (n, c) => CORES.includes(c) ? `<span class="nk nk-${c}">${esc(n)}</span>` : esc(n);
 function minha() {
   pinta('minha', nickCor(nick, cor) + (ligado?.J?.vip ? ' <i class="vip-selo g">VIP</i>' : ''), `<p id="ct-s">${esc(estado())}</p><p class="ct-n">${esc(ses?.user?.email || '')}</p>
-    <div class="ct-b"><button class="b" data-baixa>Baixar meus dados</button><button class="b" data-rk hidden>Sair do ranking</button><button class="b off" data-sair>Sair</button></div>
+    <div class="ct-b"><button class="b" data-perfil>Ver meu perfil</button><button class="b" data-baixa>Baixar meus dados</button><button class="b" data-rk hidden>Sair do ranking</button><button class="b off" data-sair>Sair</button></div>
     ${EXCLUI}<p class="ct-n">${docs}</p>`);
-  direitos();
+  direitos(); jan.querySelector('[data-perfil]').onclick = () => { jan.close(); window.Social?.meuPerfil?.(); };
   /* a pessoa escolhe se aparece no ranking; sem essa informação no banco, o botão nem aparece */
   const rk = jan.querySelector('[data-rk]'); sb.from('perfis').select('fora_do_ranking').maybeSingle().then(({data, error}) => {
     if (error || !data) return; let fora = !!data.fora_do_ranking; const mostrar = () => { rk.textContent = fora ? 'Aparecer no ranking' : 'Sair do ranking'; rk.hidden = false; }; mostrar();

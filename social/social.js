@@ -20,17 +20,17 @@ let el = null, lista, pe, aberta = false;
   abrir(e) {
     el = e; el.classList.add('so-w'); el.innerHTML = `<div class="so-ab">${Object.entries(ABAS).map(([k, t]) => `<button class="b" data-ab="${k}">${t}</button>`).join('')}</div><div class="so-l" tabindex="0" role="region" aria-label="Lista"></div><footer></footer>`;
     lista = el.querySelector('.so-l'); pe = el.querySelector('footer');
-    el.addEventListener('click', e => { const b = e.target.closest('[data-ab]'); if (b) mudar(b.dataset.ab); else if (e.target.closest('[data-de-novo]')) mudar(aba); });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-ab]'); const p = e.target.closest('[data-pe]'); if (b) mudar(b.dataset.ab); else if (p) window.Social.perfil?.(p.dataset.pe); else if (e.target.closest('[data-de-novo]')) mudar(aba); });
   },
   mostrar() { aberta = true; mudar(aba); }, fechar() { aberta = false; aba = 'treinador'; }});
 addEventListener('DOMContentLoaded', () => { const a = document.querySelector('#nav [data-v=ranking]'); if (a) a.dataset.tour = 'ranking'; });
 const figura = (n, sh) => { const d = window.DEX?.por[n]; return d ? `<span class="so-f">${window.DEX.sprite(d, sh)}</span>` : ''; }, especie = n => window.DEX?.por[n]?.nome || 'Pokémon';
 const SELO = ' <i class="vip-selo" title="Este jogador é VIP">VIP</i>';
-function linha(tag, cls, pos, nick, v, n, sh, vip, cor, voce) {
+function linha(tag, cls, pos, nick, v, n, sh, vip, cor, av, voce) {
   const sv = (voce ? ' (você)' : '') + (vip ? SELO : ''), quem = window.Conta.nickCor?.(nick, cor) ?? esc(nick);
   const valor = aba === 'ouro' ? `<span class="so-v o">${nf(v)}</span>` : `<span class="so-v">Nv ${nf(nivel(v))}</span>`;
-  const q = aba === 'pokemon' ? `${figura(n, sh)}<span><strong class="${sh ? 'y' : ''}">${sh ? '✨ Shiny ' : ''}${esc(especie(n))}</strong><small>de ${quem}${sv}</small></span>` : `<span><strong>${quem}${sv}</strong></span>`;
-  return `<${tag} class="${cls}"><span class="so-n">${pos <= 3 ? `<i style="--m:${MEDALHA[pos - 1]}">${pos}</i>` : nf(pos) + 'º'}</span><span class="so-q">${q}</span>${valor}</${tag}>`;
+  const q = aba === 'pokemon' ? `${figura(n, sh)}<span><strong class="${sh ? 'y' : ''}">${sh ? '✨ Shiny ' : ''}${esc(especie(n))}</strong><small>de ${quem}${sv}</small></span>` : `${window.Social.avatar?.(av, 38) || ''}<span><strong>${quem}${sv}</strong></span>`;
+  return `<${tag} class="${cls}"><span class="so-n">${pos <= 3 ? `<i style="--m:${MEDALHA[pos - 1]}">${pos}</i>` : nf(pos) + 'º'}</span><span class="so-q"><button class="so-pf" data-pe="${esc(nick)}" title="Ver o perfil de ${esc(nick)}">${q}</button></span>${valor}</${tag}>`;
 }
 function pinta() {
   for (const b of el.querySelectorAll('[data-ab]')) { const s = b.dataset.ab === aba; b.classList.toggle('off', !s); b.setAttribute('aria-pressed', s); }
@@ -42,8 +42,8 @@ function pinta() {
     pe.innerHTML = '<p>Conta quem jogou nos últimos 5 minutos. Ninguém vê o nick de quem está em cada hunt.</p>'; return;
   }
   const l = rk[aba], eu = rk.eu[aba], nick = window.Conta.nick || '';
-  lista.innerHTML = l.length ? `<ol style="margin:0;padding:0;list-style:none">${l.map(([p, k, v, n, s, vip, cor]) => linha('li', k === nick ? 'eu' : '', p, k, v, n, s, vip, cor)).join('')}</ol>` : '<p class="so-m">O ranking ainda está vazio. Os jogadores aparecem aqui em poucos minutos.</p>';
-  pe.innerHTML = (eu ? linha('div', 'so-eu', eu[0], nick, eu[1], eu[2], eu[3], eu[4], eu[5], true) : '<p>Você ainda não está no ranking. Quem escolheu aparecer entra em até 5 minutos de jogo.</p>') + `<p>${aba === 'pokemon' ? 'Vale o pokémon de maior nível de cada jogador. ' : ''}Mostra os 100 primeiros. Atualizado às ${new Date(rk.em).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.</p>`;
+  lista.innerHTML = l.length ? `<ol style="margin:0;padding:0;list-style:none">${l.map(([p, k, v, n, s, vip, cor, av]) => linha('li', k === nick ? 'eu' : '', p, k, v, n, s, vip, cor, av)).join('')}</ol>` : '<p class="so-m">O ranking ainda está vazio. Os jogadores aparecem aqui em poucos minutos.</p>';
+  pe.innerHTML = (eu ? linha('div', 'so-eu', eu[0], nick, eu[1], eu[2], eu[3], eu[4], eu[5], window.HuntCenario?.visual, true) : '<p>Você ainda não está no ranking. Quem escolheu aparecer entra em até 5 minutos de jogo.</p>') + `<p>${aba === 'pokemon' ? 'Vale o pokémon de maior nível de cada jogador. ' : ''}Mostra os 100 primeiros. Atualizado às ${new Date(rk.em).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.</p>`;
 }
 async function mudar(a) {
   aba = a; erro = ''; pinta(); lista.scrollTop = 0; const quem = vez;
@@ -125,37 +125,42 @@ setInterval(pergunta, 5000); addEventListener('visibilitychange', pergunta);
 const troca = () => { if (dentro()) pergunta(); else { vez++; limpa(); jan?.close(); } };
 
 /* ---------- Ficha e perfil, só para ver ---------- */
-let jan = null, pilha = [], pedido = 0;
+let jan = null, pilha = [], pedido = 0, ultimo = null, ultimoEm = 0, rolou = 0;   // ultimo: o perfil aberto por último, para o Voltar não buscar de novo
+/* o que social/perfil.js usa desta janela */
+const A = {nivel, nomeDe, dono, um: (p, k, cod) => um(p, k, cod), abre: (t, r) => abre(t, r), velho() { ultimoEm = 0; }, refaz() { ultimoEm = 0; busca(); }, voltar() { ultimoEm = 0; pilha.pop(); busca(); }, janela(t, c) { pintaJ(t, c); return jan.querySelector('.al-j'); }};
 function abre(tipo, chave) {
   if (!dentro() || !window.DEX?.dados.length) return;
   if (!jan) {
     jan = document.createElement('dialog'); jan.className = 'al-d win'; jan.setAttribute('aria-labelledby', 'al-t'); document.body.append(jan);
-    jan.addEventListener('close', () => { pilha = []; pedido++; }); jan.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target === jan) return jan.close(); const b = ev.target.closest('button'), D = b?.dataset; if (!D) return; if ('x' in D) jan.close(); else if ('vo' in D) { pilha.pop(); busca(); } else if ('dn' in D) busca(); else if (D.fi) abre('ficha', +D.fi); else if (D.pe) abre('perfil', D.pe); });
+    jan.addEventListener('close', () => { if (jan.open) return; pilha = []; pedido++; ultimo = null; }); jan.addEventListener('change', ev => { if (ev.target.matches('[data-pf-col]')) window.Perfil.muda(ev.target, A); }); jan.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target === jan) return jan.close(); const b = ev.target.closest('button'), D = b?.dataset; if (!D) return; if (D.pf && ultimo) window.Perfil?.clique(b, ultimo, A); else if (D.lo && ultimo) abre('local', {...window.Perfil.achar(ultimo, D.lo), nick: ultimo.nick, cor: ultimo.cor, vip: ultimo.vip}); else if ('x' in D) jan.close(); else if ('vo' in D) { pilha.pop(); busca(); } else if ('dn' in D) busca(); else if (D.fi) abre('ficha', +D.fi); else if (D.pe) abre('perfil', D.pe); });
   }
-  pilha.push([tipo, chave]); busca(); if (!jan.open) jan.showModal();
+  if (!jan.open) { pilha = []; ultimo = null; }   // fechou e abriu em seguida: o aviso de fechamento pode chegar atrasado
+  if (pilha.at(-1)?.[0] === 'perfil') rolou = jan.querySelector('.al-j')?.scrollTop || 0; pilha.push([tipo, chave]); busca(); if (!jan.open) jan.showModal();
 }
 function pintaJ(titulo, corpo) { jan.innerHTML = `<header>${pilha.length > 1 ? '<button class="b off" data-vo>Voltar</button>' : ''}<h2 id="al-t">${titulo}</h2><button class="b off sq" data-x aria-label="Fechar">✕</button></header><div class="al-j" tabindex="0" role="region" aria-labelledby="al-t">${corpo}</div>`; }
 async function busca() {
-  const [tipo, chave] = pilha.at(-1), eu = ++pedido, fi = tipo === 'ficha', nada = t => `<p class="al-n">${t}</p>`; pintaJ(fi ? 'Ficha do shiny' : esc(chave), nada('Carregando…'));
+  const [tipo, chave] = pilha.at(-1), eu = ++pedido, fi = tipo === 'ficha', nada = t => `<p class="al-n">${t}</p>`;
+  if (tipo === 'local') return pintaFicha(chave); if (window.Perfil?.telas[tipo]) return window.Perfil.telas[tipo](chave, A);
+  if (!fi && ultimo && Date.now() - ultimoEm < 60000 && ultimo.nick.toLowerCase() === chave.toLowerCase()) { pintaPerfil(ultimo); jan.querySelector('.al-j').scrollTop = rolou; return; }
+  pintaJ(fi ? 'Ficha do shiny' : esc(chave), nada('Carregando…'));
   try {
     const r = await window.Conta.rpc(fi ? 'ficha_do_shiny' : 'perfil_publico', fi ? {p_codigo: chave} : {p_nick: chave}); if (eu !== pedido) return;
-    if (!r || fi && !por(r.n)) pintaJ(fi ? 'Ficha do shiny' : esc(chave), nada(fi ? 'Esta ficha não está mais disponível.' : 'Este perfil não está disponível. O jogador pode ter escolhido não aparecer.')); else if (fi) pintaFicha(r); else pintaPerfil(r);
+    if (!r || fi && !por(r.n)) pintaJ(fi ? 'Ficha do shiny' : esc(chave), nada(fi ? 'Esta ficha não está mais disponível.' : 'Este perfil não está disponível. O jogador pode ter escolhido não aparecer.')); else if (fi) pintaFicha({...r, shiny: true}); else { ultimo = r; ultimoEm = Date.now(); pintaPerfil(r); }
   } catch (e) { if (eu === pedido) pintaJ(fi ? 'Ficha do shiny' : esc(chave), nada('Não consegui carregar agora. Confira a internet e tente de novo.') + '<p class="al-n"><button class="b" data-dn>Tentar de novo</button></p>'); }
 }
 function pintaFicha(f) {
-  const e = por(f.n), p = {...f, shiny: true}, nv = nivel(f.xp), M = window.PvPMotor, st = M.stats(e, p, nv), alto = Math.max(...st), n = M.nota(e, p), k = n == null ? '#f5b52a' : M.COR_NOTA[M.faixa(n)], onde = f.hunt && por(f.hunt) ? `, na hunt de ${esc(por(f.hunt).nome)}` : '';
+  const e = por(f.n), p = f, sh = !!f.shiny, nv = nivel(f.xp), M = window.PvPMotor, st = M.stats(e, p, nv), alto = Math.max(...st), n = M.nota(e, p), k = n == null ? '#f5b52a' : M.COR_NOTA[M.faixa(n)], onde = f.hunt && por(f.hunt) ? `, na hunt de ${esc(por(f.hunt).nome)}` : '';
   const l = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
-  pintaJ(esc(nomeDe(f.n, true)), `<div class="al-t hu-cd hu-ys" style="${window.DEX.cor(e)}"><span class="al-g">${FIGURA(e, true)}</span><div><h3>${esc(nomeDe(f.n, true))}</h3><p class="al-e">${e.tipos.map(window.DEX.etiqueta).join('')}</p><p>Nível <b>${nf(nv)}</b></p>${selos(p)}<p style="color:${k}"><b>${n == null ? 'GLITCH' : 'Nota ' + nf(n, 3)}</b> ${n == null ? 'INESTIMÁVEL' : esc(M.FAIXAS[M.faixa(n)])}</p></div>${BRILHO}</div>
-    <div class="al-2"><section><h3>Jogador</h3><p class="al-o"><span>${dono(f)}</span>${f.nick ? `<button class="b" data-pe="${esc(f.nick)}">Ver perfil</button>` : ''}</p>${f.saiu ? '<p class="al-s">Este pokémon não está mais com o jogador.</p>' : ''}<h3>Identidade</h3><dl>${l('Código', '#' + nf(f.c))}${l(f.origem === 'captura' ? 'Capturado' : 'Chegou', esc(f.dia) + onde)}${f.nasceu !== f.n && por(f.nasceu) ? l('Era', esc(nomeDe(f.nasceu, true))) : ''}${l('IV', `${soma(f.iv)} de 192`)}${l('Qualidade', `${nf(f.q, 3)} (${M.rotuloQ(f.q)})`)}${l('Potência', 'P' + f.pot)}${l('Refino', soma(f.ref) ? '+' + nf(soma(f.ref)) : 'nenhum')}</dl></section>
+  pintaJ(esc(nomeDe(f.n, sh)), `<div class="al-t hu-cd ${sh ? 'hu-ys' : ''}" style="${window.DEX.cor(e)}"><span class="al-g">${FIGURA(e, sh)}</span><div><h3>${esc(nomeDe(f.n, sh))}</h3><p class="al-e">${e.tipos.map(window.DEX.etiqueta).join('')}</p><p>Nível <b>${nf(nv)}</b></p>${selos(p)}<p style="color:${k}"><b>${n == null ? 'GLITCH' : 'Nota ' + nf(n, 3)}</b> ${n == null ? 'INESTIMÁVEL' : esc(M.FAIXAS[M.faixa(n)])}</p></div>${sh ? BRILHO : ''}</div>
+    <div class="al-2"><section><h3>Jogador</h3><p class="al-o"><span>${dono(f)}</span>${f.nick ? `<button class="b" data-pe="${esc(f.nick)}">Ver perfil</button>` : ''}</p>${f.saiu ? '<p class="al-s">Este pokémon não está mais com o jogador.</p>' : ''}<h3>Identidade</h3><dl>${f.c ? l('Código', '#' + nf(f.c)) : ''}${f.dia ? l(f.origem === 'captura' ? 'Capturado' : 'Chegou', esc(f.dia) + onde) : ''}${f.nasceu && f.nasceu !== f.n && por(f.nasceu) ? l('Era', esc(nomeDe(f.nasceu, true))) : ''}${l('IV', `${soma(f.iv)} de 192`)}${l('Qualidade', `${nf(f.q, 3)} (${M.rotuloQ(f.q)})`)}${l('Potência', 'P' + f.pot)}${l('Refino', soma(f.ref) ? '+' + nf(soma(f.ref)) : 'nenhum')}</dl></section>
     <section><h3>Atributos no nível ${nf(nv)}</h3><div class="al-a" style="--k:${k}">${st.map((v, i) => `<span>${ATR[i]}</span><i><u style="width:${(v / alto * 100).toFixed(1)}%"></u></i><b>${nf(v)}</b><small>IV ${f.iv[i]}${f.ref?.[i] ? ` +${f.ref[i]}` : ''}</small>`).join('')}</div></section></div>`);
 }
-function pintaPerfil(r) {
-  const um = p => { const e = por(p.n); if (!e) return ''; const sh = p.shiny, t = p.c ? 'button' : 'div'; return `<${t} class="al-k hu-cd ${sh ? 'hu-ys' : ''}" ${p.c ? `data-fi="${+p.c}" title="Ver a ficha"` : ''} style="--k:${window.DEX.tipos[e.tipos[0]][1]}">${FIGURA(e, sh)}<strong>${esc(nomeDe(p.n, sh))}</strong><small>Nv ${nf(nivel(p.xp))}${soma(p.ref) ? ` · refino +${nf(soma(p.ref))}` : ''}</small>${selos(p)}${sh ? BRILHO : ''}</${t}>`; };
-  const sh = r.shinys || [], eq = r.equipe || [];
-  pintaJ(`${nickCor(r)}${r.vip ? VIP : ''}`, `<div class="al-q"><p><b>${nf(nivel(r.xp))}</b>Nível de treinador</p><p><b>${r.pos ? nf(r.pos) + 'º' : '–'}</b>${r.pos ? 'no ranking de treinadores' : 'Ainda sem posição'}</p><p><b>${nf(r.total)}</b>${r.total === 1 ? 'shiny' : 'shinys'}</p></div>
-    <h3>Equipe da hunt</h3>${eq.length ? `<div class="al-ks">${eq.map(um).join('')}</div>` : '<p class="al-n">A equipe está vazia.</p>'}
-    <h3>Shinys</h3>${sh.length ? `<div class="al-ks">${sh.map(p => um({...p, shiny: true})).join('')}</div>${r.total > sh.length ? `<p class="al-n">Mostrando os ${sh.length} mais novos de ${nf(r.total)}.</p>` : ''}` : '<p class="al-n">Ainda não tem nenhum shiny.</p>'}`);
+/* cartão de pokémon. Com k, clicar abre a ficha (a do shiny vem do banco, com código e data; a dos outros usa o que já está no perfil); com cod, é uma escolha da vitrine */
+function um(p, k, cod) {
+  const e = por(p.n); if (!e) return ''; const sh = p.shiny, d = cod ? `data-vc="${+cod}"` : sh && p.c ? `data-fi="${+p.c}" title="Ver a ficha"` : `data-lo="${k}" title="Ver a ficha"`;
+  return `<button class="al-k hu-cd ${sh ? 'hu-ys' : ''}" ${d} style="--k:${window.DEX.tipos[e.tipos[0]][1]}">${FIGURA(e, sh)}<strong>${esc(nomeDe(p.n, sh))}</strong><small>Nv ${nf(nivel(p.xp))}${soma(p.ref) ? ` · refino +${nf(soma(p.ref))}` : ''}</small>${selos(p)}${sh ? BRILHO : ''}</button>`;
 }
+function pintaPerfil(r) { pintaJ(r.mais?.eu ? 'Meu perfil' : 'Perfil do treinador', window.Perfil.corpo(r, A)); }
 addEventListener('conta', troca); troca();
 if (window.Social) { window.Social.perfil = nick => abre('perfil', nick); window.Social.fichaShiny = c => abre('ficha', +c); }
 })();

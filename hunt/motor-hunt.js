@@ -40,9 +40,10 @@ const ITENS = {
   small:{nome:'Small Potion',cura:60,preco:50,tipo:'pocao'}, greatp:{nome:'Great Potion',cura:150,preco:150,tipo:'pocao'}, ultrap:{nome:'Ultra Potion',cura:400,preco:400,tipo:'pocao'}, hyper:{nome:'Hyper Potion',cura:1000,preco:800,tipo:'pocao'}, ultimate:{nome:'Ultimate Potion',cura:3000,preco:1500,tipo:'pocao'}, golden:{nome:'Golden Potion',pct:.5,preco:2500,tipo:'pocao'},
   revive:{nome:'Revive',pct:.1,preco:600,tipo:'revive'}, maxrevive:{nome:'Max Revive',pct:1,preco:5000,tipo:'revive'}
 };
-/* Golpes em área. AoE (Wiki, TM AoE): todo golpe pega os selvagens no quadrado de 9 x 9 em volta do pokémon (na Wiki é 11 x 11; o dono do projeto pediu uns 15% a menos em 29/12/2026, e para os abates não caírem os selvagens vêm de um pouco mais longe e mais depressa); vem de um disco, permanente. Decisão do dono do projeto (29/12/2026), porque aqui ainda não existem os chefes que soltam as peças: 50 milhões de ouro no Market, ou 10 fragmentos, que caem 1 por vez na Outland com 3 vezes a chance dos fragmentos de lá na Wiki: 0,0012% por derrota.
+/* Golpes em área. AoE (Wiki, TM AoE): todo golpe pega os selvagens no círculo de 9 casas de largura em volta do pokémon, igual ao desenho do golpe (na Wiki é 11 x 11; o dono do projeto pediu uns 15% a menos em 29/12/2026); vem de um disco, permanente. Decisão do dono do projeto (29/12/2026), porque aqui ainda não existem os chefes que soltam as peças: 50 milhões de ouro no Market, ou 10 fragmentos, que caem 1 por vez na Outland com 3 vezes a chance dos fragmentos de lá na Wiki: 0,0012% por derrota.
    AoE2 (Ao2 na Wiki): só o inicial, depois que ELE derruba ABATES selvagens; pega mais 1, colado no alvo, menos na Outland. Na Wiki são 150 mil; aqui, 100 mil (pedido do dono do projeto, 29/12/2026). Quem tem o disco usa só o disco. */
-const AOE = {raio: 4, atrai: 13, atrai2: 8, abates: 1e5, chance: .000012, pecas: 10};
+/* Só corre até o pokémon quem o golpe acertou: ninguém é puxado de fora do alcance (pedido do dono do projeto, 30/12/2026; antes a atração ia até 13 casas). Para os abates por hora não caírem, com AoE ou AoE2 em campo a onda nasce com quase a mesma quantidade de selvagens, junta em menos bandos e maiores: bando = quantas vezes maior, folga = casas em volta do centro. Medido com golpes-em-area/mede.js */
+const AOE = {raio: 4, bando: {aoe: 4, aoe2: 3}, folga: 3, abates: 1e5, chance: .000012, pecas: 10};
 ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nome: 'Fragmento de Disco AoE', tipo: 'peca'};   // sem preço: não se compra
 /* Megaevolução (Wiki, "Mega Evolução"). Pedido do dono do projeto (29/12/2026): os fragmentos caem na Outland, com a mesma chance do fragmento do AoE, e 5 viram a Mega Stone que a pessoa escolher (na Wiki caem dos chefes, que ainda não existem aqui, e são 10).
    O resto é da Wiki: pokémon shiny só com a Shiny Mega Stone, feita do fragmento dela, que só cai de chefe (decisão do dono do projeto; ainda não há chefes: quando houver, ele soma em S.itens.megafragsh); a pedra é gasta; nível, IV, qualidade, potência e refino ficam; a vida não enche; quem megaevolui vai para a Coleção; voltar à espécie base custa 1 bilhão de ouro e a pedra não volta.
@@ -64,6 +65,7 @@ const penalidade = (time, nv) => 3 ** Math.max(0, 5 - time.reduce((a, p) => a + 
 /* VIP: comprado com ouro do jogo (pedido do dono do projeto, 29/12/2026). dias: preço. XP do treinador e dos pokémons x1,5, multiplicando com o bônus do servidor, como na Wiki.
    S.vip é o instante, em ms, em que ele acaba, no relógio da Partida (Jogo.relogio), que vem do servidor: página e servidor chegam ao mesmo resultado. Comprar com o VIP valendo soma os dias. */
 const VIP = {xp: 1.5, pacotes: {30: 1e6, 60: 1.8e6, 90: 2.5e6}, teto: 3650}, DIA = 864e5;
+const noAlcance = (u, w) => Math.hypot(w.x - u.x, w.y - u.y) <= AOE.raio + .5;   // o mesmo círculo que a tela desenha (RAIO em pvp/efeitos.js)
 const areaDe = p => p.aoe ? 'aoe' : p.ini && p.ab >= AOE.abates ? 'aoe2' : '';
 /* Z-move (Wiki): golpe extra de poder 2.800 e recarga de 60 s, que acerta o alvo e quem estiver colado nele (3 x 3), também na Outland, mesmo em quem tem o AoE. No PvP são 1.800 e só no alvo (pvp/motor.js). Vem de um disco, é para sempre e de um dos tipos do pokémon na hora de aplicar.
    O inicial ganha o dele de graça, do tipo principal da espécie, depois que ELE derruba ABATES selvagens: 80 mil (pedido do dono do projeto, 29/12/2026; na Wiki são 300 mil) e com metade do poder, como na Wiki (confirmado por ele). Com um disco por cima, fica inteiro.
@@ -301,9 +303,9 @@ class Jogo {
     if (!this.vip) return this.pararSerie('O seu VIP acabou.'); if (!(S.itens.token > 0)) return this.pararSerie('Os seus Boss Tokens acabaram.'); this.curar(); const e = this.entrarBoss(s.n); if (e) this.pararSerie(e);
   }
   onda() {
-    const usado = new Set([this.eu.y * LARG + this.eu.x]), r = this.rnd; this.w = []; const centros = [];
-    for (let b = 0; b < BANDOS_AQUI; b++) { let c, t = 0; do c = [4 + Math.floor(r() * (LARG - 8)), 4 + Math.floor(r() * (ALT - 8))]; while (t++ < 60 && (!this.ter.pode(c[0], c[1]) || Math.abs(c[0] - this.eu.x) + Math.abs(c[1] - this.eu.y) < 7 || centros.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 10))); centros.push(c);
-      for (let i = 0; i < SUPOSTO.POR_BANDO; i++) { let x, y, k = 0; do { x = c[0] + Math.floor(r() * 5) - 2; y = c[1] + Math.floor(r() * 5) - 2; } while (k++ < 60 && (!this.ter.pode(x, y) || usado.has(y * LARG + x))); if (k > 60) continue; usado.add(y * LARG + x);
+    const usado = new Set([this.eu.y * LARG + this.eu.x]), r = this.rnd; this.w = []; const centros = [], G = AOE.bando[this.areaAqui(this.p)] || 1, F = G > 1 ? AOE.folga : 2;
+    for (let b = 0; b < Math.round(BANDOS_AQUI / G); b++) { let c, t = 0; do c = [4 + Math.floor(r() * (LARG - 8)), 4 + Math.floor(r() * (ALT - 8))]; while (t++ < 60 && (!this.ter.pode(c[0], c[1]) || Math.abs(c[0] - this.eu.x) + Math.abs(c[1] - this.eu.y) < 7 || centros.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 10))); centros.push(c);
+      for (let i = 0; i < SUPOSTO.POR_BANDO * G; i++) { let x, y, k = 0; do { x = c[0] + Math.floor(r() * (2 * F + 1)) - F; y = c[1] + Math.floor(r() * (2 * F + 1)) - F; } while (k++ < 60 && (!this.ter.pode(x, y) || usado.has(y * LARG + x))); if (k > 60) continue; usado.add(y * LARG + x);
         const iv = Array.from({length: 6}, () => 1 + Math.floor(r() * 32)), s = M.stats(this.h.e, {iv, ref: null, q: SUPOSTO.Q_SELVAGEM, pot: 1}, this.h.nv), max = M.hpCombate(s[0]) * (this.novato ? SUPOSTO.NOVATO.vida : 5);
         this.w.push({id: uid(r), s, max, iv: iv[5], des: 1 - M.desconto(this.h.e, iv[5]) / 100, x, y, cx: c[0], cy: c[1], hp: max, anda: 0, pausa: 0, basico: 0, cd: {}, passeio: 300 + r() * 2500}); } }
     this.emit({k: 'onda', w: this.w});
@@ -330,15 +332,14 @@ class Jogo {
   // quem mais o golpe pega, além do alvo
   atingidos(p, alvo, g) {
     const a = areaDe(p), eu = this.eu, longe = (u, w) => Math.max(Math.abs(w.x - u.x), Math.abs(w.y - u.y)); if (g?.z) return this.w.filter(w => w !== alvo && longe(alvo, w) <= 1); if (!a) return [];
-    if (a === 'aoe') return this.w.filter(w => w !== alvo && longe(eu, w) <= AOE.raio);
+    if (a === 'aoe') return this.w.filter(w => w !== alvo && noAlcance(eu, w));
     if (this.h.regiao === 'Outland') return []; let m = null; const d = w => Math.hypot(w.x - alvo.x, w.y - alvo.y) * 100 + Math.hypot(w.x - eu.x, w.y - eu.y);
     for (const w of this.w) if (w !== alvo && longe(alvo, w) <= 1 && (!m || d(w) < d(m) - 1e-9)) m = w; return m ? [m] : [];
   }
-  /* o golpe em área também atrai quem está um pouco além do alcance dele: chegam correndo, e os próximos golpes pegam mais gente. Só puxar quem foi atingido rendia de 2% a 3% menos, porque o pokémon parava na beirada do bando; o pedido do dono do projeto é caçar mais (29/12/2026) */
-  chamar(p, alvo, mais) {
-    const a = areaDe(p), eu = this.eu; if (!a || a === 'aoe2' && this.h.regiao === 'Outland') return; const R = a === 'aoe' ? AOE.atrai : AOE.atrai2;
-    for (const w of this.w) if (!w.vem && (w === alvo || mais.some(o => o.em === w) || Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= R)) { w.vem = true; w.passeio = 0; }
-  }
+  // o golpe em área que vale para este pokémon na hunt de agora: o AoE2 não funciona na Outland
+  areaAqui(p) { const a = areaDe(p); return a === 'aoe2' && this.h.regiao === 'Outland' ? '' : a; }
+  // quem o golpe em área acertou vem correndo; quem está fora do alcance dele fica onde está
+  chamar(p, alvo, mais) { if (this.areaAqui(p)) for (const w of [alvo, ...mais.map(o => o.em)]) if (!w.vem) { w.vem = true; w.passeio = 0; } }
   passo(u, x, y, dur) { u.ox = u.x; u.oy = u.y; u.dur = dur; u.x = x; u.y = y; u.anda = dur + (u.anda > -DT && u.anda < 0 ? u.anda : 0); }   // quem anda sem parar leva a sobra do tique para o passo seguinte: sem isso, 270 ms virariam 300
   tick() {
     const S = this.S, r = this.rnd; this.t += DT; this.semDano += DT; this.desdeEntrada += DT; this.esperaBola -= DT; this.esperaPocao -= DT; this.esperaTroca -= DT; if (this.esperaBici > 0) this.esperaBici -= DT; if (this.esperaOrdem > 0) this.esperaOrdem -= DT;
@@ -358,11 +359,11 @@ class Jogo {
     // o alvo é o selvagem mais próximo; só há troca de golpes encostado
     const dist = w => { const a = Math.abs(w.x - eu.x), b = Math.abs(w.y - eu.y); return Math.max(a, b) + .5 * Math.min(a, b); }, perto = w => Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= (w.boss ? 2 : 1);   // o boss é gigante: a luta começa a duas casas
     let alvo = null; for (const w of this.w) if (!alvo || dist(w) < dist(alvo) - 1e-9) alvo = w; if (this.alvo && this.alvo.hp > 0 && this.w.includes(this.alvo) && perto(this.alvo)) alvo = this.alvo; this.alvo = alvo;
-    // quem levou golpe em área, ou foi atraído por ele (w.vem), corre até encostar no pokémon. Continua apanhando junto, mas só o alvo revida (pedido do dono do projeto, 29/12/2026)
+    // quem levou golpe em área (w.vem) corre até encostar no pokémon. Continua apanhando junto, mas só o alvo revida (pedido do dono do projeto, 29/12/2026)
     const chega = w => { if (perto(w) || (w.passeio -= DT) > 0) return; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (!m) { m = this.caminho(w, eu); if (m && !this.livre(m[0], m[1], w)) m = null; } if (m) { w.passeio = 0; this.passo(w, m[0], m[1], CORRE); } else w.passeio = 500; };
     for (const w of this.w) { w.anda -= DT; w.pausa -= DT; w.basico -= DT; for (const k in w.cd) if ((w.cd[k] -= DT) <= 0) delete w.cd[k];
       if (w.vem && (w !== alvo || !perto(w))) { if (w.anda <= 0) chega(w); continue; }
-      if (w !== alvo && w.anda <= 0 && alvo && w.cx === alvo.cx && w.cy === alvo.cy && dist(w) < 7) {   // o bando do alvo chega junto, mas só o alvo troca golpes (visto no vídeo)
+      if (w !== alvo && w.anda <= 0 && alvo && w.cx === alvo.cx && w.cy === alvo.cy && dist(w) < 7) { if (areaDe(p) === 'aoe' && !noAlcance(eu, w)) continue;   // o bando do alvo chega junto (com o AoE, só quem está no alcance do golpe), mas só o alvo troca golpes (visto no vídeo)
         if (!perto(w) && (w.passeio -= DT) <= 0) { w.passeio = 0; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (m) this.passo(w, m[0], m[1], 700); } continue; }
       if (w !== alvo && (w.passeio -= DT) <= 0) { w.passeio = 2500 + r() * 5000; const x = w.x + Math.floor(r() * 3) - 1, y = w.y + Math.floor(r() * 3) - 1; if (Math.abs(x - w.cx) <= 3 && Math.abs(y - w.cy) <= 3 && this.livre(x, y, w)) this.passo(w, x, y, 800); } }
     // o treinador segue um passo atrás

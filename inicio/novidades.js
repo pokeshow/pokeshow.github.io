@@ -5,6 +5,33 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.raros', data: '2026-12-30', itens: [
+    {icone: 'trofeu', titulo: 'Todos os shinies do servidor, na Pokedex', texto: 'Abra a Pokedex e clique na aba Shinies. Ela mostra os shinies que os jogadores capturaram, com o dia, a hora, a hunt e quem capturou. Clique no nick para abrir o perfil, ou em Ver ficha para conhecer o pokémon.', raca: 'FIRE', pokemon: 6},
+    {icone: 'nota', titulo: 'E todos os P5 também', texto: 'P5 é a potência máxima, e sai em média em 1 a cada 20.000 capturas. A aba Potência P5 mostra quem já conseguiu o seu.', raca: 'DRAGON', pokemon: 149},
+    {icone: 'cofre', titulo: 'Você escolhe se o seu nick aparece', texto: 'Quem saiu do ranking aparece nessas listas só como “Um jogador”, sem a hora e sem a hunt. As capturas de antes de 30/12/2026 entram sem data, porque ela só passou a ser anotada nesse dia.', raca: 'STEEL', pokemon: 376}
+  ]},
+  {id: '2026-12-30.perfil', data: '2026-12-30', itens: [
+    {icone: 'nick', titulo: 'Agora você tem um perfil', texto: 'Clique no seu avatar, no topo da tela. O perfil mostra o seu nível, o seu primeiro pokémon, a equipe da hunt, a Pokedex, as capturas, os derrotados, os shinys, os P5 e o ouro. Os outros jogadores podem ver o seu, e você pode ver o deles.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'novo', titulo: 'Crie o seu avatar', texto: 'São 20 trajes, com cor da pele, do cabelo e da roupa à sua escolha, tudo de graça. O avatar aparece no perfil e no ranking, e também é ele quem anda na sua hunt. Mude quando quiser.', raca: 'FAIRY', pokemon: 35},
+    {icone: 'trofeu', titulo: 'Vitrine e frase', texto: 'Escolha até 6 pokémons para exibir no seu perfil e escreva uma frase para quem passar por lá. Se quiser guardar segredo, dá para esconder os seus shinys e P5.', raca: 'FIRE', pokemon: 6},
+    {icone: 'lupa', titulo: 'Clique em um nick para abrir o perfil', texto: 'No Ranking e na ficha de um shiny, o nick do jogador leva ao perfil dele. Clique em qualquer pokémon do perfil para ver a ficha. Quem escolheu não aparecer no ranking continua sem perfil para os outros.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
+  {id: '2026-12-30.chat1', data: '2026-12-30', itens: [
+    {icone: 'gente', titulo: 'O chat global chegou', texto: 'Converse com todos os jogadores sem sair da caçada. O chat fica embaixo das automações, à direita do mapa, e um clique no título abre ou recolhe. Para escrever, chegue ao nível 10 de treinador. Dá para mandar uma mensagem a cada 30 segundos.', raca: 'PSYCHIC', pokemon: 196},
+    {icone: 'nick', titulo: 'Clique no nick de alguém', texto: 'Você pode ver o perfil, responder, denunciar ou bloquear. Escreva @ e o nick para chamar uma pessoa: a mensagem aparece destacada para ela.', raca: 'FAIRY', pokemon: 700},
+    {icone: 'cofre', titulo: 'Um lugar tranquilo para conversar', texto: 'Links e ofensas pesadas não passam, e a equipe analisa as denúncias. A conversa recomeça do zero a cada 6 horas (à meia-noite, às 6h, ao meio-dia e às 18h, no horário de Brasília), e você pode apagar as suas quando quiser. Não escreva dados pessoais nem senhas no chat.', raca: 'STEEL', pokemon: 376}
+  ]},
+  {id: '2026-12-30.amigos', data: '2026-12-30', itens: [
+    {icone: 'novo', titulo: 'Lista de amigos', texto: 'Abra Amigos no menu, procure um jogador pelo nick e envie um pedido, com um recado se quiser. Quando ele aceitar, vocês veem quando o outro está online e há quanto tempo jogou. Cabem 300 amigos, e a lista abre no nível 10 de treinador.', raca: 'FAIRY', pokemon: 36},
+    {icone: 'nota', titulo: 'Converse com os seus amigos', texto: 'Clique em um amigo para trocar mensagens enquanto a hunt continua. As conversas ficam guardadas por 7 dias, e os dois tracinhos azuis mostram que a mensagem foi lida.', raca: 'ELECTRIC', pokemon: 25},
+    {icone: 'cofre', titulo: 'Você escolhe quem fala com você', texto: 'Só quem você aceitou vê se você está online e pode escrever para você. Dá para recusar pedidos, remover amigos, bloquear jogadores e denunciar uma mensagem. Ninguém é avisado quando você bloqueia ou remove.', raca: 'STEEL', pokemon: 376}
+  ]},
+  {id: '2026-12-30.textos3', data: '2026-12-30', itens: [
+    {icone: 'cofre', titulo: 'Privacidade atualizada, um aceite só', texto: 'Os textos agora explicam o perfil, os amigos, o chat e as listas de shinies e P5 da Pokedex, com o que cada um guarda e por quanto tempo. Também há regras simples de respeito nas conversas. Você aceita uma vez só. O seu e-mail e a sua senha nunca aparecem para outros jogadores.', raca: 'STEEL', pokemon: 376}
+  ]},
+  {id: '2026-12-30.aoe5', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'O golpe em área só puxa quem ele acerta', texto: 'Com o AoE ou o AoE2, só os selvagens atingidos pelo golpe correm até o seu pokémon. O alcance do AoE agora é o círculo que você vê na tela, e quem está fora dele não é mais puxado. Em troca, os selvagens aparecem em grupos maiores para quem usa golpe em área, e assim cada golpe continua pegando vários de uma vez.', raca: 'FIGHTING', pokemon: 66}
+  ]},
   {id: '2026-12-30.boss4', data: '2026-12-30', itens: [
     {icone: 'trofeu', titulo: 'Os bosses chegaram', texto: 'São 27 lendários, três em cada região, de Kanto a Paldea. Abra o botão Bosses, no topo da hunt, e desafie um deles em uma arena só sua. Kanto abre no nível 300 do treinador.', raca: 'WATER', pokemon: 382},
     {icone: 'novo', titulo: 'Boss Token: a sua entrada', texto: 'Cada luta gasta 1 Boss Token. Ele cai em qualquer hunt: em média, 1 a cada 10.000 selvagens derrotados. Na Outland a chance dobra, 1 a cada 5.000. Se o boss vencer, o token não volta, mas ninguém perde XP.', raca: 'GROUND', pokemon: 383},

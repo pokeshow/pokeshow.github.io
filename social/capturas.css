@@ -1,0 +1,14 @@
+/* Abas Shinies e P5 na janela da Pokedex */
+.cr-ab{display:flex;gap:2px;padding:0 12px;border-bottom:2px solid #0004;flex:none}.cr-ab button{flex:0 1 170px;border:0;background:none;min-height:44px;font-weight:600;font-size:15px;color:#dcc0c5;position:relative;padding:0 10px;white-space:nowrap}.cr-ab button:hover,.cr-ab button[aria-pressed=true]{color:#fff}.cr-ab button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 8px -2px;height:4px;border-radius:4px 4px 0 0;background:var(--gold)}
+.cr-on>.jc,.cr-on>.jb :is(#q,.seg){display:none}
+.cr-p{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 18px 18px;container-type:inline-size;scrollbar-width:thin;scrollbar-color:#8d5a45 #0000}
+.cr-c{color:var(--dim);margin-bottom:12px}.cr-c b{color:var(--ink);font-size:21px;font-weight:700}
+.cr-p ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cr-p li{display:grid;grid-template-columns:72px minmax(0,1.3fr) minmax(0,1.1fr) 104px 104px;gap:8px 14px;align-items:center;padding:6px 12px 6px 6px;border-radius:10px;background:var(--well)}.cr-p5 li{grid-template-columns:72px minmax(0,1.3fr) minmax(0,1.1fr) 104px}
+.cr-f{display:grid;place-items:center;height:64px;border-radius:8px;overflow:hidden;background:radial-gradient(ellipse 24px 5px at 50% 57px,#0008 0 40%,#0000),var(--env) 50% 100%/cover}
+.cr-q strong{display:block;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.cr-q .y{color:#ffe27a}.cr-q .hu-sl{justify-content:flex-start;margin:5px 0 0}
+.cr-d{display:grid;line-height:1.35}.cr-d>span{font-weight:600;overflow-wrap:anywhere}.cr-p small{display:block;font-size:13px;color:var(--dim)}
+.cr-n{border:0;background:none;padding:3px 0;font-weight:600;text-align:start;text-decoration:underline;text-decoration-color:#ffffff59;text-underline-offset:3px}.cr-n:hover{text-decoration-color:currentColor}
+.cr-t{text-align:end;font-variant-numeric:tabular-nums;line-height:1.35}.cr-t b{font-weight:600}.cr-v{min-height:38px;padding:0 10px;font-size:14px}
+.cr-m{padding:14px;text-align:center;color:var(--dim)}.cr-r{margin-top:16px;font-size:13px;color:var(--dim);max-width:75ch}
+@container(max-width:640px){.cr-p li{grid-template-columns:64px minmax(0,1fr) auto}.cr-d{grid-column:2;grid-row:2}.cr-t{grid-column:3;grid-row:1}.cr-v{grid-column:3;grid-row:2}}
