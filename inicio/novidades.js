@@ -5,6 +5,13 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.mh2', data: '2026-12-30', itens: [
+    {icone: 'alvo', titulo: 'Melhor Hunt mais rápida', texto: 'Com ela ligada, o jogo agora leva você para a primeira da lista em poucos segundos, em XP, ouro ou abates. Antes, a troca podia demorar bastante em hunts com muitos selvagens por perto, e a conta do XP levava mais tempo.', raca: 'ELECTRIC', pokemon: 466},
+    {icone: 'aviso', titulo: 'Você sempre sabe se ela está ligada', texto: 'Quando você clica em Caçar na lista, a janela continua aberta e avisa se a Melhor Hunt segue ligada ou se foi desligada porque você escolheu outra hunt.', raca: 'GRASS', pokemon: 3}
+  ]},
+  {id: '2026-12-30.12', data: '2026-12-30', itens: [
+    {icone: 'lupa', titulo: 'Veja a ficha sem trocar de pokémon', texto: 'Cada card da equipe, ao lado do mapa, ganhou um botão com uma interrogação. Clique nele para abrir a ficha daquele pokémon, e quem está lutando continua em campo. Clicar no resto do card ainda coloca o pokémon para lutar.', raca: 'PSYCHIC', pokemon: 65}
+  ]},
   {id: '2026-12-30.11', data: '2026-12-30', itens: [
     {icone: 'trofeu', titulo: 'Alguém capturou um shiny? Todo mundo fica sabendo', texto: 'Um alerta aparece no canto da tela com o card do pokémon e o nick de quem capturou. A sua hunt continua rodando, e ele some sozinho. Se não quiser receber, desligue em Alerta de shiny, nas Automações.', raca: 'FIRE', pokemon: 6},
     {icone: 'lupa', titulo: 'Veja a ficha do shiny e o perfil do jogador', texto: 'No alerta, clique em Ver ficha para conhecer o shiny: nota, IV, atributos e onde foi capturado. Em Ver perfil aparecem o nível do treinador, a posição no ranking, a equipe da hunt e os shinys dele. Quem escolheu não aparecer no ranking também fica sem nome no alerta.', raca: 'PSYCHIC', pokemon: 150},

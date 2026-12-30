@@ -99,7 +99,7 @@ function catalogo(dados) {
 const nota = M.nota;
 const custoRefino = n => 500 * (3 * n * n - 3 * n + 1);    // pedras do degrau n; ter +N custa 500 x N³ ao todo
 /* Melhor Hunt (automação só de VIP): S.auto.melhor liga, S.auto.render diz o que render mais. Quem escolhe a hunt é a tela, com as contas de medidor(); o motor confere o VIP e faz a troca fora da luta, então o servidor também confere. */
-const RENDER = ['xp', 'ouro', 'abates'];
+const RENDER = ['xp', 'ouro', 'abates'], IR_MAX = 8000;   // IR_MAX: quem não derruba ninguém em 8 s troca assim mesmo
 const PASTAS = 5, COL = () => ({shiny: true, pot: 4, q: 0, iv: 0, nota: 0});   // Auto Coleção: as regras ligadas de fábrica, 0 = desligada
 const efic = (t, tipos) => VANT[M.mult(t, tipos)];
 const preco = p => Math.floor(Math.min(p.vb, 64907) * (1 + Math.min(nivel(p.xp), 100) / 50) * p.q * (p.shiny ? 10 : 1));
@@ -145,13 +145,15 @@ function terreno(n) {
     for (let i = 0; i < 66 * VEZES; i++) { const x = 3 + Math.floor(r() * (LARG - 6)), y = 3 + Math.floor(r() * (ALT - 6)); let ok = Math.abs(x - CX) > 3 || Math.abs(y - CY) > 2; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2; j++) if (b.has(k(x + i, y + j))) ok = false; if (ok) { b.add(k(x, y)); obst.push([x, y, r()]); } }
     const dentro = (x, y) => x >= 2 && y >= 2 && x < LARG - 2 && y < ALT - 2 && !b.has(k(x, y)), vai = new Set([k(CX, CY)]), q = [[CX, CY]];
     for (let i = 0; i < q.length; i++) for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const x = q[i][0] + dx, y = q[i][1] + dy; if (dentro(x, y) && !vai.has(k(x, y))) { vai.add(k(x, y)); q.push([x, y]); } }
-    if (vai.size > .645 * (LARG - 4) * (ALT - 4) || t > 5) return {obst, lagos, pode: (x, y) => vai.has(k(x, y))};
+    if (vai.size > .645 * (LARG - 4) * (ALT - 4) || t > 5) { const chao = new Uint8Array(LARG * ALT); for (const c of vai) chao[c] = 1; return {obst, lagos, chao, pode: (x, y) => chao[k(x, y)] === 1}; }
   }
 }
 
 /* ---------- O jogo ---------- */
+/* rascunho da busca de caminho, reaproveitado para não criar um mapa novo a cada passo: VISTO guarda o número da busca em que a casa foi vista, PAI de onde se chegou nela */
+const VISTO = new Int32Array(LARG * ALT), PAI = new Int32Array(LARG * ALT), FILA = new Int32Array(LARG * ALT), VIZ = [-LARG, LARG, -1, 1, -LARG - 1, 1 - LARG, LARG - 1, LARG + 1]; let busca = 0;
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.irPara = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.irPara = 0; this.irT = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
@@ -206,10 +208,10 @@ class Jogo {
   /* vagas abertas da equipe (S.auto.vagas): a pessoa fecha as que não quer usar, e captura nunca entra em vaga fechada. Vaga ocupada conta sempre como aberta */
   get vagas() { return Math.max(this.S.time.length, int(this.S.auto.vagas, 1, TIME, TIME)); }
   apto(p) { return p.ini || nivel(p.xp) <= this.nivelT + 5; }
-  /* pedido da Melhor Hunt. Do Centro, entra na hora; de outra hunt, fica marcado em irPara e o tique troca quando a luta acabar */
+  /* pedido da Melhor Hunt. Do Centro, entra na hora; de outra hunt, fica marcado em irPara e o tique troca assim que o selvagem da vez cair. Esperar 3 s sem dano não serve: o bando chega junto e a pausa quase nunca vem */
   melhorHunt(n) {
     const S = this.S, h = this.cat.porHunt[n]; if (!this.vip) return 'A Melhor Hunt é só para quem tem VIP.'; if (!S.auto.melhor) return 'A Melhor Hunt está desligada.'; if (!h) return 'Essa hunt não existe.'; if (h.nv > this.nivelT) return `Essa hunt pede treinador nível ${h.nv}.`;
-    if (!S.hunt) return this.entrar(n); this.irPara = n === S.hunt ? 0 : n; return '';
+    if (!S.hunt) return this.entrar(n); n = n === S.hunt ? 0 : n; if (n !== this.irPara) this.irT = 0; this.irPara = n; return '';
   }
   entrar(n, livre, auto) {              // auto: foi a Melhor Hunt que trocou
     const h = this.cat.porHunt[n], S = this.S; if (!h) return 'Essa hunt não existe.';
@@ -288,7 +290,7 @@ class Jogo {
     for (const q of S.time) if (q.cd.zf && (q.cd.zf -= DT) <= 0) delete q.cd.zf;   // espera para trocar entre Físico e Especial
     if (!S.hunt) { if (this.centro > 0 && (this.centro -= DT) <= 0) this.retomar(); return; }
     if (this.irPara && (!this.vip || !S.auto.melhor)) this.irPara = 0;
-    if (this.irPara && (!this.w.length || !this.emLuta) && this.desdeEntrada >= AREA) { const n = this.irPara; this.irPara = 0; if (!this.entrar(n, false, true)) return; }   // nunca no meio da luta, com as mesmas esperas de quem troca pelo Mapa
+    if (this.irPara && this.desdeEntrada >= AREA && ((this.irT += DT) > IR_MAX || !this.alvo || !this.emLuta)) { const n = this.irPara; this.irPara = 0; if (!this.entrar(n, false, true)) return; }   // !alvo: o da vez acabou de cair. Com as mesmas esperas de quem troca pelo Mapa
     S.sessao.t += DT;
     for (const c of this.corpos) c.t -= DT; if (this.corpos.length && this.corpos[0].t <= 0) this.corpos = this.corpos.filter(c => c.t > 0);
     if (S.auto.bola && this.esperaBola <= 0 && this.corpos.length) { const b = S.auto.bolas.find(k => S.itens[k] > 0); if (b) this.arremessar(this.corpos[0].id, b); }
@@ -329,10 +331,10 @@ class Jogo {
         const v = Math.max(1, arred(g.v * (this.novato ? SUPOSTO.NOVATO.dano : 1.8) * (.85 + r() * .15))); p.hp = Math.max(0, p.hp - v); this.semDano = 0; this.emit({k: 'golpe', de: alvo, em: eu, g, v, meu: false, hp: p.hp});
         if (!p.hp) this.desmaiar(p); } }
   }
-  caminho(u, a) {
-    const k = (x, y) => y * LARG + x, cheio = new Set(this.w.map(w => k(w.x, w.y))), pai = new Map([[k(u.x, u.y), -1]]), q = [[u.x, u.y]], viz = [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];
-    for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (i && Math.max(Math.abs(x - a.x), Math.abs(y - a.y)) <= 1) { let c = k(x, y); while (pai.get(c) !== k(u.x, u.y)) c = pai.get(c); return [c % LARG, c / LARG | 0]; }
-      for (const [dx, dy] of viz) { const X = x + dx, Y = y + dy; if (!pai.has(k(X, Y)) && !cheio.has(k(X, Y)) && this.ter.pode(X, Y)) { pai.set(k(X, Y), k(x, y)); q.push([X, Y]); } } }
+  caminho(u, a) {                       // busca em largura até encostar em a; devolve o primeiro passo
+    if (++busca > 2e9) { VISTO.fill(0); busca = 1; } const casa = u.y * LARG + u.x, chao = this.ter.chao; let fim = 1; for (const w of this.w) VISTO[w.y * LARG + w.x] = busca; VISTO[casa] = busca; FILA[0] = casa;
+    for (let i = 0; i < fim; i++) { const b = FILA[i]; if (i && Math.abs(b % LARG - a.x) <= 1 && Math.abs((b / LARG | 0) - a.y) <= 1) { let c = b; while (PAI[c] !== casa) c = PAI[c]; return [c % LARG, c / LARG | 0]; }
+      for (const d of VIZ) { const c = b + d; if (chao[c] && VISTO[c] !== busca) { VISTO[c] = busca; PAI[c] = b; FILA[fim++] = c; } } }
     return null;
   }
   abater(w) {

@@ -142,7 +142,7 @@ function evento(o) {
   else if (o.k === 'bola') { const fim = () => { const e = cat.por[o.em.n]; if (o.ok) { diz(`<span class="o">Capturado:</span> <b>${o.shiny ? '✨ Shiny ' : ''}${esc(e.nome)}</b>, qualidade ${nf(o.p.q, 3)}, potência ${o.p.pot}, ${destino(o)}`); pegos.unshift(o.p.id); pegos.length = Math.min(pegos.length, 30); if (o.shiny) caiuShiny(o); else aviso(`${e.nome} capturado!`, '#ffc85c'); salvar(); } else diz(`${esc(H.ITENS[o.bola].nome)}: ${o.shiny ? '<b>um shiny</b> ' : ''}${esc(e.nome)} escapou`); };
     if (quieto()) fim(); else voos.push({...o, t: 0, de: pos(J.tr), a: pos(o.em), fim}); sujo = true; }
   else if (o.k === 'fugiu') { const m = `Você saiu da batalha. ${o.perda ? `Perda de ${nf(o.perda)} XP do treinador` : 'Nenhuma perda para o treinador'} e ${o.perdaP ? `${nf(o.perdaP)} XP de ${esc(nome(o.p))}` : 'nenhuma para o pokémon'}`; diz(m); salvar(); }
-  else if (o.k === 'entrou' || o.k === 'centro') { textos = []; voos = []; bat.clear(); FX.limpar(); sujo = true; if (o.k === 'entrou') { diz(`Você entrou na hunt de <b>${esc(cat.por[o.n].nome)}</b> (Nv ${nf(cat.porHunt[o.n].nv)})`); if (o.auto) aviso(`Melhor Hunt: você foi para ${cat.por[o.n].nome}`, '#ffd25a'); else fechar(); } }
+  else if (o.k === 'entrou' || o.k === 'centro') { textos = []; voos = []; bat.clear(); FX.limpar(); sujo = true; if (o.k === 'entrou') { diz(`Você entrou na hunt de <b>${esc(cat.por[o.n].nome)}</b> (Nv ${nf(cat.porHunt[o.n].nv)})`); if (o.auto) aviso(`Melhor Hunt: você foi para ${cat.por[o.n].nome}`, '#ffd25a'); else if (!MH.fica) fechar(); } }
 }
 let fila = [], pegos = []; const atrasa = (t, f) => fila.push({t, f});
 
@@ -348,9 +348,9 @@ function equipe(p) {
   const t = $('#hu-time'); if (arr?.on && arr.cx === t) return;   // com um card na mão, nada muda de lugar embaixo dele
   const um = S.time.map(q => q.id + ':' + q.n + (q.shiny ? 'y' : '')), k = um.join() + '|' + J.vagas, mesmos = um.slice().sort().join() + '|' + J.vagas;
   if (t._k !== k && t._m === mesmos && t.firstChild) ordenar(t);   // só a ordem mudou: os mesmos cards trocam de lugar
-  else if (t._k !== k || !t.firstChild) t.innerHTML = S.time.map((q, i) => `<button class="hu-pk" data-t="${i}" data-id="${q.id}" style="${DEX.cor(esp(q))}"><span class="fu">${DEX.ambiente(esp(q).tipos[0], i)}</span>${brilho(q)}<b class="n">${i + 1}</b><span class="in"></span></button>`).join('') + vagasEquipe();
+  else if (t._k !== k || !t.firstChild) t.innerHTML = S.time.map((q, i) => `<div class="hu-pk" data-id="${q.id}" style="${DEX.cor(esp(q))}"><button class="tr" data-t="${i}"></button><button class="q" data-f="${q.id}">?</button><span class="fu">${DEX.ambiente(esp(q).tipos[0], i)}</span>${brilho(q)}<b class="n">${i + 1}</b><span class="in"></span></div>`).join('') + vagasEquipe();
   t._k = k; t._m = mesmos; const mais = S.time.length > 1 ? '. Arraste para mudar a ordem' : '';
-  S.time.forEach((q, i) => { const b = t.children[i], c = `hu-pk ${q === p ? 'at' : ''} ${q.hp <= 0 ? 'ko' : ''} ${lustre(q)}`, d = (q === p ? 'Em campo. Clique para abrir a ficha' : q.hp <= 0 ? 'Desmaiado' : 'Clique para colocar em campo') + mais, h = linhaPk(q); if (b.className !== c) b.className = c; if (b.title !== d) b.title = d; if (b._h !== h) { b._h = h; b.lastChild.innerHTML = h; } });
+  S.time.forEach((q, i) => { const b = t.children[i], c = `hu-pk ${q === p ? 'at' : ''} ${q.hp <= 0 ? 'ko' : ''} ${lustre(q)}`, d = (q === p ? 'Em campo. Clique para abrir a ficha' : q.hp <= 0 ? 'Desmaiado' : 'Clique para colocar em campo') + mais, h = linhaPk(q); if (b.className !== c) b.className = c; const [tr, qm] = b.querySelectorAll('button'), a = `${i + 1}º, ${esp(q).nome}. ${d}`; if (tr.title !== d) tr.title = d; if (tr.ariaLabel !== a) { tr.ariaLabel = a; qm.title = 'Ver a ficha, sem trocar quem luta'; qm.ariaLabel = `Ver a ficha de ${esp(q).nome}, sem trocar quem luta`; } if (b._h !== h) { b._h = h; b.lastChild.innerHTML = h; } });
 }
 /* Vagas sem ninguém: clicar fecha ou abre. Em vaga fechada, captura não entra */
 const CADEADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/></svg>';
@@ -370,7 +370,7 @@ let arr = null;
 const cardsDe = cx => [...cx.children].filter(x => x.dataset.id);
 function ordenar(cx) {                    // põe os cards na ordem da equipe, sem refazer nenhum
   const de = new Map(cardsDe(cx).map(x => [x.dataset.id, x])), fim = [...cx.children].find(x => !x.dataset.id) || null, foco = document.activeElement;
-  S.time.forEach((q, i) => { const x = de.get(q.id); if (!x) return; cx.insertBefore(x, fim); if (x.dataset.t) x.dataset.t = i; x.querySelector('.n').textContent = i + 1; }); if (cx.contains(foco) || foco && [...de.values()].some(x => x.contains(foco))) foco.focus({preventScroll: true});
+  S.time.forEach((q, i) => { const x = de.get(q.id); if (!x) return; cx.insertBefore(x, fim); const tr = x.querySelector('[data-t]'); if (tr) tr.dataset.t = i; x.querySelector('.n').textContent = i + 1; }); if (cx.contains(foco) || foco && [...de.values()].some(x => x.contains(foco))) foco.focus({preventScroll: true});
 }
 function mudarOrdem(cx, id, para) {       // muda no jogo e faz os cards deslizarem de onde estavam para o lugar novo
   const l = cardsDe(cx), antes = l.map(x => x.getBoundingClientRect()), um = S.time[0], foco = document.activeElement, ok = faz(J.posicionar(id, para)); for (const x of l) x.style.transform = x.style.transition = '';
@@ -379,7 +379,7 @@ function mudarOrdem(cx, id, para) {       // muda no jogo e faz os cards desliza
   if (ok && S.time[0] !== um) aviso(S.hunt && J.p !== S.time[0] ? `${nome(S.time[0])} agora é o principal. ${nome(J.p)} continua em campo.` : `${nome(S.time[0])} agora é o principal.`);
 }
 function pegar(ev) {
-  if (ev.button || arr || !J || S.time.length < 2 || parado) return; const c = ev.target.closest('#hu-time>.hu-pk,.hu-tm>.hu-cd'); if (!c || ev.target.closest('[data-es],[data-tf]')) return;
+  if (ev.button || arr || !J || S.time.length < 2 || parado) return; const c = ev.target.closest('#hu-time>.hu-pk,.hu-tm>.hu-cd'); if (!c || ev.target.closest('[data-es],[data-tf],.q')) return;
   let rola = c.parentNode; while (rola && rola !== el && !(rola.scrollHeight > rola.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(rola).overflowY))) rola = rola.parentNode;
   arr = {cx: c.parentNode, id: c.dataset.id, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, pt: ev.pointerId, rola: rola === el ? null : rola, on: false};
   addEventListener('pointermove', levar); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar); addEventListener('blur', soltar); addEventListener('keydown', desistir, true);
@@ -446,7 +446,7 @@ function auto() {
   $('#hu-auto').innerHTML = `<h3>Automações</h3>${mhLinha()}${sw('bola', 'Pokébola', 'Joga sozinha em cada caído, uma a cada 1,2 s')}<div class="hu-bs">${H.doTipo('bola').map(k => `<button data-ab="${k}" aria-pressed="${a.bolas.includes(k)}" title="Usar ${H.ITENS[k].nome}">${icone(k)}${a.bolas.includes(k) ? a.bolas.indexOf(k) + 1 + 'ª' : '–'}</button>`).join('')}</div>${sw('parar', 'Parar ao capturar', 'Desliga na primeira captura')}${sw('pocao', 'Poção', 'Da mais barata para a mais cara')}<label class="hu-nt">Usar com a vida abaixo de <select id="hu-lim">${[10,20,30,40,50,60,70,80,90,100].map(v => `<option ${v === a.limiar ? 'selected' : ''} value="${v}">${v}%</option>`).join('')}</select></label>${sw('revive', 'Revive', 'Levanta quem desmaiar em campo')}<div class="hu-sw"><span>Efeitos dos golpes<small>Na hunt e no PvP. Desligue se o jogo ficar lento</small></span><button class="hu-t" role="switch" aria-checked="${comEfeitos}" aria-label="Efeitos dos golpes" data-fx></button></div><div class="hu-sw"><span>Som de shiny<small>Toca quando você captura um. <button class="hu-lk" data-ys>Ver e ouvir um exemplo</button></small></span><button class="hu-t" role="switch" aria-checked="${comSom}" aria-label="Som de shiny" data-som></button></div>${F ? `<div class="hu-sw"><span>Alerta de shiny<small>Avisa quando outro jogador captura um</small></span><button class="hu-t" role="switch" aria-checked="${ler(ALERTA) !== 'nao'}" aria-label="Alerta de shiny dos outros jogadores" data-alerta></button></div>` : ''}<div class="hu-sw"><span>Voltar à hunt<small>Sempre ligado: se o time todo cair, o principal volta em 5 s com 50% da vida</small></span></div>`;
   $('#hu-lim').onchange = ev => { S.auto.limiar = +ev.target.value; salvar(); };
 }
-const faz = e => { if (e) aviso(e, '#ff9a3c'); sujo = true; return !e; };
+const faz = e => { apertou = -1e9; if (e) aviso(e, '#ff9a3c'); sujo = true; return !e; };
 function toque(ev) {
   const b = ev.target.closest('button'); if (!b || !S || !J) return; const D = b.dataset;
   if ('vs' in D) mudarVisual(D.vs); else if (D.j) ({mapa, mochila, market, casas, economia, bonus: janelaBonus})[D.j](); else if ('cp' in D) { MK.a = 'comprar'; market(); } else if (D.vg) mexerVaga(D.vg); else if (D.f) ficha(D.f); else if (D.t) { if (+D.t === S.ativo) ficha(J.p.id); else faz(J.trocar(+D.t)); }
@@ -463,16 +463,22 @@ function toque(ev) {
 /* Mede as hunts abertas para o pokémon em campo, com medidor() do motor: é a conta do quadro do Mapa, mas com as poções da pessoa. Primeiro 1 minuto de cada hunt, depois 6 minutos das melhores. A conta anda em pedaços curtos para o jogo não travar.
    Fica fora da lista quem derruba o pokémon e quem gastaria todas as poções em menos de 30 minutos. O ouro já desconta as poções. Ligada, troca se outra render 10% a mais; quem pede é a tela, quem confere o VIP e troca fora da luta é o motor.
    Refaz a conta quando muda o pokémon em campo (ou refino, golpe, bicicleta), a cada 5 minutos se subiu de nível, a cada 30 em qualquer caso, e quando o time cai: a hunt em que caiu fica 2 horas de fora. */
-const MH = {j: null, k: '', nv: '', t: 0, faz: null, r: {}, um: {}, fila: [], total: 0, pronto: false, forca: false, decide: false, caiu: {}, c: null, h: ''}, MHN = {xp: ['XP', 'XP por hora'], ouro: ['Ouro', 'ouro por hora'], abates: ['Abates', 'abates por hora']}, MH_TROCA = 1.1, MIN = 60000;
+const MH = {j: null, k: '', nv: '', t: 0, faz: null, r: {}, um: {}, fila: [], total: 0, pronto: false, certo: false, forca: false, decide: false, caiu: {}, c: null, h: '', fica: false, mao: false}, MHN = {xp: ['XP', 'XP por hora'], ouro: ['Ouro', 'ouro por hora'], abates: ['Abates', 'abates por hora']}, MH_TROCA = 1.1, MIN = 60000;
 const mhRende = () => H.RENDER.includes(S.auto.render) ? S.auto.render : 'xp', mhV = (m, k) => (k || mhRende()) === 'ouro' ? m.ouro - m.gasto : m[k || mhRende()], mhLiga = () => !!(J && J.vip && S.auto.melhor);
 const mhFora = n => MH.caiu[J.p.id + ':' + n] > performance.now(), mhServe = m => !!m && !m.caiu && m.abates > 0 && m.gasto / 2 <= H.doTipo('pocao').reduce((a, k) => a + (S.itens[k] || 0) * H.ITENS[k].preco, 0);
 const mhMelhores = () => Object.entries(MH.r).filter(([n, m]) => mhServe(m) && !mhFora(n)).map(([n, m]) => ({n: +n, m, v: mhV(m)})).sort((a, b) => b.v - a.v || a.n - b.n);
 const mhChave = () => { const p = J.p, z = H.zDe(p, esp(p)); return [p.id, p.n, p.ref, H.areaDe(p), z && z.tipo + z.fis + z.poder, J.bici, S.auto.pocao, S.auto.limiar].join(); }, mhNivel = () => J.st(J.p).nv + ':' + J.nivelT;
-function mhComecar() { MH.k = mhChave(); MH.nv = mhNivel(); MH.t = performance.now(); MH.faz = null; MH.r = {}; MH.um = {}; MH.pronto = false; MH.decide = true; MH.fila = cat.hunts.filter(h => h.nv <= J.nivelT).map(h => h.n); MH.total = MH.fila.length; }
+function mhComecar() { MH.k = mhChave(); MH.nv = mhNivel(); MH.t = performance.now(); MH.faz = null; MH.r = {}; MH.um = {}; MH.pronto = MH.certo = false; MH.decide = true; MH.fila = cat.hunts.filter(h => h.nv <= J.nivelT).map(h => h.n); MH.fila.push(MH.fila.shift()); MH.total = MH.fila.length; }
+/* As hunts são medidas da mais alta para a mais baixa. Em XP e ouro, para quando nem com o máximo de abates por hora as que faltam entrariam nas 10 primeiras. Em abates, mede todas */
+function mhChega() {
+  const k = mhRende(); if (k === 'abates') return false; const u = Object.values(MH.um).filter(mhServe), v = u.map(m => mhV(m)).sort((a, b) => b - a), nv = cat.porHunt[MH.fila[MH.fila.length - 1]].nv;
+  return v.length >= 10 && (k === 'xp' ? H.xpSelvagem(nv) : H.ouroSelvagem(nv).total) * Math.max(...u.map(m => m.abates)) * 1.25 < v[9];
+}
 /* o que medir agora: null quando a lista está pronta */
 function mhProxima() {
-  if (MH.fila.length) return {n: MH.fila.pop(), min: 1}; if (S.hunt && !(S.hunt in MH.r)) return {n: S.hunt, min: 6};
-  const l = Object.entries(MH.um).filter(([n, m]) => mhServe(m) && !mhFora(n)).sort((a, b) => mhV(b[1]) - mhV(a[1])), b = mhMelhores(), x = l.find(([n]) => !(n in MH.r));
+  if (MH.fila.length && !mhChega()) return {n: MH.fila.pop(), min: 1}; if (S.hunt && !(S.hunt in MH.r)) return {n: S.hunt, min: 6};
+  const l = Object.entries(MH.um).filter(([n, m]) => mhServe(m) && !mhFora(n)).sort((a, b) => mhV(b[1]) - mhV(a[1])), b = mhMelhores(), x = l.find(([n]) => !(n in MH.r)); MH.certo = !!b.length && (!x || mhV(x[1]) * 1.1 <= b[0].v);   // a 1ª já é certa: dá para ir, mesmo com o resto da lista por medir
+ 
   return x && (b.length < 10 || mhV(x[1]) * 1.1 > b[0].v && l.filter(([n]) => n in MH.r).length < 30) ? {n: +x[0], min: 6} : null;
 }
 function mhConta() {
@@ -483,7 +489,8 @@ function mhConta() {
   } while (performance.now() < ate);
 }
 function mhDecidir() {
-  if (!MH.pronto || !MH.decide || !mhLiga() || J.centro > 0 || !S.hunt && !MH.forca) return; MH.decide = false; const b = mhMelhores()[0], m = MH.r[S.hunt], a = S.hunt && mhServe(m) && !mhFora(S.hunt) ? mhV(m) : 0, forca = MH.forca; MH.forca = false;
+  if (!MH.pronto && !MH.certo || !MH.decide || !mhLiga() || J.centro > 0 || !S.hunt && !MH.forca) return; MH.decide = false; const b = mhMelhores()[0], m = MH.r[S.hunt], a = S.hunt && mhServe(m) && !mhFora(S.hunt) ? mhV(m) : 0, forca = MH.forca || !!J.irPara; MH.forca = false;   // ir já prometido não é cancelado pela margem
+ 
   if (!b || b.n === S.hunt || !forca && b.v < a * MH_TROCA) { if (J.irPara && b) J.melhorHunt(S.hunt); return; } const e = J.melhorHunt(b.n); if (e) aviso(e, '#ff9a3c'); salvar();
 }
 let mhTela = 0;
@@ -496,28 +503,28 @@ setInterval(() => {
 }, 25);
 function mhCaiu() { if (!J || !mhLiga()) return; MH.caiu[J.p.id + ':' + S.ultima] = performance.now() + 120 * MIN; MH.t = -1e9; }
 /* a pessoa escolheu outra hunt com a mão: a escolha dela vale mais, e a automação se desliga */
-function mhManual(n) { if (!mhLiga() || n === mhMelhores()[0]?.n) return; S.auto.melhor = false; MH.forca = false; auto(); aviso('Você escolheu a hunt, então a Melhor Hunt foi desligada', '#ff9a3c'); }
-function mhLigar() { if (!J.vip) { melhores(); return; } S.auto.melhor = !S.auto.melhor; MH.forca = MH.decide = S.auto.melhor; auto(); salvar(); if (MH.c && MH.c.isConnected) mhPintar(); }
-const mhMedindo = () => { const n = MH.total - MH.fila.length; return MH.fila.length ? `medindo as hunts, ${Math.floor(n / Math.max(1, MH.total) * 100)}%` : 'conferindo as melhores'; };
+function mhManual(n) { if (!mhLiga()) return; if (n === mhMelhores()[0]?.n) { aviso('A Melhor Hunt continua ligada', '#ffd25a'); return; } S.auto.melhor = false; MH.forca = false; MH.mao = true; auto(); aviso('Você escolheu a hunt, então a Melhor Hunt foi desligada', '#ff9a3c'); }
+function mhLigar() { if (!J.vip) { melhores(); return; } S.auto.melhor = !S.auto.melhor; MH.mao = false; MH.forca = MH.decide = S.auto.melhor; auto(); salvar(); if (MH.c && MH.c.isConnected) mhPintar(); }
+const mhMedindo = () => { const n = MH.total - MH.fila.length; return MH.fila.length && !mhChega() ? `medindo as hunts, ${Math.floor(n / Math.max(1, MH.total) * 100)}%` : 'conferindo as melhores'; };
 function mhEstado() {
-  if (!J.vip) return S.auto.melhor ? 'Parada: o seu VIP acabou. Com o VIP de volta, ela continua' : 'Leva você para a hunt que rende mais'; if (!S.auto.melhor) return 'Desligada';
-  if (J.irPara) { const f = Math.ceil((10000 - J.desdeEntrada) / 1000); return `Ligada: indo para ${cat.por[J.irPara].nome} ${f > 0 ? `em ${f} s` : 'quando a luta acabar'}`; }
+  if (!J.vip) return S.auto.melhor ? 'Parada: o seu VIP acabou. Com o VIP de volta, ela continua' : 'Leva você para a hunt que rende mais'; if (!S.auto.melhor) return MH.mao ? 'Desligada, porque você escolheu outra hunt. Ligue para ela voltar a escolher' : 'Desligada';
+  if (J.irPara) { const f = Math.ceil((10000 - J.desdeEntrada) / 1000); return `Ligada: indo para ${cat.por[J.irPara].nome} ${f > 0 ? `em ${f} s` : 'assim que este selvagem cair'}`; }
   if (!S.hunt && !MH.forca && !(J.centro > 0)) return 'Ligada: espera você voltar a uma hunt'; if (MH.j !== J || !MH.pronto) return `Ligada: ${MH.j === J ? mhMedindo() : 'medindo as hunts'}`; return mhMelhores().length ? `Ligada: mais ${MHN[mhRende()][1]}` : 'Ligada: nenhuma hunt segura agora';
 }
 const mhLinha = () => `<div class="hu-sw"><span>Melhor Hunt <i class="vip-selo">VIP</i><small><span id="hu-mhs">${esc(mhEstado())}</span>. <button class="hu-lk" data-mh>${J.vip ? 'Ver as melhores' : 'Saiba mais'}</button></small></span><button class="hu-t" role="switch" aria-checked="${mhLiga()}" aria-label="Melhor Hunt" data-mhl></button></div>`;
 function melhores() {
   const c = MH.c = abrirJ('Melhor Hunt', '<div class="hu-mh"></div>'); MH.h = ''; mhPintar();
   c.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; const D = b.dataset;
-    if ('mv' in D) { MK.a = 'vip'; market(); } else if ('mhl' in D) mhLigar(); else if (D.mr) { S.auto.render = D.mr; MH.pronto = false; MH.decide = true; MH.forca = !!S.auto.melhor; salvar(); }
-    else if (D.mi) { const n = +D.mi, e = J.entrar(n); if (e) { faz(e); return; } mhManual(n); salvar(); return; } apertou = -1e9; mhPintar(); };
+    if ('mv' in D) { MK.a = 'vip'; market(); } else if ('mhl' in D) mhLigar(); else if (D.mr) { S.auto.render = D.mr; MH.pronto = MH.certo = false; MH.decide = true; MH.forca = !!S.auto.melhor; salvar(); }
+    else if (D.mi) { const n = +D.mi; MH.fica = true; let e; try { e = J.entrar(n); } finally { MH.fica = false; } if (e) { faz(e); return; } mhManual(n); salvar(); return; } apertou = -1e9; mhPintar(); };
 }
 function mhPintar() {
   const c = MH.c && MH.c.querySelector('.hu-mh'); if (!c) return; const k = mhRende(), l = J.vip && MH.j === J ? mhMelhores() : [], p = J.p, x = J.vezesXp, val = (m, q) => q === 'xp' ? curto(m.xp * x) : q === 'ouro' ? (m.ouro < m.gasto ? '-' : '') + curto(Math.abs(m.ouro - m.gasto)) : nf(m.abates);
   const topo = `<div class="mt"><div><p>Mostra onde o pokémon em campo rende mais. Ligada, leva você para lá e troca de hunt sozinha quando outra render pelo menos 10% a mais.</p>${J.vip || S.auto.melhor ? `<p class="st ${mhLiga() ? 'on' : ''}">${esc(mhEstado())}</p>` : ''}</div>${J.vip ? `<button class="hu-t" role="switch" aria-checked="${mhLiga()}" aria-label="Ligar a Melhor Hunt" data-mhl></button>` : '<i class="vip-selo g">VIP</i>'}</div>`; let h;
-  if (!J.vip) h = `${topo}<div class="mc"><h3>Esta automação é do VIP</h3><p>Com o VIP, o jogo mede todas as hunts que você já abriu, mostra as 10 melhores em XP, ouro ou abates e troca por você, sempre fora da luta.</p><button class="b ouro" data-mv>Ver o VIP no Market</button></div>`;
+  if (!J.vip) h = `${topo}<div class="mc"><h3>Esta automação é do VIP</h3><p>Com o VIP, o jogo mede todas as hunts que você já abriu, mostra as 10 melhores em XP, ouro ou abates e troca por você, entre uma luta e outra.</p><button class="b ouro" data-mv>Ver o VIP no Market</button></div>`;
   else {
     const m = MH.r[S.hunt], e = S.hunt && cat.por[S.hunt], b = l[0], v = m && mhV(m), cai = Object.entries(MH.um).filter(([n, q]) => q && q.abates > 0 && (!mhServe(q) || mhFora(n) || n in MH.r && !mhServe(MH.r[n])) && b && mhV(q) > b.v).length, un = {xp: 'XP', ouro: 'de ouro', abates: 'abates'}[k];
-    const aqui = !MH.pronto ? `Calculando: ${mhMedindo()}.` : !e ? 'Você está no Centro Pokémon.' : !m ? '' : `Você está em <b>${esc(e.nome)}</b>: ${val(m, k)} ${un} por hora. ${!mhServe(m) || mhFora(S.hunt) ? 'Seu pokémon pode cair aqui, ou as suas poções acabariam logo.' : !b ? '' : b.n === S.hunt ? 'É a melhor da lista.' : `A primeira da lista rende ${v <= 0 ? 'mais' : b.v / v >= 3 ? nf(b.v / v) + ' vezes isso' : nf(Math.max(1, (b.v / v - 1) * 100)) + '% a mais'}.`}`;
+    const aqui = !MH.pronto ? `Calculando: ${mhMedindo()}.` : !e ? 'Você está no Centro Pokémon.' : !m ? '' : `Você está em <b>${esc(e.nome)}</b>: ${val(m, k)} ${un} por hora. ${!mhServe(m) || mhFora(S.hunt) ? 'Seu pokémon pode cair aqui, ou as suas poções acabariam logo.' : !b ? '' : b.n === S.hunt ? 'É a melhor da lista.' : `A primeira da lista rende ${v <= 0 ? 'mais' : b.v / v >= 3 ? nf(b.v / v) + ' vezes isso' : nf(Math.max(1, (b.v / v - 1) * 100)) + '% a mais'}.${mhLiga() && !J.irPara && v > 0 && b.v < v * MH_TROCA ? ' Como é menos de 10%, ela fica aqui para não trocar toda hora.' : ''}`}`;
     h = `${topo}<div class="mc"><h3>O que render mais</h3><div class="mo" role="group" aria-label="O que render mais">${H.RENDER.map(q => `<button class="b ${q === k ? '' : 'off'}" aria-pressed="${q === k}" data-mr="${q}">${MHN[q][0]}</button>`).join('')}</div></div>
     <div class="mc"><h3>Melhores hunts para ${esc(nome(p))}, Nv ${nf(J.st(p).nv)}</h3>${aqui ? `<p class="aq">${aqui}</p>` : ''}${MH.pronto && !l.length ? '<p class="hu-pe">Nenhuma hunt aberta é segura para ele agora. Compre poções no Market ou coloque outro pokémon em campo.</p>' : ''}<ol>${(MH.pronto ? l.slice(0, 10) : []).map(({n, m}, i) => { const g = cat.porHunt[n]; return `<li class="${n === S.hunt ? 'at' : ''}"><b class="nu">${i + 1}</b>${mini(n)}<span><strong>${esc(g.e.nome)}</strong><small>Nv ${nf(g.nv)}, ${g.regiao}</small><small>${H.RENDER.filter(q => q !== k).map(q => `${val(m, q)} ${{xp: 'XP', ouro: 'de ouro', abates: 'abates'}[q]}/h`).join(' · ')}${m.pocoes >= .5 ? ` · ${nf(m.pocoes)} poções/h` : ''}</small></span><span class="va"><b>${val(m, k)}</b><small>${MHN[k][1]}</small></span>${n === S.hunt ? '<em>Você está aqui</em>' : `<button class="b" data-mi="${n}">Caçar</button>`}</li>`; }).join('')}</ol>
     ${MH.pronto && cai ? `<p class="hu-nt">${cai === 1 ? 'Mais 1 hunt renderia' : `Mais ${nf(cai)} hunts renderiam`} bem, mas o seu pokémon cairia ou as poções acabariam logo.</p>` : ''}<p class="hu-nt">São estimativas, só com as hunts que o seu nível já abriu. A conta usa as suas poções, se a poção automática estiver ligada, e o ouro já desconta esse gasto.${x > 1 ? ' O XP inclui os seus bônus de agora.' : ''} Se você escolher outra hunt, a automação se desliga.</p></div>`;
