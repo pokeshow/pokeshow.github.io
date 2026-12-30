@@ -87,10 +87,11 @@ const ligar = nome => Object.defineProperty(Partida.prototype, nome, {value(...a
 for (const nome in ACOES) ligar(nome);
 /* registra outra ação, igual nos dois lados: fazer(...) roda com o Jogo em "this" e só pode depender dele e dos argumentos */
 Partida.acrescentar = (nome, quantos, conferir, fazer) => { if (nome in Partida.prototype) throw Error('ação repetida'); ACOES[nome] = quantos; MAIS[nome] = {conferir, fazer}; ligar(nome); };
-/* gold enviado pela equipe. A página só diz o id; o valor vem de "presentes", que o servidor lê do banco. Id que não está lá não dá nada, e os dois lados divergem */
+/* gold enviado pela equipe e prêmio do PvP (com "item"). A página só diz o id; o resto vem de "presentes", que o servidor lê do banco. Id que não está lá não dá nada, e os dois lados divergem */
 Partida.acrescentar('receber', 1, id => inteiro(id) && id > 0, function (id) {
   const i = (this.presentes || []).findIndex(x => x.id === id); if (i < 0) return 0; const [p] = this.presentes.splice(i, 1);
-  (this.usados ??= []).push(id); this.S.ouro = Math.min(1e15, this.S.ouro + p.valor); return p.valor;
+  (this.usados ??= []).push(id); if (p.item) { this.S.itens[p.item] = Math.min(1e9, (this.S.itens[p.item] || 0) + p.valor); return 0; }
+  this.S.ouro = Math.min(1e15, this.S.ouro + p.valor); return p.valor;
 });
 /* bônus encerrado pela equipe: a página avisa em que tique ficou sabendo, e os dois lados param de contar ali. Sem o aviso, vale o fim que está na lista, no máximo 5 minutos depois */
 Partida.acrescentar('cortar', 1, id => inteiro(id) && id > 0, function (id) {

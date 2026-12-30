@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.pvptoken', data: '2026-12-30', itens: [
+    {icone: 'trofeu', titulo: 'Vença no PvP e ganhe Boss Tokens', texto: 'Cada vitória no PvP ranqueado dá 1 Boss Token, a entrada para desafiar um boss. Ele chega sozinho à sua Mochila em alguns minutos, com o jogo aberto, ou na próxima vez que você entrar. Dá para ganhar até 100 por dia. Amistosos e lutas que não valem pontos não dão prêmio.', raca: 'DRAGON', pokemon: 150}
+  ]},
   {id: '2026-12-30.raros2', data: '2026-12-30', itens: [
     {icone: 'trofeu', titulo: 'Shinies e P5 do servidor inteiro', texto: 'Na Pokedex, as abas Shinies e Potência P5 agora mostram as capturas de todos os jogadores, e todas têm o botão Ver ficha. Quem saiu do ranking ou ainda não aceitou os textos novos aparece como “Um jogador”, sem o nick e sem a hora.', raca: 'FIRE', pokemon: 6}
   ]},

@@ -159,8 +159,8 @@ function virar(r) {
   return {...r, vence: r.vence < 0 ? -1 : 1 - r.vence, vivos: [r.vivos[1], r.vivos[0]], ini: r.ini.map(u), log: r.log.map(vira), res: r.res.map(u)};
 }
 /* times: listas de PvPMotor.daConta, a da pessoa primeiro. Devolve false se este navegador não chegou ao mesmo resultado do servidor */
-function verFita({times, nomes, semente: s, gira, vence, ms}) {
-  if (!fitaDe) fitaDe = {T, semente, lado: [...LADO]}; fitaDe.gira = gira; T = times.map(t => { const r = vazio(); t.forEach((p, i) => { r[i] = {...p, n: p.e.n}; }); return r; }); LADO[0] = esc(nomes[0]); LADO[1] = esc(nomes[1]); semente = s; vel = Math.max(1, vel);
+function verFita({times, nomes, semente: s, gira, vence, ms, nota}) {
+  if (!fitaDe) fitaDe = {T, semente, lado: [...LADO]}; fitaDe.gira = gira; fitaDe.nota = nota; T = times.map(t => { const r = vazio(); t.forEach((p, i) => { r[i] = {...p, n: p.e.n}; }); return r; }); LADO[0] = esc(nomes[0]); LADO[1] = esc(nomes[1]); semente = s; vel = Math.max(1, vel);
   el.classList.add('pv-so'); medir(); lutar(false); if (R.vence === vence && R.t === ms) return true; sairFita(); return false;
 }
 function sairFita() { if (!fitaDe) return; const f = fitaDe; fitaDe = null; T = f.T; semente = f.semente; [LADO[0], LADO[1]] = f.lado; el.classList.remove('pv-so'); editar(); }
@@ -199,7 +199,7 @@ function placarTela() {
   p.innerHTML = `<span style="color:var(--a)">${LADO[0]}<br><span style="color:var(--ink);font-weight:400;font-size:14px">${s(0)}% do HP</span></span><b>${vivo[0]} × ${vivo[1]}</b><span style="color:var(--b)">${LADO[1]}<br><span style="color:var(--ink);font-weight:400;font-size:14px">${s(1)}% do HP</span></span>`;
 }
 function fim() {
-  botoes(); const v = R.vence; $('.pv-fim')?.remove(); $('.pv-ar').insertAdjacentHTML('beforeend', `<div class="pv-fim" role="status" style="--s:var(--${v < 0 ? 'gold' : v ? 'b' : 'a'})">${v < 0 ? 'Empate' : v ? fitaDe ? LADO[1] + ' venceu' : 'O adversário venceu' : fitaDe ? 'Você venceu' : 'Seu time venceu'}<small>${R.vivos[0]} × ${R.vivos[1]} em ${nf(R.t / 1000, 1)} s${R.tempo ? ', decidido no tempo' : ''}</small></div>`); luta(true);
+  botoes(); const v = R.vence; $('.pv-fim')?.remove(); $('.pv-ar').insertAdjacentHTML('beforeend', `<div class="pv-fim" role="status" style="--s:var(--${v < 0 ? 'gold' : v ? 'b' : 'a'})">${v < 0 ? 'Empate' : v ? fitaDe ? LADO[1] + ' venceu' : 'O adversário venceu' : fitaDe ? 'Você venceu' : 'Seu time venceu'}<small>${R.vivos[0]} × ${R.vivos[1]} em ${nf(R.t / 1000, 1)} s${R.tempo ? ', decidido no tempo' : ''}</small>${fitaDe?.nota ? `<small>${esc(fitaDe.nota)}</small>` : ''}</div>`); luta(true);
 }
 function luta(acabou) {
   $('#pv-d').innerHTML = `<section class="pv-cx">${acabou ? `<h3>Resumo da luta</h3><div class="scroll"><table><thead><tr><th>Pokémon</th><th>Dano</th><th>Recebido</th><th>Cura</th><th>Abates</th></tr></thead><tbody>${R.res.slice().sort((a, b) => a.lado - b.lado || b.dano - a.dano).map(u => `<tr><td>${nm(u.id).replace('class="A"', 'style="color:var(--a)"').replace('class="B"', 'style="color:var(--b)"')}</td><td>${nf(u.dano)}</td><td>${nf(u.recebido)}</td><td>${nf(u.cura)}</td><td>${u.abates}</td></tr>`).join('')}</tbody></table></div>` : ''}<h3>Golpe a golpe</h3><div class="pv-lg" tabindex="0" aria-label="Golpe a golpe">${linhas.map(s => `<div>${s}</div>`).join('')}</div></section>`;

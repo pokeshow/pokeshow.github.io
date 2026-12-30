@@ -77,7 +77,7 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   const r = await bd('carregar_progresso', {p_conta: conta}); if (!r) throw new Recusa('invalido', 'Conta sem jogo começado.');
   if (r.progresso.aba !== p.aba) throw new Recusa('outra_aba', 'Sua conta foi aberta em outro lugar.');
   if (+r.progresso.versao !== p.versao) throw new Recusa('desatualizado', 'Progresso desatualizado.');
-  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Anotada(cat, S, null, comBonus(r, st.bonus)); let igual = true; J.presentes = (st.presentes || []).map(x => ({id: +x.id, valor: +x.valor}));
+  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Anotada(cat, S, null, comBonus(r, st.bonus)); let igual = true; J.presentes = [...(st.presentes || []), ...(st.itens_a_receber || [])].map(x => ({id: +x.id, valor: +x.valor, ...(x.item && {item: x.item})}));
   for (const t of p.trechos) { try { igual = J.repetir(t); } catch (e) { if (/^trecho inválido/.test(e.message)) throw new Recusa('invalido', e.message); throw e; } if (!igual) break; }
   const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT; if (p.fim) m.progresso.cena.saida = true;   // a página avisou que podia estar saindo
   const {local, registro} = J.caderno(foto), g = await bd('gravar_com_registro', {p_conta: conta, p_versao: p.versao, p_mudancas: m, p_motivo: 'hunt', p_envios: J.usados || [], p_registro: registro}), versao = +g.versao;
