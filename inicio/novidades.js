@@ -5,6 +5,23 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.2', data: '2026-12-30', itens: [
+    {icone: 'raio', titulo: 'Os golpes do seu pokémon na ficha', texto: 'A ficha ganhou a aba Golpes. Ela mostra cada golpe dele, com a raça, o poder, se é físico ou especial, o tempo de recarga e o nível em que libera. O AoE e o Z-move agora também ficam nessa aba.', raca: 'ELECTRIC', pokemon: 135}
+  ]},
+  {id: '2026-12-30.1', data: '2026-12-30', itens: [
+    {icone: 'novo', titulo: 'Seu shiny agora brilha de verdade', texto: 'Todo shiny ganhou uma estrela dourada ao lado do nome e um card com borda colorida e brilho. Você reconhece na hora, na equipe, na Mochila, no Market e na ficha.', raca: 'ELECTRIC', pokemon: 466},
+    {icone: 'trofeu', titulo: 'Capturou um shiny? Você vai saber', texto: 'Uma animação toma a tela, com o nome dele, a nota e onde ele foi guardado. Ela some sozinha e a sua hunt continua. Depois, um aviso no canto do mapa espera você clicar para abrir a ficha. Nos modos econômicos, aparece uma versão mais leve.', raca: 'PSYCHIC', pokemon: 150},
+    {icone: 'raio', titulo: 'Som de shiny', texto: 'Um som especial toca quando você captura um shiny, mesmo com o jogo em outra aba. Em Automações dá para ligar, desligar e ver um exemplo. O navegador só libera o som depois do seu primeiro clique na página.', raca: 'FAIRY', pokemon: 36}
+  ]},
+  {id: '2026-12-29.31', data: '2026-12-30', itens: [
+    {icone: 'raio', titulo: 'Chegou a megaevolução', texto: 'As 95 formas Mega estão liberadas. O seu pokémon ganha outro visual e outros atributos, e alguns até mudam de raça. Ele mantém o nível, o IV, a qualidade, a potência e o refino, e a nota dele sempre sobe, se já não for 10.', raca: 'FIRE', pokemon: 3006},
+    {icone: 'lupa', titulo: 'Fragmentos de Mega Stone na Outland', texto: 'Cada derrota na Outland tem 0,0012% de chance de soltar um Fragmento de Mega Stone, a mesma do Fragmento de Disco AoE. Junte 5, abra a Mochila, em Itens, e escolha a Mega Stone que você quiser. Não tem sorteio.', raca: 'PSYCHIC', pokemon: 3150},
+    {icone: 'nota', titulo: 'E os shinys?', texto: 'Pokémon shiny usa outra pedra, a Shiny Mega Stone, que virá só dos bosses. Como os bosses ainda não existem no jogo, por enquanto só os pokémons comuns megaevoluem.', raca: 'GHOST', pokemon: 3094},
+    {icone: 'passo', titulo: 'Como megaevoluir', texto: 'Com a pedra pronta, abra a ficha do pokémon, na aba Evoluções, e toque em Megaevoluir. Ele vai para a Coleção, para não ser vendido sem querer. Mudou de ideia? Dá para voltar à forma normal por 1 bilhão de ouro, mas a pedra gasta não volta.', raca: 'DRAGON', pokemon: 3445}
+  ]},
+  {id: '2026-12-29.30', data: '2026-12-30', itens: [
+    {icone: 'lupa', titulo: 'As Megas apareceram na ficha', texto: 'A aba Evoluções da ficha agora mostra também a forma Mega de quem tem uma. Toque nela e veja como ficariam os atributos, a vida e a nota do seu pokémon.', raca: 'GHOST', pokemon: 94}
+  ]},
   {id: '2026-12-29.29', data: '2026-12-29', itens: [
     {icone: 'nota', titulo: 'Ficha do pokémon mais completa', texto: 'Abra a ficha de um pokémon seu e veja, na aba Status e refino, quanto ele tem agora em cada atributo, com o IV ao lado. Dá para trocar entre Hunt e PvP. Logo abaixo ficam a base da espécie, o seu refino e o peso de cada atributo na nota. Números e barras usam a cor da nota dele.', raca: 'ELECTRIC', pokemon: 466},
     {icone: 'lupa', titulo: 'Veja como ele fica quando evoluir', texto: 'A aba Evoluções mostra a linha inteira do seu pokémon. Toque em uma evolução e compare os atributos, a vida e a nota de agora com os de depois, já com o IV, a qualidade, a potência e o refino dele.', raca: 'FIRE', pokemon: 6}

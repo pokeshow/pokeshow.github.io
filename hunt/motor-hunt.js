@@ -43,6 +43,11 @@ const ITENS = {
    AoE2 (Ao2 na Wiki): só o inicial, depois que ELE derruba ABATES selvagens; pega mais 1, colado no alvo, menos na Outland. Na Wiki são 150 mil; aqui, 100 mil (pedido do dono do projeto, 29/12/2026). Quem tem o disco usa só o disco. */
 const AOE = {raio: 4, atrai: 13, atrai2: 8, abates: 1e5, chance: .000012, pecas: 10};
 ITENS.aoe = {nome: 'Disco AoE', preco: 5e7, tipo: 'disco'}; ITENS.aoefrag = {nome: 'Fragmento de Disco AoE', tipo: 'peca'};   // sem preço: não se compra
+/* Megaevolução (Wiki, "Mega Evolução"). Pedido do dono do projeto (29/12/2026): os fragmentos caem na Outland, com a mesma chance do fragmento do AoE, e 5 viram a Mega Stone que a pessoa escolher (na Wiki caem dos chefes, que ainda não existem aqui, e são 10).
+   O resto é da Wiki: pokémon shiny só com a Shiny Mega Stone, feita do fragmento dela, que só cai de chefe (decisão do dono do projeto; ainda não há chefes: quando houver, ele soma em S.itens.megafragsh); a pedra é gasta; nível, IV, qualidade, potência e refino ficam; a vida não enche; quem megaevolui vai para a Coleção; voltar à espécie base custa 1 bilhão de ouro e a pedra não volta.
+   As pedras prontas ficam em S.itens['mega:<n>'] e S.itens['megash:<n>'], com o número da forma Mega. */
+const MEGA = {chance: AOE.chance, pecas: 5, voltar: 1e9}, km = (n, sh) => (sh ? 'megash:' : 'mega:') + n, kf = sh => sh ? 'megafragsh' : 'megafrag';
+ITENS.megafrag = {nome: 'Fragmento de Mega Stone', tipo: 'peca'}; ITENS.megafragsh = {nome: 'Fragmento de Mega Shiny Stone', tipo: 'peca'};   // sem preço: não se compra
 /* VIP: comprado com ouro do jogo (pedido do dono do projeto, 29/12/2026). dias: preço. XP do treinador e dos pokémons x1,5, multiplicando com o bônus do servidor, como na Wiki.
    S.vip é o instante, em ms, em que ele acaba, no relógio da Partida (Jogo.relogio), que vem do servidor: página e servidor chegam ao mesmo resultado. Comprar com o VIP valendo soma os dias. */
 const VIP = {xp: 1.5, pacotes: {30: 1e6, 60: 1.8e6, 90: 2.5e6}, teto: 3650}, DIA = 864e5;
@@ -74,6 +79,7 @@ function catalogo(dados) {
   M.linhagem(dados);
   const por = {}, filhos = {}; for (const d of dados) { por[d.n] = d; if (d.pai) (filhos[d.pai] ??= []).push(d.n); }
   for (const n in FORMAS) if (por[n]) (filhos[FORMAS[n]] ??= []).push(+n);
+  const megas = {}; for (const d of dados) if (d.selos.includes('MEGA')) (megas[d.base] ??= []).push(d.n);   // número da espécie: formas Mega dela
   const caca = d => d.nv != null && !d.onde.startsWith('não aparece');
   const regiao = d => d.grupo === 'Outland' ? 'Outland' : REGIOES.filter(r => r[0] !== 'Outland' && r[1] <= d.nv).pop()[0];
   const hunts = dados.filter(caca).map(d => ({n: d.n, nv: d.nv, regiao: regiao(d), e: d})).sort((a, b) => a.nv - b.nv || a.n - b.n);
@@ -87,7 +93,7 @@ function catalogo(dados) {
     const varios = l.length > 1 && new Set(l.map(k => por[k].tipos[0])).size > 1;
     return l.map(k => ({n: k, nivel: p.n === 133 ? 80 : nascer(por[k]), pedra: PENAS.has(p.n) ? 'Feather' : PEDRA[(varios ? por[k] : d).tipos[0]], shiny: p.shiny}));
   }
-  return {por, filhos, hunts, porHunt: Object.fromEntries(hunts.map(h => [h.n, h])), chancePedra, pedras, chance, evolucoes, nascer};
+  return {por, filhos, megas, hunts, porHunt: Object.fromEntries(hunts.map(h => [h.n, h])), chancePedra, pedras, chance, evolucoes, nascer};
 }
 const nota = M.nota;
 const custoRefino = n => 500 * (3 * n * n - 3 * n + 1);    // pedras do degrau n; ter +N custa 500 x N³ ao todo
@@ -115,6 +121,7 @@ function limpar(cat, s) {               // nada guardado no navegador entra no j
   for (const k in ITENS) { const q = int(s.itens?.[k], 0, 1e9, 0); if (q) r.itens[k] = q; }
   for (const b in BICICLETAS) if (s.itens?.[kb(b)] > 0) r.itens[kb(b)] = 1;
   for (const c in CASAS) { const q = int(s.itens?.[kc(c)], 0, 1e6, 0); if (q) r.itens[kc(c)] = q; }
+  for (const n of Object.values(cat.megas).flat()) for (const sh of [false, true]) { const q = int(s.itens?.[km(n, sh)], 0, 1e6, 0); if (q) r.itens[km(n, sh)] = q; }
   for (const k of new Set(Object.values(PEDRA))) { const q = int(s.pedras?.[k], 0, 1e9, 0); if (q) r.pedras[k] = q; }
   for (const k in (s.dex || {})) if (cat.por[k]) r.dex[k] = [int(s.dex[k]?.[0], 0, 1e12, 0), int(s.dex[k]?.[1], 0, 1e12, 0)];
   for (const k in r.sessao) r.sessao[k] = num(s.sessao?.[k], 0, 1e18, 0);
@@ -325,6 +332,7 @@ class Jogo {
     const bl = BICICLETAS.lendaria; if (h.nv > bl.acima && !(S.itens[kb('lendaria')] > 0) && r() < bl.chance) { this.emit({k: 'biciCaiu', r: 'lendaria', em: w}); this.ganharBici('lendaria'); }
     const cm = CASAS.mitica; if (h.nv > cm.acima && !(S.itens[kc('mitica')] > 0) && r() < cm.chance) { this.emit({k: 'casaCaiu', r: 'mitica', em: w}); this.ganharCasa('mitica'); }
     if (h.regiao === 'Outland' && r() < AOE.chance) { S.itens.aoefrag = (S.itens.aoefrag || 0) + 1; this.emit({k: 'fragCaiu', em: w, q: S.itens.aoefrag}); }
+    if (h.regiao === 'Outland' && r() < MEGA.chance) { S.itens.megafrag = (S.itens.megafrag || 0) + 1; this.emit({k: 'megaFrag', em: w, sh: false, q: S.itens.megafrag}); }
     const a = this.nivelT; S.xp += xp; if (this.nivelT > a) this.emit({k: 'nivelT', nv: this.nivelT});
     const casa = this.fatias; for (const q of S.time) if (q === p || casa.has(q) || q.hp > 0) this.dar(q, q === p ? xp : xp * (casa.get(q) || .05));
     for (const [q, f] of casa) if (!S.time.includes(q)) this.dar(q, xp * f);
@@ -389,6 +397,19 @@ class Jogo {
     const p = this.S.time.find(p => p.id === id); if (!p) return 'Leve o pokémon para a equipe para trocar.'; const e = this.cat.por[p.n], z = zDe(p, e); if (!z) return 'Ele não tem o Z-move.'; if (!racasZ(p, e).includes(tipo)) return 'O Z-move tem de ser de uma das raças dele.'; if (z.tipo === tipo && z.fis === !!fis) return 'O Z-move dele já está assim.'; if (p.cd.zf > 0) return `Espere ${Math.ceil(p.cd.zf / 1000)} s para trocar de novo.`;
     if (fis) p.zf = true; else delete p.zf; if (z.tipo !== tipo) p.zt = tipo; p.cd.zf = ZMOVE.espera; return '';
   }
+  fabricarMega(n, sh) {                 // 5 fragmentos viram a Mega Stone da forma escolhida; sh: a versão shiny, com os fragmentos dela
+    const I = this.S.itens, e = this.cat.por[n], k = kf(sh); if (!e || !e.selos.includes('MEGA')) return 'Essa Mega não existe.'; if (!(I[k] >= MEGA.pecas)) return `Faltam fragmentos: são ${MEGA.pecas} por Mega Stone.`;
+    if ((I[k] -= MEGA.pecas) <= 0) delete I[k]; I[km(n, sh)] = (I[km(n, sh)] || 0) + 1; this.emit({k: 'megaPedra', n, sh: !!sh}); return '';
+  }
+  virar(p, n) { this.st(p); p.n = n; p.cd = p.cd.zf ? {zf: p.cd.zf} : {}; this.st(p); if (p.col == null) p.col = 0; }   // st() corta a vida no máximo da forma: ela nunca sobe, só desce se não couber
+  megaevoluir(id, n) {
+    const S = this.S, p = this.achar(id); if (!p) return 'Pokémon não encontrado.'; if (!this.cat.megas[p.n]?.includes(n)) return 'Ele não tem essa Mega.'; const k = km(n, p.shiny); if (!(S.itens[k] > 0)) return `Falta 1 ${p.shiny ? 'Shiny ' : ''}Mega Stone dessa forma.`;
+    if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia, e quem megaevolui vai para ela.'; if (--S.itens[k] <= 0) delete S.itens[k]; this.virar(p, n); (S.dex[n] ??= [0, 0])[1]++; this.emit({k: 'mega', p}); return '';
+  }
+  retroceder(id) {                      // a Mega volta à espécie base; a pedra gasta não volta
+    const S = this.S, p = this.achar(id), e = p && this.cat.por[p.n]; if (!p) return 'Pokémon não encontrado.'; if (!e.selos.includes('MEGA')) return 'Ele não é uma Mega.'; if (S.ouro < MEGA.voltar) return 'Ouro insuficiente.';
+    if (p.col == null && this.guardados(true).length >= DEPOT) return 'A Coleção está cheia.'; S.ouro -= MEGA.voltar; this.virar(p, e.base); this.emit({k: 'desmega', p}); return '';
+  }
   venderTudo() { const S = this.S, l = S.depot.filter(p => p.col == null && !p.ini); let t = 0; for (const p of l) t += preco(p); S.ouro += t; S.depot = S.depot.filter(p => !l.includes(p)); return {q: l.length, t}; }
   vender(id) { const S = this.S, j = S.depot.findIndex(p => p.id === id); if (j < 0) return 'Só se vende quem está no Depot.'; if (S.depot[j].col != null) return 'Está na Coleção. Devolva ao Depot para vender.'; if (S.depot[j].ini) return 'O pokémon inicial não pode ser vendido.'; S.ouro += preco(S.depot[j]); S.depot.splice(j, 1); return ''; }
   maxCompra(k) { return Math.min(9999, Math.floor(this.S.ouro / ITENS[k].preco)); }
@@ -410,5 +431,5 @@ function estimar(cat, S, n, min, comItens, bici) {   // comItens: gasta as poç�
   const j = new Jogo(cat, c, null, M.semente(n)); j.bici = bici || ''; if (j.entrar(n, true)) return null; let t = 0; const fim = (min || 6) * 60000; while (t < fim && c.hunt) { j.tick(); t += DT; }
   const s = c.sessao, k = 3600000 / t; return {xp: s.xpT * k, ouro: s.ouro * k, abates: s.abates * k, caiu: !c.hunt, dura: t};
 }
-raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP};
+raiz.HuntMotor = {SUPOSTO, BICICLETAS, kb, CASAS, JUNTA, kc, LARG, ALT, VEZES, MAPA, DT, CORPO, INICIAIS, INICIAL, REGIOES, ITENS, PEDRA, PRECO_PEDRA, TIME, xpTotal, nivel, xpSelvagem, ouroSelvagem, catalogo, novo, limpar, sessao, terreno, Jogo, estimar, efic, preco, doTipo, nota, custoRefino, PASTAS, AOE, areaDe, ZMOVE, zDe, racasZ, VIP, MEGA, km, kf};
 })(typeof window === 'undefined' ? globalThis : window);
