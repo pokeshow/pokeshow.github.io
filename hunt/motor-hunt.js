@@ -167,7 +167,7 @@ function terreno(n) {
 /* rascunho da busca de caminho, reaproveitado para não criar um mapa novo a cada passo: VISTO guarda o número da busca em que a casa foi vista, PAI de onde se chegou nela */
 const VISTO = new Int32Array(LARG * ALT), PAI = new Int32Array(LARG * ALT), FILA = new Int32Array(LARG * ALT), VIZ = [-LARG, LARG, -1, 1, -LARG - 1, 1 - LARG, LARG - 1, LARG + 1]; let busca = 0;
 class Jogo {
-  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.boss = null; this.serie = null; this.irPara = 0; this.irT = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
+  constructor(cat, S, emit, rnd) { this.cat = cat; this.S = S; this.emit = emit || (() => {}); this.rnd = rnd || Math.random; this.t = 0; this.resto = 0; this.w = []; this.corpos = []; this.semDano = 1e9; this.desdeEntrada = 1e9; this.esperaBola = 0; this.esperaPocao = 0; this.esperaTroca = 0; this.esperaOrdem = 0; this.centro = 0; this.bici = ''; this.esperaBici = 0; this.casas = []; this.fila = []; this.quedasSeguidas = 0; this.boss = null; this.serie = null; this.desvio = null; this.irPara = 0; this.irT = 0; this.relogio = 0; this.bonus = []; this.mapa = MAPA; const h = S.hunt; S.hunt = null; if (h) this.entrar(h, true); }
   get nivelT() { return nivel(this.S.xp); }
   /* bônus do servidor inteiro ('xp', 'captura' ou 'shiny'): por quanto multiplicar agora. A lista vem do servidor e o relógio anda na Partida, igual nos dois lados */
   mais(tipo) { const b = this.bonus.find(x => x.tipo === tipo && x.ini <= this.relogio && this.relogio < x.fim); return b ? 1 + b.pct / 100 : 1; }
@@ -358,7 +358,9 @@ class Jogo {
     if (S.auto.pocao && this.esperaPocao <= 0 && p.hp < st.max * S.auto.limiar / 100) this.pocao();
     // o alvo é o selvagem mais próximo; só há troca de golpes encostado
     const dist = w => { const a = Math.abs(w.x - eu.x), b = Math.abs(w.y - eu.y); return Math.max(a, b) + .5 * Math.min(a, b); }, perto = w => Math.max(Math.abs(w.x - eu.x), Math.abs(w.y - eu.y)) <= (w.boss ? 2 : 1);   // o boss é gigante: a luta começa a duas casas
-    let alvo = null; for (const w of this.w) if (!alvo || dist(w) < dist(alvo) - 1e-9) alvo = w; if (this.alvo && this.alvo.hp > 0 && this.w.includes(this.alvo) && perto(this.alvo)) alvo = this.alvo; this.alvo = alvo;
+    let alvo = null; for (const w of this.w) if (!alvo || dist(w) < dist(alvo) - 1e-9) alvo = w; if (this.alvo && this.alvo.hp > 0 && this.w.includes(this.alvo) && perto(this.alvo)) alvo = this.alvo;
+    // o mais próximo estava cercado pelo próprio bando: vai até quem dá para alcançar (desvio), sem mudar de ideia no meio, até encostar em alguém
+    if (this.desvio) { if (!alvo || perto(alvo) || !this.w.includes(this.desvio)) this.desvio = null; else alvo = this.desvio; } this.alvo = alvo;
     // quem levou golpe em área (w.vem) corre até encostar no pokémon. Continua apanhando junto, mas só o alvo revida (pedido do dono do projeto, 29/12/2026)
     const chega = w => { if (perto(w) || (w.passeio -= DT) > 0) return; let m = null, md = dist(w); for (let i = 0; i < 9; i++) { const x = w.x + i % 3 - 1, y = w.y + (i / 3 | 0) - 1, d = dist({x, y}); if (d < md - .1 && this.livre(x, y, w)) { md = d; m = [x, y]; } } if (!m) { m = this.caminho(w, eu); if (m && !this.livre(m[0], m[1], w)) m = null; } if (m) { w.passeio = 0; this.passo(w, m[0], m[1], CORRE); } else w.passeio = 500; };
     for (const w of this.w) { w.anda -= DT; w.pausa -= DT; w.basico -= DT; for (const k in w.cd) if ((w.cd[k] -= DT) <= 0) delete w.cd[k];
@@ -370,7 +372,7 @@ class Jogo {
     if (this.tr.anda <= 0 && this.rastro.length > 0) { const [x, y] = this.rastro.shift(); this.passo(this.tr, x, y, PASSO_TREINADOR * this.ritmo); if (this.rastro.length > 3) this.rastro.shift(); }
     if (!alvo || eu.anda > 0) return;
     if (!perto(alvo)) {
-      if (eu.folga > 0) return; const c = this.caminho(eu, alvo); if (!c) return;
+      if (eu.folga > 0) return; let c = this.caminho(eu, alvo); if (!c) { this.alvo = alvo = this.desvio = this.alcancavel(eu); c = alvo && this.caminho(eu, alvo); if (!c) return; }
       if (!this.bici && eu.passos-- <= 0) { const {cada, dura} = PAUSA; eu.passos = cada[0] + Math.floor(r() * (cada[1] - cada[0] + 1)); eu.folga = dura[0] + r() * (dura[1] - dura[0]); return; }   // a pé, para um pouco, olha em volta e segue; de bicicleta, vai direto
       this.rastro.push([eu.x, eu.y]); this.passo(eu, c[0], c[1], PASSO * this.ritmo); return;
     }
@@ -394,6 +396,12 @@ class Jogo {
     for (let i = 0; i < fim; i++) { const b = FILA[i]; if (i && Math.abs(b % LARG - a.x) <= 1 && Math.abs((b / LARG | 0) - a.y) <= 1) { let c = b; while (PAI[c] !== casa) c = PAI[c]; return [c % LARG, c / LARG | 0]; }
       for (const d of VIZ) { const c = b + d; if (chao[c] && VISTO[c] !== busca) { VISTO[c] = busca; PAI[c] = b; FILA[fim++] = c; } } }
     return null;
+  }
+  /* o selvagem a menos passos de u, contando só os que têm caminho livre. Só é chamada quando o mais próximo em linha reta não tem */
+  alcancavel(u) {
+    let m = null; const casa = u.y * LARG + u.x, onde = new Map(this.w.map(w => [w.y * LARG + w.x, w])), visto = new Set([casa]), q = [casa];
+    for (let i = 0; i < q.length && !m; i++) for (const d of VIZ) { const c = q[i] + d; if (onde.has(c)) { m = onde.get(c); break; } if (this.ter.chao[c] && !visto.has(c)) { visto.add(c); q.push(c); } }
+    return m;
   }
   abater(w) {
     if (w.boss) return this.vencerBoss();

@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-30.destrava', data: '2026-12-30', itens: [
+    {icone: 'raio', titulo: 'A hunt não trava mais perto dos lagos', texto: 'Às vezes o selvagem mais próximo ficava cercado pelo próprio bando, e o seu pokémon parava sem achar caminho. Agora ele vai até quem consegue alcançar e a caçada continua. Se a sua hunt estava parada, ela volta sozinha ao atualizar.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
   {id: '2026-12-30.pvptoken', data: '2026-12-30', itens: [
     {icone: 'trofeu', titulo: 'Vença no PvP e ganhe Boss Tokens', texto: 'Cada vitória no PvP ranqueado dá 1 Boss Token, a entrada para desafiar um boss. Ele chega sozinho à sua Mochila em alguns minutos, com o jogo aberto, ou na próxima vez que você entrar. Dá para ganhar até 100 por dia. Amistosos e lutas que não valem pontos não dão prêmio.', raca: 'DRAGON', pokemon: 150}
   ]},
