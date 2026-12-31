@@ -1,6 +1,9 @@
 /* Servidor do jogo. Público de propósito: não há segredo aqui. A função do Supabase importa este arquivo e entrega em "bd" o acesso ao banco.
-   Pedidos: {op:'carregar'}, {op:'novo', n}, {op:'jogar', versao, aba, trechos}, {op:'pvp', partida}. */
-const {HuntMotor: H, Conversor: C, Partida} = globalThis;
+   Pedidos: {op:'carregar'}, {op:'novo', n}, {op:'jogar', versao, aba, trechos}, {op:'pvp', partida}, {op:'vivo', partida}. */
+import '../pvp/vivo-base.js';
+import '../pvp/duelo-motor.js';
+import '../pvp/tatica-motor.js';
+const {HuntMotor: H, Conversor: C, Partida} = globalThis, VB = globalThis.VivoBase, VM = {...globalThis.VivoModos};   // guardados aqui: a função carrega mais de uma versão do jogo
 export const MAX_TICKS = 24000;           // 20 minutos de jogo por pedido
 class Recusa extends Error { constructor(cod, m) { super(m); this.cod = cod; } }
 export {Recusa};
@@ -70,6 +73,14 @@ async function duelo(cat, bd, conta, p) {
   if (a.length && b.length) r = M.lutar(a, b, {semente: x.semente, comMega: cat.comMega ??= M.comMega(Object.values(cat.por))});
   await bd('pvp_fechar_partida', {p_partida: p.partida, p_vence: r.vence, p_ms: r.t, p_vivos: r.vivos}); return {pronta: true};
 }
+/* PvP ao vivo: as rodadas já aconteceram e estão no banco. Aqui elas são repetidas com as regras publicadas, e o resultado é guardado uma vez só. Partida que ainda não acabou não muda. */
+async function julgar(cat, bd, conta, p) {
+  if (!Number.isSafeInteger(p.partida) || p.partida < 1) throw new Recusa('invalido', 'Pedido inválido.');
+  const x = await bd('vivo_julgar', {p_conta: conta, p_partida: p.partida}); if (!x) return {pronta: true}; const R = VM[x.modo];
+  if (!R || R.versao !== x.versao) { await bd('vivo_resultado', {p_partida: p.partida, p_vence: null, p_motivo: 'anulada'}); return {pronta: true}; }
+  const s = VB.repetir(R, cat, x.times, x.rodadas, x.r0); if (!s.fim) return {pronta: false};
+  await bd('vivo_resultado', {p_partida: p.partida, p_vence: s.fim.vence, p_motivo: s.fim.motivo}); return {pronta: true};
+}
 const semente = () => crypto.getRandomValues(new Int32Array(1))[0];
 /* marca: os 8 primeiros caracteres do código da aba dizem em que versão do jogo ela foi aberta; a função recusa a aba que tenta jogar com outra */
 export async function tratar(cat, bd, conta, p, marca = '') {
@@ -77,7 +88,7 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   // o relógio do jogo desta conta, em ms inteiros; só o servidor o lê, e o navegador recebe pronto
   const comBonus = (r, bonus) => ({...r.progresso.cena, relogio: Math.floor(Date.parse(r.progresso.tempo_ate)), bonus});
   const abrir = async () => { const id = crypto.randomUUID(), aba = marca ? marca + id.slice(8) : id, r = await bd('abrir_progresso', {p_conta: conta, p_aba: aba}); if (!r) return {S: null}; return {S: C.doBanco(r), cena: comBonus(r, st.bonus), versao: +r.progresso.versao, aba, presentes: r.presentes || []}; };
-  if (p.op === 'pvp') return duelo(cat, bd, conta, p);
+  if (p.op === 'pvp') return duelo(cat, bd, conta, p); if (p.op === 'vivo') return julgar(cat, bd, conta, p);
   if (p.op === 'carregar') {               // se os minutos sem conexão não puderem ser guardados, o jogo abre assim mesmo, de onde estava
     let ausente = null; try { ausente = await continuar(cat, bd, conta, st.bonus.map(b => b.corte ? {...b, fim: Math.min(b.fim, b.corte)} : b)); } catch (e) { console.error('hunt sem conexão:', e.message); }
     const a = await abrir(); return ausente ? {...a, ausente} : a;

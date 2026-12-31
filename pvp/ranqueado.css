@@ -1,8 +1,8 @@
 /* PvP contra outros jogadores: aba Ranqueado, fila, avisos e editor. Tudo começa com pr-; o simulador continua em pvp.css */
-.pr-ab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pr-ab{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:10px;margin-bottom:14px}
 .pr-ab button{display:grid;gap:2px;min-height:58px;padding:9px 16px;border:2px solid #59343f;border-radius:10px;background:var(--well);text-align:start}.pr-ab b{font-size:17px;font-weight:600;line-height:1.2}.pr-ab small{font-size:13px;color:var(--dim)}
 .pr-ab button:hover{background:#2a1a26}.pr-ab [aria-pressed=true]{border-color:#c98a55;background:linear-gradient(#a764cb,#6b3390);color:#fff}.pr-ab [aria-pressed=true] small{color:#f0dcf8}
-.pr,.pr-ft{display:none}[data-pr=ranq]>.pr{display:block}[data-pr=ranq]>.pv-g,[data-pr=fita]>.pr-ab{display:none}
+.pr,.pr-ft{display:none}[data-pr=ranq]>.pr{display:block}[data-pr=extra]>.pr-extra:not([hidden]){display:block}[data-pr=ranq]>.pv-g,[data-pr=extra]>.pv-g,[data-pr=fita]>.pr-ab{display:none}
 [data-pr=fita]>.pr-ft{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:12px;font-size:16px}.pr-ft p{overflow-wrap:anywhere}.pr-ft span{margin-inline-start:auto;color:var(--dim);font-size:14px}
 /* luta reassistida: sem as listas de montar times */
 .pv-so .pv-g>:first-child,.pv-so .pv-m>details,.pv-so #pv-tx{display:none}.pv-so .pv-g>:nth-child(3){grid-row:auto}
@@ -58,3 +58,7 @@ html.cel.dei .pr-ed>footer{flex-wrap:nowrap;padding-block:6px}html.cel.dei .pr-e
 html.cel.dei .pr-pi:not(body.com-janela *){top:auto;bottom:62px;left:74px;transform:none}
 html.cel.dei .pv-m{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:10px 16px;align-items:start}html.cel.dei .pv-m>.pv-pal{grid-area:1/1/5/2}html.cel.dei .pv-m>:not(.pv-pal){grid-column:2}
 html.cel.dei .pv-so{position:relative}html.cel.dei .pv-so>.pr-ft{position:absolute;inset:10px 12px auto 346px;z-index:1}html.cel.dei .pv-so .pv-m{padding-top:10px}html.cel.dei .pv-so .pv-pl{margin-top:96px}html.cel.dei .pv-so .pv-g{grid-template-columns:minmax(0,1fr)}
+
+/* quatro abas: em janela estreita, duas por linha */
+#pvp{container:pvp/inline-size}@container pvp (max-width:640px){.pr-ab{grid-template-columns:1fr 1fr;gap:8px}.pr-ab button{min-height:52px;padding:7px 11px}.pr-ab b{font-size:15px}.pr-ab small{font-size:12px;line-height:1.25}}
+html.cel.dei .pr-ab{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}html.cel.dei .pr-ab small{display:none}html.cel.dei .pr-ab button{min-height:44px;align-content:center}

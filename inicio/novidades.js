@@ -5,6 +5,10 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.vivo', data: '2026-12-31', itens: [
+    {icone: 'raio', titulo: 'Duelo de Treinadores: agora você comanda a luta', texto: 'Uma aba nova no PvP. Leve 3 pokémons, escolha 3 golpes para cada um e enfrente outro jogador ao vivo. A cada rodada os dois escolhem em segredo: atacar, defender, guardar energia, trocar ou soltar o Z-Move. O menor nível vale para os dois lados, então ganha quem pensa melhor. Dá para treinar contra o computador antes.', raca: 'FIRE', pokemon: 6},
+    {icone: 'alvo', titulo: 'Arena Tática: mova o time pelo tabuleiro', texto: 'Outra aba nova no PvP. Com 3 ou 4 pokémons e 2 ações por vez, você decide quem anda e quem ataca, e vê o dano exato antes do golpe. Vence quem derrubar o outro time ou dominar o centro. A luta também é nivelada pelo menor nível, e dá para treinar contra o computador ou desafiar um amigo.', raca: 'FIGHTING', pokemon: 68}
+  ]},
   {id: '2026-12-31.loja', data: '2026-12-31', itens: [
     {icone: 'cofre', titulo: 'Loja de troca: use os seus Boss Points', texto: 'Cada vitória contra um boss dá 1 Boss Point, e agora eles têm uso. Abra Bosses e toque em Loja de troca para escolher: Fragmento de Mega Stone por 150, Fragmento de Mega Shiny Stone por 200, Fragmento de Z-Move por 200 ou Safari Ticket por 200. Os pontos que você já juntou valem, e os prêmios que caem na luta continuam iguais.', raca: 'PSYCHIC', pokemon: 150}
   ]},

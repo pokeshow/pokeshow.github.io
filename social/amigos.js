@@ -20,7 +20,7 @@ function marca() {
   if (!n) { b?.remove(); a.removeAttribute('title'); return; } if (!b) { b = document.createElement('span'); b.className = 'am-n'; a.append(b); }
   b.textContent = n > 99 ? '99+' : n; a.title = [resumo.pedidos && `${resumo.pedidos} ${resumo.pedidos > 1 ? 'pedidos' : 'pedido'} de amizade`, resumo.novas && `${resumo.novas} ${resumo.novas > 1 ? 'mensagens novas' : 'mensagem nova'}`].filter(Boolean).join(' e ');
 }
-async function perguntar() { if (!dentro() || document.hidden) return; const quem = vez; try { const r = await rpc('amigos_resumo'); if (quem !== vez) return; const mudou = r.pedidos !== resumo.pedidos || r.novas !== resumo.novas; resumo = r; marca(); if (r.desafios?.length) dispatchEvent(new CustomEvent('desafio-pvp', {detail: r.desafios})); if (aberta && mudou) ler(); } catch (e) { /* sem conexão: tenta na próxima */ } }
+async function perguntar() { if (!dentro() || document.hidden) return; const quem = vez; try { const r = await rpc('amigos_resumo'); if (quem !== vez) return; const mudou = r.pedidos !== resumo.pedidos || r.novas !== resumo.novas; resumo = r; marca(); if (r.desafios?.length) dispatchEvent(new CustomEvent('desafio-pvp', {detail: r.desafios})); if (r.ao_vivo?.length) dispatchEvent(new CustomEvent('desafio-vivo', {detail: r.ao_vivo})); if (aberta && mudou) ler(); } catch (e) { /* sem conexão: tenta na próxima */ } }
 
 /* ---------- Janela ---------- */
 (window.JANELAS ??= []).push({id: 'amigos', titulo: 'Amigos', nome: 'a lista de amigos',

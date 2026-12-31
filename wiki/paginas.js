@@ -764,10 +764,18 @@ VIP (+${nf((H.VIP.xp - 1) * 100)}%) junto com um bônus de +100% dá **+${nf((H.
 Toque nos indicadores de bônus para ver a conta explicada.`);
 
 /* ================= PVP ================= */
-p('pvp', 'pvp', 'Como funciona o PvP', 'Cinco pokémons de cada lado, em um tabuleiro. Você monta, eles lutam.', 448, 'FIGHTING', ({H, M, N, nf}) => `
+p('pvp', 'pvp', 'Como funciona o PvP', 'Lute sozinho contra outros times ou comande cada golpe, ao vivo.', 448, 'FIGHTING', ({H, M, N, nf}) => `
+Há dois tipos de PvP. No **automático**, você monta o time e assiste. No **ao vivo**, você dá as ordens e o adversário responde na hora.
+
+## Ao vivo: você comanda
+- **[[duelo-de-treinadores|Duelo de Treinadores]]:** 3 pokémons, um em campo por vez. Os dois escolhem em segredo.
+- **[[arena-tatica|Arena Tática]]:** no tabuleiro, um de cada vez. Você anda e escolhe o alvo.
+
+Nos dois, a luta é nivelada pelo menor nível, e só contam a espécie, os golpes e as suas decisões. O resto desta página é sobre o PvP automático.
+
+## Automático: você monta, eles lutam
 Você escolhe até **5 pokémons** e a posição de cada um. A luta acontece sozinha, com os seus próprios pokémons: nível, IV, refino e tudo o que você construiu contam.
 
-## Três jeitos de lutar
 - **[[ranqueado|Ranqueado]]:** fila contra outros jogadores, valendo pontos.
 - **[[amistoso|Amistoso]]:** convite a um amigo, sem valer pontos.
 - **[[amistoso|Treinamento]]:** simulador livre, com qualquer pokémon.
@@ -787,7 +795,7 @@ ${tab([['Nível do pokémon', 'Nível na luta'], ...[100, 150, 300, 500, 1000, 5
 Vence quem derrubar o time todo. Se passarem **${nf(M.SUPOSTO.TETO / 60000)} minutos**, vence quem tiver mais pokémons de pé e, no empate, mais vida.`);
 
 p('passivas', 'pvp', 'Passivas', 'Os efeitos especiais que só alguns pokémons têm, e só no PvP.', 94, 'GHOST', ({dados, nf}) => `
-**${nf(dados.filter(d => d.passiva).length)} espécies** têm uma passiva. Ela não precisa ser ligada: acontece sozinha durante a luta de PvP. Na hunt e nos bosses, as passivas não têm efeito.
+**${nf(dados.filter(d => d.passiva).length)} espécies** têm uma passiva. Ela não precisa ser ligada: acontece sozinha durante a luta de PvP automático. Na [[arena-tatica|Arena Tática]] elas têm efeitos próprios, e no [[duelo-de-treinadores|Duelo de Treinadores]], na hunt e nos bosses não têm efeito.
 
 {{passivas}}`);
 
@@ -830,6 +838,102 @@ Não vale pontos nem Boss Token, e não pede nível mínimo.
 É o simulador livre, dentro da janela de PvP. Monte os dois lados com qualquer pokémon, do jeito que quiser, e assista. A análise mostra quem causou mais dano, quem recebeu e qual lado tende a vencer.
 
 > Use o Treinamento para testar posição e passivas antes de mexer na formação do ranqueado.`);
+
+/* o que vale igual para o Duelo de Treinadores e para a Arena Tática */
+const AOVIVO = `## Onde lutar
+- **Procurar adversário:** a partir do nível **${raiz.WIKI_N.vivoNivel}** de treinador. Pode fechar a janela enquanto espera: a hunt continua, e a luta abre quando alguém aparecer.
+- **Desafiar um amigo:** ele precisa estar com o jogo aberto e tem ${raiz.WIKI_N.vivoConvite} minutos para aceitar. Não vale pontos.
+- **Treinar contra o computador:** no fácil, normal ou difícil, sem valer pontos.
+
+## Pontos
+Cada um dos dois modos tem a sua própria tabela da semana, separada do [[ranqueado|Ranqueado]]. Entre iguais, vencer dá **+${raiz.WIKI_N.vivoK / 2}**. A tabela zera no sábado, às 23h59 de Brasília. Estes modos ainda não dão prêmio.
+
+Se a conexão cair, volte à aba: a luta continua de onde está enquanto houver tempo.`;
+
+/* duelo-de-treinadores: início */
+p('duelo-de-treinadores', 'pvp', 'Duelo de Treinadores', 'Um contra um, com 3 pokémons. Você e o adversário escolhem em segredo, e tudo acontece junto.', 143, 'NORMAL', ({nf}) => { const V = raiz.VivoModos.duelo, R = V.R, pc = v => `${nf(Math.round(v * 100))}%`; return `
+Aqui a luta não é automática. A cada rodada você dá uma ordem ao pokémon em campo, e o adversário faz o mesmo sem você ver. Quando os dois escolhem, as duas ordens acontecem.
+
+## O seu time
+- São **${V.max} pokémons** seus, com até **3 golpes** cada um. Você escolhe os golpes antes da luta.
+- A luta é nivelada por baixo: o **menor nível** entre todos os pokémons vale para os dois lados.
+- IV, qualidade, potência, refino e shiny não mudam a força. Aqui contam a espécie, os golpes e as suas decisões.
+- No começo os dois escolhem em segredo quem entra primeiro. O time do outro fica à vista.
+
+## O que dá para fazer em cada rodada
+${tab([['Ordem', 'Energia', 'O que acontece'],
+  ['Atacar', 'Depende do golpe', 'O mais rápido bate primeiro. Se derrubar, o outro não chega a atacar'],
+  ['Defender', `Ganha 1 se segurar um golpe`, `Segura ${pc(R.DEFESA[0])} do dano. Na segunda vez seguida segura ${pc(R.DEFESA[1])}, e na terceira nada`],
+  ['Guardar energia', `Ganha ${R.CARGA}`, `Naquela rodada você sofre ${pc(R.ABERTO - 1)} mais dano`],
+  ['Trocar', 'De graça', 'Quem entra leva o golpe do adversário'],
+  ['Z-Move', `Gasta ${R.Z}`, `Uma vez por luta. A defesa segura só ${pc(R.DEFZ)} dele`]])}
+
+São **${V.prazo} segundos** por rodada. Se o tempo acabar, o seu pokémon só guarda energia, e **2 vezes seguidas** assim é derrota.
+
+## Energia e golpes
+Cada lado começa com **${R.INICIO} de energia** e guarda até ${R.MAXE}. Ela é do treinador, não do pokémon: trocar não faz perder. Quem perde um pokémon ganha 1.
+${tab([['Classe', 'Poder na Pokedex', 'Energia'], ['Leve', 'até 60', 'De graça'], ['Médio', '61 a 100', 'Gasta 1'], ['Forte', '101 a 150', 'Gasta 2'], ['Supremo', '151 ou mais', 'Gasta 3']])}
+
+- **Desequilíbrio:** se o seu golpe Forte, Supremo ou Z-Move bater em uma defesa, você sofre ${pc(R.DESEQ - 1)} mais dano na rodada seguinte.
+- **Raças:** a vantagem conta como no resto do PvP. Veja [[racas]]. Golpe da própria raça causa ${pc(R.RACA - 1)} mais.
+- **Limite por golpe:** nenhum golpe tira mais de ${pc(R.TETO)} da vida cheia. O Z-Move tira até ${pc(R.TETOZ)}.
+- **Sorte:** cada golpe varia até 7% para cima ou para baixo.
+
+## Como vencer
+Derrube os ${V.max} pokémons do outro. Depois de ${R.RODADAS} rodadas, vence quem tiver mais pokémons de pé e, no empate, mais vida.
+
+> Defender é forte contra quem gasta tudo, e fraco contra quem guarda energia ou troca. Tente adivinhar a próxima ordem do outro.
+
+${AOVIVO}`; });
+/* duelo-de-treinadores: fim */
+
+/* arena-tatica: início */
+p('arena-tatica', 'pvp', 'Arena Tática', 'Você move cada pokémon e escolhe o alvo, turno a turno, contra outro jogador.', 68, 'FIGHTING', ({nf}) => { const T = raiz.TaticaMotor, R = T.REGRAS, pc = v => `${nf(Math.round(Math.abs(v - 1) * 100))}%`; return `
+Aqui a luta não é automática. Você anda pelo tabuleiro, escolhe o golpe e o alvo, e o adversário responde na vez dele. **Não há sorte:** a tela mostra o dano exato antes de você atacar.
+
+## O seu time
+- De **${R.MIN} a ${R.TIME} pokémons** seus, com até **3 golpes** cada um. Você escolhe os golpes antes da luta.
+- O time começa nas três fileiras de trás.
+- A luta é nivelada por baixo: o **menor nível** entre todos os pokémons vale para os dois lados.
+- IV, qualidade, potência, refino e shiny não mudam a força. Aqui contam a espécie, os golpes e as suas decisões.
+
+## A sua vez
+1. Você tem **${R.ACOES} ações**. Quem começa a partida tem só 1 na primeira vez.
+2. **Cada ação é uma coisa só:** andar, atacar ou defender.
+3. Use as ações com o mesmo pokémon, como andar e depois atacar, ou uma com cada um. O mesmo pokémon não ataca nem anda duas vezes na mesma vez.
+4. Quando as ações acabam, a vez **se encerra sozinha**. Enquanto sobra uma, dá para desfazer a anterior ou passar a vez.
+
+A faixa acima do tabuleiro mostra de quem é a vez e quantas ações faltam: azul é a sua, vermelha é a do adversário.
+
+São **${R.PRAZO} segundos** por vez. Se o tempo acabar, vale a ação que você já fez. Sem nenhuma, ${R.ACOES} dos seus pokémons só defendem, e **${R.AUSENTE} vezes seguidas** assim é derrota.
+
+## Como vencer
+- Derrube todos os pokémons do outro, ou
+- faça **${R.META} pontos no centro**. Você ganha 1 ponto ao encerrar a vez com mais pokémons do que o adversário nas 4 casas do meio.
+
+Depois de ${R.TURNOS} vezes, vence quem tiver mais pontos e, no empate, mais vida.
+
+## Os golpes
+Cada pokémon ganha **1 de energia** no começo da vez, até ${R.ENERGIA_MAX}. A classe do golpe vem do poder dele na Pokedex.
+${tab([['Classe', 'Poder', 'Força', 'Energia', 'O que tem de especial'], ...R.CLASSES.map((c, i) => [c.nome, c.ate > 1e6 ? `${R.CLASSES[i - 1].ate + 1} ou mais` : `até ${c.ate}`, `×${nf(c.x, 2)}`, c.custo ? `Gasta ${c.custo}` : 'De graça', c.mais ? 'Alcança 1 casa a mais' : c.nome === 'Forte' ? 'Ativa a passiva' : '-'])])}
+
+- **Defender** corta o dano pela metade até a sua próxima vez e dá 1 de energia a mais.
+- **Força Z:** uma vez por partida, um golpe causa ${pc(R.Z)} mais e ninguém desvia.
+- **Raças:** super eficaz é ×${nf(R.EF[2], 1)} e, em dobro, ×${nf(R.EF[4], 1)}. Golpe da própria raça causa ${pc(R.RACA)} mais.
+
+## O tabuleiro
+- **Casas coloridas:** quem ataca de cima delas com um golpe daquela raça causa ${pc(R.CASA)} mais.
+- **Pedras e inimigos** fecham o caminho. Aliados deixam passar.
+- O lugar das pedras e das casas coloridas muda a cada partida e é igual para os dois lados.
+- Cada pokémon anda de 2 a 5 casas. Quem tem mais SPD anda mais, e quem só bate de perto anda 1 a mais e bate mais forte.
+
+> Toque em um pokémon do adversário para ver, em vermelho, até onde ele alcança.
+
+## As passivas nesta arena
+${tab([['Passiva', 'Quando', 'O que faz'], ...Object.entries(T.PASSIVAS).map(([n, [q, t]]) => [n, q === 'golpe' ? 'Ao acertar um Forte' : 'Sempre', t])])}
+
+${AOVIVO}`; });
+/* arena-tatica: fim */
 
 /* ================= JOGADORES ================= */
 p('ranking', 'gente', 'Ranking e jogadores online', 'Os 100 primeiros em três listas.', 384, 'DRAGON', () => `
@@ -993,6 +1097,7 @@ raiz.WIKI_PAGINAS = L;
 
 /* Cada novidade de inicio/novidades.js e a página que explica o assunto: uma página por item, na mesma ordem, separadas por espaço. "-" = não é assunto da Wiki. */
 raiz.WIKI_MUDANCAS = {
+  '2026-12-31.vivo': 'duelo-de-treinadores arena-tatica',
   '2026-12-31.loja': 'bosses',
   '2026-12-31.venda': 'vender',
   '2026-12-31.mochila': 'tela',

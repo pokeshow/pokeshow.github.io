@@ -65,7 +65,7 @@ async function terminou(id) {
   const eu = vez; if (aberta) carregar(); let x; try { x = await rpc('pvp_fita', {p_id: id}); } catch (e) { return; } if (eu !== vez) return;
   const m = x.am && modo() === 'nada' ? 'aviso' : modo(); if (m === 'nada') return;
   // não atrapalha quem está digitando, lendo outra janela ou com a aba escondida: aí vira aviso
-  const livre = !document.hidden && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && ['', 'hunt', '#hunt', '#pvp'].includes(location.hash) && !ed;
+  const livre = !document.hidden && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && ['', 'hunt', '#hunt', '#pvp'].includes(location.hash) && !ed && !window.PvPVivo?.ocupado();
   if (m === 'completa' && livre) return assistir(x);
   const r = x.vence < 0 ? 0 : x.vence === x.lado ? 1 : -1, c = cartao(`<p class="${r > 0 ? 'v' : r < 0 ? 'd' : ''}"><b>${r > 0 ? 'Vitória' : r < 0 ? 'Derrota' : 'Empate'}</b> contra ${esc(x.nick || UM)}<span>${pontos(x)}</span></p><button class="b" data-as>Assistir</button>`, 15000);
   c.querySelector('[data-as]').onclick = () => { c.remove(); assistir(x); };
@@ -82,10 +82,12 @@ async function assistir(x) {
 
 /* ---------- Janela ---------- */
 let el = null, tela = null, abas = null, fitaEl = null, aberta = false, onde = 'ranq', D = null, erro = '', ed = null, carregado = 0;
+/* Outros modos se registram aqui, antes de a janela abrir: {id, nome, sub, mostra(caixa), esconde()} (pvp/vivo.js) */
+const EXTRAS = window.PvPAbas = [], caixas = {};
 const abrir0 = window.PvP.abrir;
 window.PvP.abrir = (e, dex) => { abrir0(e, dex); monta(e); };
 function monta(e) {
-  el = e; abas = document.createElement('nav'); abas.className = 'pr-ab'; abas.setAttribute('aria-label', 'Modos do PvP'); fitaEl = document.createElement('div'); fitaEl.className = 'pr-ft'; tela = document.createElement('div'); tela.className = 'pr'; el.prepend(abas, fitaEl); el.append(tela);
+  el = e; abas = document.createElement('nav'); abas.className = 'pr-ab'; abas.setAttribute('aria-label', 'Modos do PvP'); fitaEl = document.createElement('div'); fitaEl.className = 'pr-ft'; tela = document.createElement('div'); tela.className = 'pr'; el.prepend(abas, fitaEl); el.append(tela); for (const x of EXTRAS) { const c = caixas[x.id] = document.createElement('div'); c.className = 'pr pr-extra'; c.dataset.x = x.id; el.append(c); for (const t of ['click', 'pointerdown', 'input', 'change']) c.addEventListener(t, ev => ev.stopPropagation()); }
   // os cliques daqui não chegam ao simulador, que ouve o mesmo elemento
   for (const [x, f] of [[abas, clique], [fitaEl, clique], [tela, clique]]) { x.addEventListener('click', ev => { ev.stopPropagation(); f(ev); }); for (const t of ['pointerdown', 'input', 'change']) x.addEventListener(t, ev => ev.stopPropagation()); }
   tela.addEventListener('input', digitou); tela.addEventListener('change', digitou); tela.addEventListener('pointerdown', pega); tela.addEventListener('pointermove', move); tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel', solta);
@@ -93,9 +95,9 @@ function monta(e) {
 }
 function visivel() { const a = location.hash === '#pvp' && !!el; if (a === aberta) return; aberta = a; if (a) { if (onde === 'fita') return; if (!ed) carregar(); } }
 function mostra(o) {
-  if (onde === 'fita' && o !== 'fita') window.PvP.sairFita(); onde = o; el.dataset.pr = o;
-  abas.innerHTML = [['ranq', 'Ranqueado', 'Contra outros jogadores'], ['treino', 'Treinamento', 'Simule sem valer pontos']].map(([k, t, s]) => `<button data-ab="${k}" aria-pressed="${o === k}"><b>${t}</b><small>${s}</small></button>`).join('');
-  if (o === 'ranq') { pinta(); if (aberta && Date.now() - carregado > 3000) carregar(); } dispatchEvent(new Event('resize'));
+  if (onde === 'fita' && o !== 'fita') window.PvP.sairFita(); const era = EXTRAS.find(x => x.id === onde && x.id !== o), novo = EXTRAS.find(x => x.id === o); onde = o; el.dataset.pr = novo ? 'extra' : o; era?.esconde(); for (const k in caixas) caixas[k].hidden = k !== o;
+  abas.innerHTML = [['ranq', 'Ranqueado', 'Contra outros jogadores'], ...EXTRAS.map(x => [x.id, x.nome, x.sub]), ['treino', 'Treinamento', 'Simule sem valer pontos']].map(([k, t, s]) => `<button data-ab="${k}" aria-pressed="${o === k}"><b>${t}</b><small>${s}</small></button>`).join('');
+  abas.style.setProperty('--n', EXTRAS.length + 2); novo?.mostra(caixas[o]); if (o === 'ranq') { pinta(); if (aberta && Date.now() - carregado > 3000) carregar(); } dispatchEvent(new Event('resize'));
 }
 async function carregar() {
   if (!dentro()) return; const eu = vez; carregado = Date.now(); try { const r = await rpc('pvp_tela'); if (eu !== vez) return; D = r; erro = ''; recebe(r); } catch (e) { if (eu !== vez) return; erro = erroDe(e); }
@@ -210,5 +212,5 @@ function troca() {
   ouvindo = false; vez++; clearTimeout(tempo); clearTimeout(autoEm); autoEm = 0; P = D = ed = vista = convite = null; pedindo = 0; cartoes.textContent = ''; mostraPilula(); if (el) mostra('treino');
 }
 addEventListener('conta', troca); troca();
-window.Ranqueado = {fila: () => !!P.fila, rank, emblema, noPerfil, desafiou: pulso};
+window.Ranqueado = {fila: () => !!P.fila, rank, emblema, noPerfil, desafiou: pulso, mostra: o => { if (el) mostra(o); }, onde: () => aberta ? onde : '', cartao, meus, poder, nomeDe, linhaPk, liso, conta, relogio, esc, nf, UM};
 })();
