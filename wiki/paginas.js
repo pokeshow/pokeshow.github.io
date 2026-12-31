@@ -324,13 +324,13 @@ p('mega', 'pokemon', 'Megaevolução', 'Cinco fragmentos da Outland viram uma Me
 São **${q} formas Mega**. Elas têm base muito maior que a forma normal, e a mudança vale o tempo todo: não acaba no fim da luta.
 
 ## Passo a passo
-1. Cace na [[outland]]. Cada derrota tem ${pc(H.MEGA.chance)} de chance de soltar um **Fragmento de Mega Stone**. Bosses do prêmio Mega também dão.
+1. Cace na [[outland]]. Cada derrota tem ${pc(H.MEGA.chance)} de chance de soltar um **Fragmento de Mega Stone**. Bosses do prêmio Mega também dão, e a loja de troca dos [[bosses]] aceita Boss Points.
 2. Junte **${H.MEGA.pecas} fragmentos**.
 3. Abra a Mochila, na aba Itens, e troque pela Mega Stone da espécie que quiser.
 4. Abra a ficha do pokémon e megaevolua.
 
 ## Shiny
-Um shiny usa a **Mega Shiny Stone**, feita com ${H.MEGA.pecas} **Fragmentos de Mega Shiny Stone**. Esses só caem de [[bosses]].
+Um shiny usa a **Mega Shiny Stone**, feita com ${H.MEGA.pecas} **Fragmentos de Mega Shiny Stone**. Esses só vêm dos [[bosses]]: caem na vitória ou saem da loja de troca.
 
 ## O que fica com ele
 Nível, IV, qualidade, potência, refino, golpes em área e Z-move. Depois de megaevoluir, ele vai para a Coleção.
@@ -539,7 +539,7 @@ Junte ${H.AOE.pecas} e monte o disco na Mochila.
 p('z-move', 'caca', 'Z-move', 'O golpe mais forte do jogo, uma vez por minuto.', 150, 'PSYCHIC', ({H, N, nf}) => `
 O Z-move tem poder **${nf(H.ZMOVE.poder)}**, recarga de **${seg(H.ZMOVE.rec)} segundos**, e acerta o alvo e quem estiver colado nele. Quem tem AoE também pode ter o Z-move.
 
-${tab([['', 'Pelo disco', 'Pelo inicial'], ['Como conseguir', `Disco Z-move: ${mi(H.ITENS.zmove.preco)} de ouro ou ${H.AOE.pecas} fragmentos de boss`, `Derrotar ${mi(H.ZMOVE.abates)} selvagens com ele`], ['Poder na hunt', nf(H.ZMOVE.poder), nf(H.ZMOVE.inicial)], ['Poder no PvP', nf(N.pvpZ), nf(N.pvpZini)]])}
+${tab([['', 'Pelo disco', 'Pelo inicial'], ['Como conseguir', `Disco Z-move: ${mi(H.ITENS.zmove.preco)} de ouro ou ${H.AOE.pecas} fragmentos, que vêm dos [[bosses]] e da loja de troca`, `Derrotar ${mi(H.ZMOVE.abates)} selvagens com ele`], ['Poder na hunt', nf(H.ZMOVE.poder), nf(H.ZMOVE.inicial)], ['Poder no PvP', nf(N.pvpZ), nf(N.pvpZini)]])}
 
 O disco é para sempre naquele pokémon.
 
@@ -626,8 +626,12 @@ Toda vitória dá **1 Boss Point**, XP e uma tentativa em cada prêmio. A chance
 ## Repetir
 Quem é [[vip]] pode lutar em sequência, com ${seg(H.BOSS.espera)} segundos entre as lutas, enquanto houver tokens.
 
-## Guardados para depois
-Os **Boss Points** ainda não têm uso. Eles ficam guardados na sua Mochila. O **Mystic Ticket** abre a [[arena-mistica|Arena Mística]]. O **Safari Ticket** abre o [[safari]].`);
+## Loja de troca
+Na janela Bosses, a aba **Loja de troca** transforma **Boss Points** em itens. Você escolhe o item e a quantidade, e a troca não tem volta. O ponto é o mesmo em qualquer região.
+${tab([['Item', 'Boss Points', 'Para que serve'], ...Object.entries(H.LOJA).map(([k, v]) => [H.ITENS[k].nome, nf(v), {megafrag: `${H.MEGA.pecas} viram uma Mega Stone. Veja [[mega]]`, megafragsh: `${H.MEGA.pecas} viram uma Mega Shiny Stone. Veja [[mega]]`, zfrag: `${H.AOE.pecas} viram um Disco Z-move. Veja [[z-move]]`, safari: `Abre o [[safari]] por ${H.SAFARI.minutos} minutos`}[k]])])}
+
+## Tickets
+O **Mystic Ticket** abre a [[arena-mistica|Arena Mística]]. O **Safari Ticket** abre o [[safari]].`);
 
 p('safari', 'mundo', 'Safari', 'Um mapa com hora para acabar, em que cada selvagem é de uma espécie sorteada.', 128, 'GRASS', ({H, N, cat, nf, pc}) => {
   const T = H.SAFARI, t = q => { const m = H.tempoSafari(q) / 60000, h = Math.floor(m / 60); return `${h} h${m % 60 ? ` ${m % 60} min` : ''}`; }, tk = Object.values(H.BOSSES).filter(b => H.premioBoss(b.n).id === 'ticket'), ch = b => H.premioBoss(b.n).l.find(x => x[0] === 'safari')[1];
@@ -635,7 +639,7 @@ p('safari', 'mundo', 'Safari', 'Um mapa com hora para acabar, em que cada selvag
 O **Safari Ticket** abre o Safari por **${T.minutos} minutos**. Lá, cada selvagem é de uma espécie sorteada entre **${nf(cat.safari.length)}**, todas com a mesma chance: ${pc(Math.round(1e5 / cat.safari.length) / 1e5)} cada. Ficam de fora a Outland, as Megas, os lendários e os míticos. É o lugar para **capturar**.
 
 ## De onde vem o ticket
-Da vitória contra o boss de tickets de cada região. Veja [[bosses]].
+Da vitória contra o boss de tickets de cada região, ou da loja de troca, por ${H.LOJA.safari} Boss Points. Veja [[bosses]].
 ${tab([['Boss', 'Região', 'Nível', 'Chance por vitória', 'Uma a cada'], ...tk.map(b => [cat.por[b.n].nome, b.regiao, nf(b.nv), pc(ch(b)), nf(Math.round(1 / ch(b)))])])}
 
 ## Como entrar
@@ -989,6 +993,7 @@ raiz.WIKI_PAGINAS = L;
 
 /* Cada novidade de inicio/novidades.js e a página que explica o assunto: uma página por item, na mesma ordem, separadas por espaço. "-" = não é assunto da Wiki. */
 raiz.WIKI_MUDANCAS = {
+  '2026-12-31.loja': 'bosses',
   '2026-12-31.venda': 'vender',
   '2026-12-31.mochila': 'tela',
   '2026-12-31.mistica': 'arena-mistica arena-mistica pokedex',

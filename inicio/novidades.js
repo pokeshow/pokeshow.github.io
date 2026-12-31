@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.loja', data: '2026-12-31', itens: [
+    {icone: 'cofre', titulo: 'Loja de troca: use os seus Boss Points', texto: 'Cada vitória contra um boss dá 1 Boss Point, e agora eles têm uso. Abra Bosses e toque em Loja de troca para escolher: Fragmento de Mega Stone por 150, Fragmento de Mega Shiny Stone por 200, Fragmento de Z-Move por 200 ou Safari Ticket por 200. Os pontos que você já juntou valem, e os prêmios que caem na luta continuam iguais.', raca: 'PSYCHIC', pokemon: 150}
+  ]},
   {id: '2026-12-31.venda', data: '2026-12-31', itens: [
     {icone: 'cofre', titulo: 'Vender muitos pokémons de uma vez', texto: 'Quem vendia mais de mil pokémons de uma só vez podia ficar sem salvar, e a venda era desfeita ao recarregar a página. Corrigimos: agora até um Depot cheio, com 5.000 pokémons, pode ser vendido de uma vez.', raca: 'NORMAL', pokemon: 52}
   ]},

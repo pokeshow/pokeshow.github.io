@@ -4,7 +4,7 @@
 'use strict';
 const H = raiz.HuntMotor, inteiro = Number.isInteger, tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k), mil = v => Math.round(v * 1000) / 1000;
 // quantos argumentos cada ação leva; em DE_POKEMON o primeiro é um pokémon
-const ACOES = {entrar: 1, melhorHunt: 1, sair: 0, fugir: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, posicionar: 2, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, comprarPedra: 2, venderItem: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, montarZ: 0, entrarBoss: 1, sairBoss: 0, sairSerie: 0, entrarMistica: 0, lancarMistica: 1, revelarMistica: 1, sairMistica: 0, entrarSafari: 1, sairSafari: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1, fabricarMega: 2, megaevoluir: 2, retroceder: 1};
+const ACOES = {entrar: 1, melhorHunt: 1, sair: 0, fugir: 0, curar: 0, arremessar: 2, trocar: 1, mover: 1, colecao: 2, criarPasta: 1, apagarPasta: 1, ordem: 1, posicionar: 2, refinar: 3, venderTudo: 0, vender: 1, comprar: 2, comprarPedra: 2, venderItem: 2, evoluir: 2, usarBici: 1, comprarBici: 1, aplicarAoe: 1, aplicarZ: 2, trocarZ: 3, montarDisco: 0, montarZ: 0, trocarPontos: 2, entrarBoss: 1, sairBoss: 0, sairSerie: 0, entrarMistica: 0, lancarMistica: 1, revelarMistica: 1, sairMistica: 0, entrarSafari: 1, sairSafari: 0, comprarVip: 1, comprarCasa: 1, usarCasa: 1, guardarCasa: 1, morar: 3, desocupar: 2, juntarCasas: 1, fabricarMega: 2, megaevoluir: 2, retroceder: 1};
 const DE_POKEMON = new Set(['mover', 'colecao', 'ordem', 'posicionar', 'refinar', 'vender', 'evoluir', 'aplicarAoe', 'aplicarZ', 'trocarZ', 'morar', 'megaevoluir', 'retroceder']), FORA = new Set(['cat', 'S', 'emit', 'rnd', 'h', 'ter', 'resto', 'relogio', 'bonus', 'presentes', 'usados', 'ritmo']);   // ritmo: hoje sai da bicicleta em uso; cenas antigas ainda o trazem
 const erro = m => { throw Error('trecho inválido: ' + m); };
 const MAIS = {};                          // ações registradas por fora com Partida.acrescentar; vazio, só valem as de cima
@@ -14,6 +14,7 @@ function conferirAcao(nome, a) {
   if (nome === 'criarPasta') typeof a[0] === 'string' && a[0].length <= 60 || erro(nome);
   else if (nome === 'comprar') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) || erro(nome); i(a[1]); }
   else if (nome === 'venderItem') { typeof a[0] === 'string' && tem(H.ITENS, a[0]) && H.VENDE.includes(H.ITENS[a[0]].tipo) && a[1] > 0 || erro(nome); i(a[1]); }
+  else if (nome === 'trocarPontos') { typeof a[0] === 'string' && tem(H.LOJA, a[0]) && a[1] > 0 || erro(nome); i(a[1]); }
   else if (nome === 'comprarPedra') { typeof a[0] === 'string' && Object.values(H.PEDRA).includes(a[0]) || erro(nome); i(a[1]); }
   else if (nome === 'arremessar') { i(a[0]); typeof a[1] === 'string' && tem(H.ITENS, a[1]) && H.ITENS[a[1]].tipo === 'bola' || erro(nome); }
   else if (nome === 'lancarMistica') typeof a[0] === 'string' && tem(H.MISTICA.bolas, a[0]) || erro(nome);
