@@ -64,6 +64,7 @@ window.ETAPAS_TOUR = [
   {id: 'novidades', titulo: 'O que mudou no jogo', texto: 'Aqui ficam todas as novidades, separadas por dia. Use as setas ao lado da data para ver os dias anteriores.', alvo: '#nav [data-nov]'},
   {id: 'sem-conexao', titulo: 'Caiu a conexão? Sem susto', texto: 'Se a luz acabar, a internet cair ou você fechar o jogo no meio de uma hunt, ela continua por mais 5 minutos. Quando você voltar, o jogo mostra o que o seu pokémon ganhou.', celular: 'Se a internet cair, a tela apagar ou você abrir outro aplicativo, a hunt continua por até 5 minutos. Para caçar por mais tempo, abra o botão Mais e ligue Tela sempre acesa.', alvo: '#conta-botao'},
   {id: 'conta', titulo: 'O seu progresso fica guardado', texto: 'Ele vai para a sua conta enquanto você joga. Entre com ela em qualquer computador ou celular e continue de onde parou.', alvo: '#conta-botao'},
+  {id: 'wiki', titulo: 'Dúvida? Abra a Wiki', texto: 'Ela explica cada parte do jogo, com as contas, as chances e todas as hunts, evoluções, golpes e bosses. Escreva o que procura na busca. Ela abre por cima, e a sua hunt continua.', alvo: '#nav [data-v=wiki]'},
   {id: 'fim', moldura: true, titulo: 'Pronto, é com você!', texto: 'Quando o jogo ganhar uma novidade, eu apareço para mostrar só o que for novo. Para rever tudo, use o botão Tour.', botao: 'Jogar'}
 ];
 /* ajuda para as regras acima: o elemento existe e aparece na tela? */

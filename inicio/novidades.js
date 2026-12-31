@@ -5,6 +5,11 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.wiki', data: '2026-12-31', itens: [
+    {icone: 'livro', titulo: 'O PokeShow agora tem uma Wiki', texto: 'Abra Wiki no menu e encontre tudo sobre o jogo: captura, evolução, shiny, casas, bosses, PvP e muito mais, com as contas e as chances de cada coisa. Ela abre por cima da tela, e a sua hunt continua.', raca: 'PSYCHIC', pokemon: 65},
+    {icone: 'lupa', titulo: 'Listas completas, com busca e filtro', texto: 'Todas as hunts com experiência, ouro e pedra, as evoluções, as Megas, os 27 bosses com os prêmios e todos os golpes. Escreva o nome de um pokémon ou de uma pedra e veja só o que interessa.', raca: 'GRASS', pokemon: 3},
+    {icone: 'nota', titulo: 'Sempre com os números de hoje', texto: 'A Wiki lê os números das próprias regras do jogo. Quando algo mudar, ela muda junto, e cada página mostra o que já mudou naquele assunto.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
   {id: '2026-12-31.drops', data: '2026-12-31', itens: [
     {icone: 'trofeu', titulo: 'Veja o que o boss pode dar antes de desafiar', texto: 'Os prêmios tinham sumido da janela dos bosses e voltaram. E, ao clicar em Desafiar, a tela agora mostra todos os prêmios daquele boss e a chance de cada um, além do Boss Point e da experiência que você ganha em toda vitória. Assim dá para escolher bem onde usar o seu Boss Token.', raca: 'WATER', pokemon: 382}
   ]},

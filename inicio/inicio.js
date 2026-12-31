@@ -51,6 +51,7 @@ const faixa = () => { const v = (window.NOVIDADES || [])[0]; return v ? `<sectio
 
 /* ---------- Caixa de novidades: abre sozinha uma vez por atualização e pelo botão Novidades, no menu ---------- */
 const ICONES = {
+  livro: '<path d="M12 6.500C10 5 7 4.500 3.500 4.500v14C7 18.500 10 19 12 20.500c2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500zM12 6.500v14"/>',
   nota: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>',
   raio: '<path d="M13.5 2.5 5 13.5h6L10.5 21.5 19 10.5h-6z"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/>',
