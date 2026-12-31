@@ -93,7 +93,9 @@ const REG = {
   Kalos: {t: '#ffc2d8', q: .18, trilha: ['#b8a890', '#efe4d0'], est: 'mosaico', f: 'topiaria', luz: '#ffd0e41a'},
   Alola: {t: '#ff9a5a', q: .16, trilha: ['#c08a4a66', '#ffe2a0aa'], est: 'terra', f: 'totem', luz: '#ff7a5a20'},
   Galar: {t: '#5f8a72', q: .28, trilha: ['#4a5248', '#8f9a8a'], est: 'mosaico', f: 'menir', luz: '#7ab0a01e'},
-  Paldea: {t: '#ffd27a', q: .22, trilha: ['#b87a4a88', '#ffdca4b0'], est: 'mosaico', f: 'tera', luz: '#ff9af01a'}
+  Paldea: {t: '#ffd27a', q: .22, trilha: ['#b87a4a88', '#ffdca4b0'], est: 'mosaico', f: 'tera', luz: '#ff9af01a'},
+  Safari: {t: '#e6c04a', q: .7, trilha: ['#a8803a88', '#ecd08ab0'], est: 'terra', f: 'palmeira', luz: '#ffd24a18'},
+  'Arena Mística': {t: '#4b1c96', q: .62, trilha: ['#1c083a99', '#b06aff55'], est: 'mosaico', f: 'tera', luz: '#8a3aff2e'}
 };
 const mix = (a, b, q) => { const f = (x, i) => parseInt(x.slice(i, i + 2), 16); return '#' + [1, 3, 5].map(i => Math.round(f(a, i) * (1 - q) + f(b, i) * q).toString(16).padStart(2, '0')).join(''); };
 const ANIMA = {arvoreFogo: 'chama', vulcao: 'fumaca', bobina: 'raio', obelisco: 'flutua', ilha: 'flutua', chamine: 'fumaca', cristal: 'brilha', tera: 'brilha', poste2: 'luz', lanterna: 'luz', mansao: 'luz', castelo: 'brilha'};

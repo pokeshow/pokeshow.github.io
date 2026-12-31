@@ -16,6 +16,9 @@ class Anotada extends Partida {
   agir(nome, args) {
     const S = this.S;
     if (nome === 'arremessar') { const a = S.time.length, b = S.depot.length, r = super.agir(nome, args); if (S.time.length > a) this.#novo(S.time.at(-1), 'captura'); else if (S.depot.length > b) this.#novo(S.depot.at(-1), 'captura'); return r; }
+    if (nome === 'revelarMistica') {       // só vale o número que o servidor sorteou e já guardou com o pedido
+      if (!Number.isInteger(args[0]) || this.mistica?.sorte !== args[0]) throw Error('trecho inválido: sorteio'); const d = S.depot.length, r = super.agir(nome, args); if (S.depot.length > d) this.#novo(S.depot.at(-1), 'captura'); return r;
+    }
     if (nome !== 'vender' && nome !== 'venderTudo' && nome !== 'dev') return super.agir(nome, args);
     const antes = new Map(todos(S).map(p => [p.id, {p, id: p.id, ouro: H.preco(p), n: p.n, xp: p.xp}])), r = super.agir(nome, args), agora = new Set(todos(S).map(p => p.id)), dev = nome === 'dev';
     for (const [id, x] of antes) if (!agora.has(id)) this.#saiu.push({...x, t: this.relogio, motivo: dev ? 'teste' : 'venda', ouro: dev ? null : x.ouro});
@@ -36,8 +39,16 @@ class Anotada extends Partida {
    O tempo começa no último instante já guardado e nunca passa do relógio, então abrir, fechar ou usar duas abas não rende em dobro.
    Queda sem aviso: a página pode ter jogado até 3 minutos depois do último envio, e isso se perdeu com ela. Esses minutos entram no limite, para a pessoa ter os 5 inteiros. */
 export const AUSENTE = 300000, SEM_AVISO = 180000, MINIMO = 15000;
+/* Arena Mística: sem conexão, a luta fica parada e espera 10 minutos (mais os 3 da queda sem aviso). Depois disso ela acaba, e o ticket não volta. Quem já usou o ticket ou jogou a bola espera só o sorteio: isso nunca vence. */
+async function semVolta(cat, bd, conta, r) {
+  const g = r.progresso, m = g.cena.j.mistica; if (m.fase !== 'luta' && m.fase !== 'bola') return null;
+  const desde = Math.max(Date.parse(g.atualizado_em), Date.parse(g.tempo_ate)); if (Date.now() - desde <= H.MISTICA.volta + (g.cena.saida ? 0 : SEM_AVISO)) return null;
+  const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Anotada(cat, S, null, {...g.cena, relogio: Math.floor(desde), bonus: []}); J.fimMistica('ausente');
+  const x = C.paraBanco(S, foto).mudancas; x.progresso.cena = J.cena(); delete x.progresso.cena.bonus; delete x.progresso.cena.relogio; x.progresso.aba = g.aba; x.progresso.ms = 0;
+  await bd('gravar_com_registro', {p_conta: conta, p_versao: +g.versao, p_mudancas: x, p_motivo: 'arena mística sem conexão', p_envios: [], p_registro: J.caderno(foto).registro}); return {ms: 0, mistica: m.n};
+}
 async function continuar(cat, bd, conta, bonus) {
-  const r = await bd('carregar_progresso', {p_conta: conta}), g = r?.progresso; if (!g || !(g.hunt || g.cena?.j?.centro > 0 || g.cena?.j?.boss || g.cena?.j?.serie)) return null;   // no Centro por escolha: nada a fazer
+  const r = await bd('carregar_progresso', {p_conta: conta}), g = r?.progresso, mi = g?.cena?.j?.mistica; if (mi) return semVolta(cat, bd, conta, r); if (!g || !(g.hunt || g.cena?.j?.centro > 0 || g.cena?.j?.boss || g.cena?.j?.serie)) return null;   // no Centro por escolha: nada a fazer
   const desde = Math.max(Date.parse(g.atualizado_em), Date.parse(g.tempo_ate)), ms = Math.min(Date.now() - desde, AUSENTE + (g.cena.saida ? 0 : SEM_AVISO)); if (!(ms >= MINIMO)) return null;
   const S = C.doBanco(r), foto = C.paraBanco(S).foto, antes = {...S.sessao}, eram = new Set(todos(S).map(p => p.id)), J = new Anotada(cat, S, null, {...g.cena, relogio: Math.floor(desde), bonus}), ticks = Math.floor(ms / H.DT);
   J.repetir({ticks, acoes: [], marca: ''});
@@ -79,8 +90,10 @@ export async function tratar(cat, bd, conta, p, marca = '') {
   if (+r.progresso.versao !== p.versao) throw new Recusa('desatualizado', 'Progresso desatualizado.');
   const S = C.doBanco(r), foto = C.paraBanco(S).foto, J = new Anotada(cat, S, null, comBonus(r, st.bonus)); let igual = true; J.presentes = [...(st.presentes || []), ...(st.itens_a_receber || [])].map(x => ({id: +x.id, valor: +x.valor, ...(x.item && {item: x.item})}));
   for (const t of p.trechos) { try { igual = J.repetir(t); } catch (e) { if (/^trecho inválido/.test(e.message)) throw new Recusa('invalido', e.message); throw e; } if (!igual) break; }
+  /* Arena Mística: o sorteio nasce aqui, com sorte que a página não tem como prever, e é guardado junto com o pedido. Pedir de novo devolve o mesmo número */
+  const mi = J.esperaSorteio ? J.mistica : null; if (mi && !Number.isInteger(mi.sorte)) mi.sorte = semente();
   const m = C.paraBanco(S, foto).mudancas; m.progresso.cena = J.cena(); delete m.progresso.cena.bonus; delete m.progresso.cena.relogio; m.progresso.aba = p.aba; m.progresso.ms = ticks * H.DT; if (p.fim) m.progresso.cena.saida = true;   // a página avisou que podia estar saindo
   const {local, registro} = J.caderno(foto), g = await bd('gravar_com_registro', {p_conta: conta, p_versao: p.versao, p_mudancas: m, p_motivo: 'hunt', p_envios: J.usados || [], p_registro: registro}), versao = +g.versao;
   // a página ainda conhece os recém-capturados pelo nome que o motor deu
-  return igual ? {versao, bonus: st.bonus, presentes: J.presentes, codigos: Object.fromEntries(Object.entries(g.codigos).map(([id, c]) => [local[id], +c]))} : {versao, divergiu: true};
+  return igual ? {versao, ...(mi && {sorte: mi.sorte}), bonus: st.bonus, presentes: J.presentes, codigos: Object.fromEntries(Object.entries(g.codigos).map(([id, c]) => [local[id], +c]))} : {versao, divergiu: true};
 }

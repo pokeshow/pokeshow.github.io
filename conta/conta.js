@@ -127,6 +127,8 @@ async function chamar(corpo, fim) {
   const r = await fetch(URLB + '/functions/v1/jogo', {method: 'POST', keepalive: !!fim, headers: {'Content-Type': 'application/json', apikey: CFG.supabaseChavePublicavel, Authorization: 'Bearer ' + (ses?.access_token || '')}, body: JSON.stringify({motor, dados: CFG.dados, ...corpo})});
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Recusa({cod: j.cod || 'http' + r.status, erro: j.erro}); return j;
 }
+/* o Safari pergunta antes de fechar a aba; quando é a própria página que se recarrega, não */
+const recarregar = () => { dispatchEvent(new Event('vai-recarregar')); location.reload(); };
 const estado = () => !ligado ? 'Seu progresso fica guardado na conta.' : ligado.parou ? ligado.parou : sinc.m || (sinc.t ? `Progresso guardado às ${new Date(sinc.t).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.` : 'Seu progresso fica guardado na conta.');
 function mostra(m) { sinc.m = m || ''; const s = jan.querySelector('#ct-s'); if (s && tela === 'minha') s.textContent = estado(); alvo.firstChild?.classList.toggle('ct-ruim', !!m); }
 /* Ao recarregar, a página nova pode abrir a conta antes de o último envio da antiga chegar. Por isso a antiga deixa anotado, só nesta aba, o que faltava, e a nova manda primeiro. Se já tinha chegado, a versão não bate e o servidor ignora. */
@@ -147,7 +149,8 @@ const chegou = v => { if (v > 0) dispatchEvent(new CustomEvent('gold-recebido', 
 /* a hunt seguiu por até 5 minutos sem conexão: mostra o que rendeu. No meio do jogo, ou por menos de 1 minuto, não precisa de aviso */
 let recado = null;
 function enquanto(a) {
-  recado?.remove(); recado = null; if (!a || a.ms < 60000) return; const n = v => Math.round(v).toLocaleString('pt-BR'), min = Math.round(a.ms / 60000);
+  recado?.remove(); recado = null; if (a?.mistica) { recado = document.createElement('div'); recado.className = 'ct-au'; recado.setAttribute('role', 'status'); recado.hidden = true; recado.innerHTML = '<h2>A Arena Mística acabou</h2><p>Você ficou mais de 10 minutos sem conexão durante a luta. O Mystic Ticket não volta, mas ninguém perdeu XP.</p><button class="b ouro">Continuar jogando</button>'; recado.querySelector('button').onclick = () => { recado.remove(); recado = null; }; document.body.append(recado); return; }
+  if (!a || a.ms < 60000) return; const n = v => Math.round(v).toLocaleString('pt-BR'), min = Math.round(a.ms / 60000);
   recado = document.createElement('div'); recado.className = 'ct-au'; recado.setAttribute('role', 'status'); recado.hidden = true;
   recado.innerHTML = `<h2>A sua hunt continuou sem você</h2><p>O seu pokémon caçou por ${min} ${min > 1 ? 'minutos' : 'minuto'} desde o último progresso guardado. Tudo já está na sua conta.</p><dl>${[['Derrotados', a.abates], ['XP de treinador', a.xp], ['Ouro', a.ouro], ['Capturas', a.caps]].map(([k, v]) => `<div><dt>${k}</dt><dd>${n(v)}</dd></div>`).join('')}</dl>${a.shinies.length ? `<p class="y">${a.shinies.map(x => '✨ Shiny ' + esc(x)).join('<br>')}</p>` : ''}<button class="b ouro">Continuar jogando</button>`;
   recado.querySelector('button').onclick = () => { recado.remove(); recado = null; }; document.body.append(recado);
@@ -161,11 +164,11 @@ async function carregar() {
     get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
     guardar() { if (Date.now() - L.ultimo > CADA) queueMicrotask(() => { if (ligado === L) enviar(); }); },   // nunca no meio de um tique: a hunt chama isto de dentro da luta (captura com a aba escondida), e o trecho cortado ali não bateria com o do servidor
-    criar(cat, S, emit) { L.J = new window.Partida(cat, S, o => { emit?.(o); if (o.k === 'bola' && o.ok) pressa(); }, L.cena); return L.J; },
+    criar(cat, S, emit) { L.J = new window.Partida(cat, S, o => { emit?.(o); if (o.k === 'bola' && o.ok || o.k === 'misticaFim' && o.p) pressa(); if (o.k === 'misticaPede') setTimeout(pedirSorteio, 0); }, L.cena); setTimeout(pedirSorteio, 0); return L.J; },
     async novo(cat, n) { poe(await chamar({op: 'novo', n})); return L.S; }
   });
 }
-function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.J.andar = () => {}; mostra(m); pinta('parou', 'Jogo pausado', `<p>${esc(m)}</p><button class="b ouro" id="ct-aq">Jogar aqui</button>`); jan.querySelector('#ct-aq').onclick = () => location.reload(); }
+function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.J.andar = () => {}; mostra(m); pinta('parou', 'Jogo pausado', `<p>${esc(m)}</p><button class="b ouro" id="ct-aq">Jogar aqui</button>`); jan.querySelector('#ct-aq').onclick = recarregar; }
 /* ---------- Saiu versão nova: a hunt nunca para ----------
    O servidor continua aceitando esta página por alguns dias, com o motor dela, e avisa em "velha". A janela só informa; o jogo segue atrás. */
 const temNova = async () => { try { const meu = document.querySelector('script[src^="ambiente.js"]')?.src.split('?v=')[1], h = await (await fetch(base, {cache: 'no-store'})).text(), v = h.match(/src="ambiente\.js\?v=(\w+)"/)?.[1]; return !!meu && !!v && v !== meu; } catch (e) { return false; } };
@@ -180,12 +183,12 @@ function avisarNova(prazo) {              // prazo: o servidor já tem outro mot
 const outra = async () => { try { const v = (await (await fetch(new URL('ambiente.js', base), {cache: 'no-store'})).text()).match(/"versao": "(\w+)"/)?.[1]; return !!v && !!CFG.versao && v !== CFG.versao; } catch (e) { return false; } };
 setInterval(async () => { if (nova || !ligado || !await outra()) return; setTimeout(async () => { if (!nova && ligado && await outra() && await temNova()) avisarNova(); }, 60000); }, 300000);
 /* guarda o que falta e abre a versão nova */
-async function atualizar() { if (!await temNova()) { setTimeout(atualizar, 30000); return; } await Promise.race([enviar(), new Promise(f => setTimeout(f, 6000))]); location.reload(); }
+async function atualizar() { if (!await temNova()) { setTimeout(atualizar, 30000); return; } await Promise.race([enviar(), new Promise(f => setTimeout(f, 6000))]); recarregar(); }
 /* o servidor não aceita mais esta página: troca sozinha assim que a versão nova estiver no ar */
 async function renovar() {
   if (ligado) { ligado.espera = true; mostra('Atualizando o jogo…'); } if (renova) return; renova = 1; let t = 0; const K = 'ps-conta-recarga';
   try { t = +sessionStorage.getItem(K) || 0; } catch (e) { /* sem armazenamento */ }
-  if (Date.now() - t > 30000 && await temNova()) { try { sessionStorage.setItem(K, Date.now()); } catch (e) { /* sem armazenamento */ } location.reload(); return; }
+  if (Date.now() - t > 30000 && await temNova()) { try { sessionStorage.setItem(K, Date.now()); } catch (e) { /* sem armazenamento */ } recarregar(); return; }
   setTimeout(() => { renova = 0; if (!ligado) { if (ses) comConta(); } else carregar().catch(e => e.cod === 'suspensa' ? suspensa(e.message) : renovar()); }, 30000);
 }
 /* capturou: guarda na hora, para o código único chegar em seguida. Capturas coladas vão juntas, com 5 segundos entre um envio e outro. Sem internet, vale o envio de sempre */
@@ -194,13 +197,19 @@ function pressa() {
   if (apressado) return;
   apressado = setTimeout(async () => { apressado = 0; ultimaPressa = Date.now(); const L = ligado; if (!L) return; await L.ocupado; if (ligado === L) enviar(); }, Math.max(100, ultimaPressa + 5000 - Date.now()));
 }
+/* Arena Mística: o pedido (ticket usado ou bola jogada) vai na hora, e o servidor responde com o número do sorteio. Sem resposta, tenta de novo até ela chegar. Se a página foi recarregada no meio, o número já veio com o progresso */
+async function pedirSorteio() {
+  const L = ligado, J = L?.J; if (!J?.esperaSorteio || L.parou) return; if (Number.isInteger(J.mistica.sorte)) { J.revelarMistica(J.mistica.sorte); L.ultimo = 0; return; }
+  await L.ocupado; if (ligado === L && L.J?.esperaSorteio) await enviar();
+}
+setInterval(pedirSorteio, 4000);
 /* manda ao servidor o que foi jogado; um pedido por vez */
 function enviar(fim) {
   const L = ligado; if (!L || !L.J || L.parou || L.espera) return Promise.resolve(); if (L.ocupado) return L.ocupado;
   L.ultimo = Date.now(); if (L.J.gravados || !L.pend.length) L.pend.push(L.J.fechar());
   const vai = leva(L.pend, 0), n = L.indo = vai.length;
   return L.ocupado = chamar({op: 'jogar', versao: L.versao, aba: L.aba, trechos: vai, ...(fim && {fim: true})}, fim).then(async r => {
-    L.versao = r.versao; if (r.codigos) { const s = L.J ? L.J.S : L.S; if (s) for (const p of [...s.time, ...s.depot]) if (r.codigos[p.id]) p.cod = r.codigos[p.id]; } if (r.bonus) { if (L.J) L.J.porBonus(r.bonus); else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
+    L.versao = r.versao; if (r.codigos) { const s = L.J ? L.J.S : L.S; if (s) for (const p of [...s.time, ...s.depot]) if (r.codigos[p.id]) p.cod = r.codigos[p.id]; } if (r.bonus) { if (L.J) L.J.porBonus(r.bonus); else if (L.cena) L.cena.bonus = r.bonus; } if (L.J && r.presentes?.length) { L.J.presentes = r.presentes; chegou(r.presentes.map(x => L.J.receber(x.id)).reduce((a, v) => a + v, 0)); L.ultimo = 0; } L.pend.splice(0, n); if (Number.isInteger(r.sorte) && L.J?.esperaSorteio) { L.J.revelarMistica(r.sorte); L.ultimo = 0; } sinc.t = Date.now(); mostra(''); if (r.divergiu && ligado === L) await carregar(); else if (L.pend.length) L.ultimo = 0;
     if (r.velha && ligado === L) { avisarNova(true); if (r.velha.resta < 600000 && !L.pend.length) atualizar(); }   // no fim do prazo troca sozinha, logo depois de guardar
   }).catch(async e => {
     if (ligado !== L) return; if (e.cod === 'suspensa') suspensa(e.message); else if (e.cod === 'outra_aba') parar('Sua conta foi aberta em outra aba ou aparelho.'); else if (e.cod === 'pagina_velha') renovar();
@@ -227,5 +236,5 @@ sb.auth.onAuthStateChange((ev, s) => { const antes = ses?.user?.id; ses = s; if 
 setTimeout(() => { if (situacao === 'carregando') muda('fora'); }, 12000);   // servidor sem resposta: a página não fica presa
 window.Conta = {get ligado() { return ligado; }, get estado() { return situacao; }, get nick() { return nick; }, get cor() { return cor; }, nickCor,
   /* a conta de administração mudou o nick ou a cor. O que este navegador lembra de cada nick (tour e novidades vistos) vai junto */
-  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz, duelo: partida => chamar({op: 'pvp', partida})};   // duelo: pede ao servidor o resultado de uma luta sorteada (pvp/ranqueado.js)
+  visual(n, c) { if (!nick) return; if (n && n !== nick) { try { for (const k of ['ps-tour:', 'ps-novidades:']) { const v = localStorage.getItem(k + nick.toLowerCase()); if (v !== null) localStorage.setItem(k + n.toLowerCase(), v); } } catch (e) { /* sem armazenamento */ } nick = n; } cor = c || ''; botao(); }, entrar: m => nick ? minha() : ses ? comConta() : entrar(m), enviar, async acertar() { await enviar(); if (ligado && !ligado.parou && !ligado.espera && !ligado.pend.length) await carregar().catch(() => {}); }, rpc: async (n, a) => certo(await sb.rpc(n, a)), traduz, duelo: partida => chamar({op: 'pvp', partida})};   // duelo: pede ao servidor o resultado de uma luta sorteada (pvp/ranqueado.js)
 })();

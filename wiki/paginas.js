@@ -27,7 +27,7 @@ São **${nf(dados.length)} pokémons** na Pokedex, **${nf(cat.hunts.length)} hun
 Os números são lidos das próprias regras do jogo. Quando uma regra muda, o número daqui muda na mesma atualização. No fim de cada página, a parte **O que já mudou neste assunto** mostra as novidades daquele tema, com a data. A lista completa está em [[historico]].
 
 ## O que ainda não existe
-Para ninguém procurar à toa: a área do Safari e a Arena Mística ainda não abriram, embora os tickets delas já caiam de bosses. Também não há ovos, torre, guildas nem troca de pokémons entre jogadores.`);
+Para ninguém procurar à toa: ainda não há ovos, torre, guildas nem troca de pokémons entre jogadores.`);
 
 p('primeiros-passos', 'comeco', 'Primeiros passos', 'Do nível 1 à primeira evolução, na ordem certa.', 4, 'FIRE', ({H, N, nf, cat}) => `
 Toda conta nova começa com **${nf(H.SUPOSTO.OURO)} de ouro**, **${H.SUPOSTO.BOLAS} ${H.ITENS.poke.nome}** e **${H.SUPOSTO.POCOES} ${H.ITENS.small.nome}**, além do pokémon que você escolher.
@@ -236,11 +236,45 @@ Quando você captura um, aparece uma animação e toca um som. Os outros jogador
 
 > Shiny já vem marcado para ir direto à Coleção, onde nunca é vendido.`);
 
+p('arena-mistica', 'mundo', 'Arena Mística', 'Um lendário ou mítico sorteado, uma luta difícil e uma única bola.', 150, 'PSYCHIC', ({H, N, cat, nf}) => { const A = H.MISTICA, pct = (v, c = 2) => (v * 100).toFixed(c).replace('.', ',') + '%', t = H.TRIOS.map(([r, nv, , l]) => { const n = l.find(b => H.premioBoss(b).id === 'ticket'); return [r, cat.por[n].nome, nf(nv), '1 em ' + nf(Math.round(1 / H.premioBoss(n).l.find(x => x[0] === 'mystic')[1]))]; }), T = cat.misticos.length; return `
+A Arena Mística é o único lugar onde se captura um lendário ou mítico. A entrada custa **1 Mystic Ticket**.
+
+## Como entrar
+1. Volte para o Centro Pokémon e cure a equipe.
+2. Abra **Mochila**, aba **Itens**, e clique em **Usar** no Mystic Ticket.
+3. Confirme. O ticket é gasto nessa hora e não volta.
+
+Você precisa de pelo menos 1 pokébola, de 1 pokémon de pé e de uma vaga na Coleção. Não dá para entrar no meio de uma hunt, de um boss ou da fila do PvP.
+
+## Quem aparece
+O servidor sorteia **1 de ${T}** lendários e míticos, todos com a mesma chance: ${pct(1 / T)} cada um. Ele vem no **seu nível de treinador**, com todos os atributos multiplicados por ${N.multLenda}.
+
+## A luta
+A sua equipe luta sozinha, como na hunt, e as recargas começam zeradas. Poções e revives automáticos funcionam e fazem muita diferença. A luta **não dá XP, ouro nem itens**, e ninguém perde XP se a equipe cair.
+
+## A captura
+Quando ele cai, você tem **${A.escolha / 1000} segundos** para escolher a pokébola. É **uma tentativa só**. Se o tempo acabar, o jogo lança a sua melhor bola.
+
+| Bola | Chance |
+${Object.entries(A.bolas).map(([k, c]) => `| ${H.ITENS[k].nome} | ${pct(c)} |`).join('\n')}
+
+Um bônus de captura do servidor multiplica essas chances. O lendário capturado nasce no nível ${A.nivel}, com qualidade ${A.q.toFixed(2).replace('.', ',')} ou mais e IV somado de ${A.iv} ou mais, e vai direto para a Coleção. Ele também pode ser [[shiny]], com a chance normal.
+
+## Onde conseguir o Mystic Ticket
+Ele cai de um boss por região. Vale a chance por vitória:
+
+| Região | Boss | Nível | Mystic Ticket |
+${tab(t)}
+
+## Se algo der errado
+- **A equipe caiu ou você saiu:** a arena fecha e o ticket não volta.
+- **A internet caiu:** a luta fica parada e espera você por ${A.volta / 60000} minutos. Depois disso, a arena fecha.
+- **Fechar a aba sem querer:** o navegador pergunta antes.`; });
 p('lendarios', 'pokemon', 'Lendários e míticos', 'Os mais fortes do jogo e o que se pode fazer com eles hoje.', 144, 'ICE', ({H, N, dados, M, nf}) => { const l = dados.filter(M.lendario), c = l.filter(d => d.nv != null); return `
 Lendários e míticos têm **todos os atributos multiplicados por ${N.multLenda}**. A Pokedex registra ${nf(l.length)} formas com esses selos.
 
 ## Dá para capturar?
-${c.length ? `Alguns aparecem em hunts: ${c.slice(0, 30).map(d => `${d.nome} (nível ${nf(d.nv)})`).join(', ')}.` : 'Hoje nenhum lendário ou mítico aparece em hunt, então não há como capturar um.'} Os ${Object.keys(H.BOSSES).length} [[bosses]] são lendários, mas boss **não pode ser capturado**: ele dá fragmentos, tickets e XP.
+${c.length ? `Alguns aparecem em hunts: ${c.slice(0, 30).map(d => `${d.nome} (nível ${nf(d.nv)})`).join(', ')}.` : 'Nenhum lendário ou mítico aparece em hunt.'} O caminho é a [[arena-mistica|Arena Mística]]: com 1 **Mystic Ticket** você enfrenta 1 de ${H.catalogo(dados).misticos.length}, sorteado, e tem uma chance de captura. Os ${Object.keys(H.BOSSES).length} [[bosses]] são lendários, mas boss **não pode ser capturado**: ele dá fragmentos, tickets e XP.
 
 ## Nota
 Eles passam do topo da escala de nota. No lugar do número aparece **GLITCH** ou **INESTIMÁVEL**.
@@ -593,7 +627,44 @@ Toda vitória dá **1 Boss Point**, XP e uma tentativa em cada prêmio. A chance
 Quem é [[vip]] pode lutar em sequência, com ${seg(H.BOSS.espera)} segundos entre as lutas, enquanto houver tokens.
 
 ## Guardados para depois
-Os **Boss Points**, o **Safari Ticket** e o **Mystic Ticket** ainda não têm uso. Eles ficam guardados na sua Mochila.`);
+Os **Boss Points** ainda não têm uso. Eles ficam guardados na sua Mochila. O **Mystic Ticket** abre a [[arena-mistica|Arena Mística]]. O **Safari Ticket** abre o [[safari]].`);
+
+p('safari', 'mundo', 'Safari', 'Um mapa com hora para acabar, em que cada selvagem é de uma espécie sorteada.', 128, 'GRASS', ({H, N, cat, nf, pc}) => {
+  const T = H.SAFARI, t = q => { const m = H.tempoSafari(q) / 60000, h = Math.floor(m / 60); return `${h} h${m % 60 ? ` ${m % 60} min` : ''}`; }, tk = Object.values(H.BOSSES).filter(b => H.premioBoss(b.n).id === 'ticket'), ch = b => H.premioBoss(b.n).l.find(x => x[0] === 'safari')[1];
+  return `
+O **Safari Ticket** abre o Safari por **${T.minutos} minutos**. Lá, cada selvagem é de uma espécie sorteada entre **${nf(cat.safari.length)}**, todas com a mesma chance: ${pc(Math.round(1e5 / cat.safari.length) / 1e5)} cada. Ficam de fora a Outland, as Megas, os lendários e os míticos. É o lugar para **capturar**.
+
+## De onde vem o ticket
+Da vitória contra o boss de tickets de cada região. Veja [[bosses]].
+${tab([['Boss', 'Região', 'Nível', 'Chance por vitória', 'Uma a cada'], ...tk.map(b => [cat.por[b.n].nome, b.regiao, nf(b.nv), pc(ch(b)), nf(Math.round(1 / ch(b)))])])}
+
+## Como entrar
+1. Abra a [[mochila]], na aba **Itens**, e toque em **Usar** no Safari Ticket.
+2. Escolha quantos tickets usar, até ${T.max} de uma vez.
+3. Confira o aviso das pokébolas e entre.
+
+Dá para entrar do Centro Pokémon ou de uma hunt, com alguém da equipe de pé, pelo menos uma pokébola e espaço no Depot. De uma hunt, vale a espera de ${seg(N.AREA)} segundos para trocar de área.
+
+A cada ${T.cada} tickets usados juntos, vêm **${T.gratis} minutos de graça**:
+${tab([['Tickets', 'Tempo de Safari'], ...[1, T.cada, 12, T.max].map(q => [q, t(q)])])}
+
+## O que muda lá dentro
+- **Selvagens no nível ${T.nv}**, para todo treinador. Eles caem fácil.
+- **Capturado mais forte:** nasce no dobro do nível de captura da espécie, até o nível ${T.teto}. Quem sai no 40 em uma hunt sai no 80 no Safari.
+- **Mais chance:** +${nf((T.bonus - 1) * 100)}% de captura e +${nf((T.bonus - 1) * 100)}% de shiny, multiplicando com os [[bonus|bônus do servidor]]. O teto da captura continua em ${pc(N.tetoCaptura)}.
+- **Sem XP, ouro, pedras ou itens.** O que você derrota conta na Pokedex e na [[iniciais|Jornada do inicial]].
+- As pokébolas são as suas, com a automação de sempre. Veja [[captura]].
+- Quem é imune a todos os golpes do seu pokémon em campo vai embora, para a caçada não travar.
+
+## Quando acaba
+${tab([['O que aconteceu', 'O ticket volta?'], ['O tempo terminou', 'Não'], ['Você saiu, ou foi para outra hunt', 'Não. O jogo pergunta antes'], ['O time inteiro caiu', 'Não. Ninguém perde XP'], ['O Depot encheu', 'As horas inteiras que ainda não tinham começado voltam. O tempo de graça não']])}
+
+O que você capturou fica na conta em todos os casos.
+
+## Se a conexão cair
+O Safari não acaba. Voltando antes do fim, você encontra os mesmos selvagens, com a mesma vida. **O tempo não para:** ele corre no relógio, também com o jogo fechado. Enquanto você está fora, a luta fica parada.
+
+> Antes de usar o ticket, compre pokébolas: são até ${nf(Math.floor(3600000 / N.ENTRE_BOLAS))} arremessos por hora. E abra espaço no Depot.`; });
 
 /* ================= OURO ================= */
 p('market', 'ouro', 'Market', 'O que se compra com ouro e por quanto.', 52, 'NORMAL', ({H, nf}) => `
@@ -899,8 +970,8 @@ Não. Tudo, inclusive o VIP, é comprado com ouro do jogo.
 ### O meu shiny não evolui. É erro?
 Não. Shiny ainda não evolui, mas pode megaevoluir. Veja [[shiny]].
 
-### Para que servem o Safari Ticket, o Mystic Ticket e os Boss Points?
-Por enquanto, para guardar. As áreas ainda não abriram.
+### Para que servem os tickets e os Boss Points?
+O Safari Ticket abre o [[safari]]. Os Boss Points, por enquanto, são para guardar. O Mystic Ticket abre a [[arena-mistica|Arena Mística]], onde você enfrenta um lendário ou mítico sorteado e pode capturá-lo.
 
 ### Vale mais nível ou nota?
 Para caçar agora, nível e vantagem de raça. Para investir em alguém por muito tempo, nota. Veja [[nota]].
@@ -918,6 +989,9 @@ raiz.WIKI_PAGINAS = L;
 
 /* Cada novidade de inicio/novidades.js e a página que explica o assunto: uma página por item, na mesma ordem, separadas por espaço. "-" = não é assunto da Wiki. */
 raiz.WIKI_MUDANCAS = {
+  '2026-12-31.mochila': 'tela',
+  '2026-12-31.mistica': 'arena-mistica arena-mistica pokedex',
+  '2026-12-31.safari': 'safari safari safari',
   '2026-12-31.wiki': 'inicio inicio inicio',
   '2026-12-31.drops': 'bosses',
   '2026-12-30.destrava': 'hunt', '2026-12-30.pvptoken': 'ranqueado', '2026-12-30.raros2': 'capturas-raras', '2026-12-30.pvp150': 'ranqueado', '2026-12-30.pvp': 'pvp ranqueado ranqueado amistoso',

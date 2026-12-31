@@ -5,6 +5,19 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.mochila', data: '2026-12-31', itens: [
+    {icone: 'raio', titulo: 'Mochila mais leve durante a hunt', texto: 'Abrir a Mochila na aba de pokémons fazia a caçada dar uma travada, principalmente para quem tem muitos pokémons ou muitos shinies. Agora ela abre bem mais rápido e a hunt continua fluida atrás. A lista de venda do Market também ficou mais leve. Nada mudou nos seus pokémons.', raca: 'ELECTRIC', pokemon: 25}
+  ]},
+  {id: '2026-12-31.safari', data: '2026-12-31', itens: [
+    {icone: 'novo', titulo: 'O Safari abriu', texto: 'Use o Safari Ticket na Mochila, na aba Itens, e entre por 60 minutos em um mapa em que cada selvagem é de uma espécie sorteada, entre 991. Os tickets que você já guardou valem. Eles caem do boss de tickets de cada região.', raca: 'GRASS', pokemon: 128},
+    {icone: 'alvo', titulo: 'Um lugar feito para capturar', texto: 'Lá dentro a chance de captura e a de shiny ficam 15% maiores, e o pokémon capturado nasce com o dobro do nível de captura da espécie, até o 200. Os selvagens vêm no nível 1 e não dão XP, ouro nem itens.', raca: 'BUG', pokemon: 123},
+    {icone: 'cofre', titulo: 'O que saber antes de entrar', texto: 'O tempo não pausa. Se a conexão cair ou você recarregar a página, volta para o mesmo ponto enquanto houver tempo. Se você sair ou o time cair, o Safari acaba e o ticket não volta, mas ninguém perde XP e as capturas ficam com você. Leve bastante pokébola.', raca: 'GROUND', pokemon: 115}
+  ]},
+  {id: '2026-12-31.mistica', data: '2026-12-31', itens: [
+    {icone: 'porta', titulo: 'A Arena Mística abriu', texto: 'O Mystic Ticket guardado na sua Mochila agora tem uso. Clique em Usar, no Centro Pokémon, e enfrente 1 de 111 lendários e míticos, sorteado na hora e no seu nível de treinador. Prepare a equipe com poções e revives: ele é muito forte.', raca: 'PSYCHIC', pokemon: 150},
+    {icone: 'alvo', titulo: 'Uma única bola para capturar um lendário', texto: 'Se a sua equipe vencer, você tem 25 segundos para escolher a pokébola. A chance vai de 0,13% com a Poke Ball a 0,52% com a Ultra Ball. É bem difícil, e por isso quem consegue leva um pokémon raríssimo, no nível 100, direto para a Coleção. O ticket é gasto na entrada e não volta.', raca: 'DRAGON', pokemon: 384},
+    {icone: 'lupa', titulo: 'Mystic Ticket mais fácil de conseguir', texto: 'A chance de um boss soltar o Mystic Ticket subiu 44% em todas as regiões. A Pokedex e a Wiki mostram quais bosses dão o Mystic Ticket, a chance em cada região e a chance de cada bola.', raca: 'WATER', pokemon: 249}
+  ]},
   {id: '2026-12-31.wiki', data: '2026-12-31', itens: [
     {icone: 'livro', titulo: 'O PokeShow agora tem uma Wiki', texto: 'Abra Wiki no menu e encontre tudo sobre o jogo: captura, evolução, shiny, casas, bosses, PvP e muito mais, com as contas e as chances de cada coisa. Ela abre por cima da tela, e a sua hunt continua.', raca: 'PSYCHIC', pokemon: 65},
     {icone: 'lupa', titulo: 'Listas completas, com busca e filtro', texto: 'Todas as hunts com experiência, ouro e pedra, as evoluções, as Megas, os 27 bosses com os prêmios e todos os golpes. Escreva o nome de um pokémon ou de uma pedra e veja só o que interessa.', raca: 'GRASS', pokemon: 3},

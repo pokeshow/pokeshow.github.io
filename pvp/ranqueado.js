@@ -210,5 +210,5 @@ function troca() {
   ouvindo = false; vez++; clearTimeout(tempo); clearTimeout(autoEm); autoEm = 0; P = D = ed = vista = convite = null; pedindo = 0; cartoes.textContent = ''; mostraPilula(); if (el) mostra('treino');
 }
 addEventListener('conta', troca); troca();
-window.Ranqueado = {rank, emblema, noPerfil, desafiou: pulso};
+window.Ranqueado = {fila: () => !!P.fila, rank, emblema, noPerfil, desafiou: pulso};
 })();
