@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.drops', data: '2026-12-31', itens: [
+    {icone: 'trofeu', titulo: 'Veja o que o boss pode dar antes de desafiar', texto: 'Os prêmios tinham sumido da janela dos bosses e voltaram. E, ao clicar em Desafiar, a tela agora mostra todos os prêmios daquele boss e a chance de cada um, além do Boss Point e da experiência que você ganha em toda vitória. Assim dá para escolher bem onde usar o seu Boss Token.', raca: 'WATER', pokemon: 382}
+  ]},
   {id: '2026-12-30.destrava', data: '2026-12-30', itens: [
     {icone: 'raio', titulo: 'A hunt não trava mais perto dos lagos', texto: 'Às vezes o selvagem mais próximo ficava cercado pelo próprio bando, e o seu pokémon parava sem achar caminho. Agora ele vai até quem consegue alcançar e a caçada continua. Se a sua hunt estava parada, ela volta sozinha ao atualizar.', raca: 'ELECTRIC', pokemon: 25}
   ]},
