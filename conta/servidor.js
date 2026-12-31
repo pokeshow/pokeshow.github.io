@@ -19,7 +19,11 @@ class Anotada extends Partida {
     if (nome === 'revelarMistica') {       // só vale o número que o servidor sorteou e já guardou com o pedido
       if (!Number.isInteger(args[0]) || this.mistica?.sorte !== args[0]) throw Error('trecho inválido: sorteio'); const d = S.depot.length, r = super.agir(nome, args); if (S.depot.length > d) this.#novo(S.depot.at(-1), 'captura'); return r;
     }
-    if (nome !== 'vender' && nome !== 'venderTudo' && nome !== 'dev') return super.agir(nome, args);
+    if (nome === 'vender') {                // olha só quem está sendo vendido: em uma venda grande, conferir a Coleção inteira a cada um estourava o tempo do servidor
+      const p = S.depot.find(x => x.id === args[0]), x = p && {p, id: p.id, ouro: H.preco(p), n: p.n, xp: p.xp}, q = S.depot.length, r = super.agir(nome, args);
+      if (x && S.depot.length < q) this.#saiu.push({...x, t: this.relogio, motivo: 'venda'}); return r;
+    }
+    if (nome !== 'venderTudo' && nome !== 'dev') return super.agir(nome, args);
     const antes = new Map(todos(S).map(p => [p.id, {p, id: p.id, ouro: H.preco(p), n: p.n, xp: p.xp}])), r = super.agir(nome, args), agora = new Set(todos(S).map(p => p.id)), dev = nome === 'dev';
     for (const [id, x] of antes) if (!agora.has(id)) this.#saiu.push({...x, t: this.relogio, motivo: dev ? 'teste' : 'venda', ouro: dev ? null : x.ouro});
     if (dev) for (const p of todos(S)) if (!antes.has(p.id) && !this.#nasceu.some(x => x.p === p && x.local === p.id)) this.#novo(p, 'teste');

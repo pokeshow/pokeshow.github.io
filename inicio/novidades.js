@@ -5,6 +5,9 @@
    raca: cenário do fundo (FIRE, WATER, GRASS, ELECTRIC...). pokemon: número na Pokedex.
    Só entra o que já funciona para os jogadores. Nada do site de teste nem de projetos futuros. */
 window.ATUALIZACOES = [
+  {id: '2026-12-31.venda', data: '2026-12-31', itens: [
+    {icone: 'cofre', titulo: 'Vender muitos pokémons de uma vez', texto: 'Quem vendia mais de mil pokémons de uma só vez podia ficar sem salvar, e a venda era desfeita ao recarregar a página. Corrigimos: agora até um Depot cheio, com 5.000 pokémons, pode ser vendido de uma vez.', raca: 'NORMAL', pokemon: 52}
+  ]},
   {id: '2026-12-31.mochila', data: '2026-12-31', itens: [
     {icone: 'raio', titulo: 'Mochila mais leve durante a hunt', texto: 'Abrir a Mochila na aba de pokémons fazia a caçada dar uma travada, principalmente para quem tem muitos pokémons ou muitos shinies. Agora ela abre bem mais rápido e a hunt continua fluida atrás. A lista de venda do Market também ficou mais leve. Nada mudou nos seus pokémons.', raca: 'ELECTRIC', pokemon: 25}
   ]},

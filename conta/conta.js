@@ -164,10 +164,12 @@ async function carregar() {
     get recursos() { return L.recursos; },
     carregar() { if (L.J) { L.pend.push(L.J.fechar()); L.cena = L.J.cena(); L.S = L.J.S; L.J = null; } return L.S; },
     guardar() { if (Date.now() - L.ultimo > CADA) queueMicrotask(() => { if (ligado === L) enviar(); }); },   // nunca no meio de um tique: a hunt chama isto de dentro da luta (captura com a aba escondida), e o trecho cortado ali não bateria com o do servidor
-    criar(cat, S, emit) { L.J = new window.Partida(cat, S, o => { emit?.(o); if (o.k === 'bola' && o.ok || o.k === 'misticaFim' && o.p) pressa(); if (o.k === 'misticaPede') setTimeout(pedirSorteio, 0); }, L.cena); setTimeout(pedirSorteio, 0); return L.J; },
+    criar(cat, S, emit) { L.J = new window.Partida(cat, S, o => { emit?.(o); if (o.k === 'bola' && o.ok || o.k === 'misticaFim' && o.p) pressa(); if (o.k === 'misticaPede') setTimeout(pedirSorteio, 0); }, L.cena); emPartes(L); setTimeout(pedirSorteio, 0); return L.J; },
     async novo(cat, n) { poe(await chamar({op: 'novo', n})); return L.S; }
   });
 }
+/* venda de milhares de uma vez: o servidor recusa trecho com mais de 5.000 ações, então a cada 1.000 vendas começa outro. Só a tela vende, nunca o meio de um tique; e o campo fica escondido, para não entrar na foto da luta */
+function emPartes(L) { let q = 0; const vende = L.J.vender; Object.defineProperty(L.J, 'vender', {configurable: true, value(id) { if (++q % 1000 === 0) L.pend.push(this.fechar()); return vende.call(this, id); }}); }
 function parar(m) { if (!ligado) return; ligado.parou = m; if (ligado.J) ligado.J.andar = () => {}; mostra(m); pinta('parou', 'Jogo pausado', `<p>${esc(m)}</p><button class="b ouro" id="ct-aq">Jogar aqui</button>`); jan.querySelector('#ct-aq').onclick = recarregar; }
 /* ---------- Saiu versão nova: a hunt nunca para ----------
    O servidor continua aceitando esta página por alguns dias, com o motor dela, e avisa em "velha". A janela só informa; o jogo segue atrás. */

@@ -698,7 +698,7 @@ O Market paga **${nf(H.REVENDA * 100)}%** do preço de compra. Pedras, discos, b
 - Quem está na **Coleção**.
 - Quem está na equipe: só se vende quem está no Depot.
 
-Toda venda abre uma janela com o que vai embora e quanto você recebe. Shiny, lendário e outros especiais aparecem em destaque, e o botão de vender espera 2 segundos. **Depois de confirmada, a venda não volta.**`);
+Toda venda abre uma janela com o que vai embora e quanto você recebe. Shiny, lendário e outros especiais aparecem em destaque, e o botão de vender espera 2 segundos. **Depois de confirmada, a venda não volta.** Dá para vender o Depot cheio de uma vez, com ${nf(N.DEPOT)} pokémons.`);
 
 p('mochila', 'ouro', 'Mochila, Depot e Coleção', 'Onde fica cada pokémon e cada item.', 143, 'NORMAL', ({H, N, nf}) => `
 ${tab([['Aba', 'O que guarda', 'Pode vender?'], ['Equipe', `Até ${H.TIME} pokémons`, 'Não'], ['Depot', `Até ${nf(N.DEPOT)} capturas`, 'Sim'], ['Coleção', `Até ${nf(N.DEPOT)} favoritos, em pastas`, 'Não'], ['Pedras', 'Pedras de evolução e refino', 'Não'], ['Itens', 'Bolas, poções, revives, discos, fragmentos, tokens e tickets', 'Só bolas, poções e revives'], ['Bicicletas', 'As que você tem, e qual está em uso', 'Não']])}
@@ -989,6 +989,7 @@ raiz.WIKI_PAGINAS = L;
 
 /* Cada novidade de inicio/novidades.js e a página que explica o assunto: uma página por item, na mesma ordem, separadas por espaço. "-" = não é assunto da Wiki. */
 raiz.WIKI_MUDANCAS = {
+  '2026-12-31.venda': 'vender',
   '2026-12-31.mochila': 'tela',
   '2026-12-31.mistica': 'arena-mistica arena-mistica pokedex',
   '2026-12-31.safari': 'safari safari safari',
